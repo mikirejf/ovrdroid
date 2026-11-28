@@ -5,6 +5,8 @@ import type { DigestKey } from './digest-key.ts';
 import { entriesOf, fieldsOf, fieldsOfJson, worded } from './fields.ts';
 import type { Transcript } from './live-transcript.ts';
 import { childOf, finalReply, ofKind } from './live-transcript.ts';
+import type { BriefRun, BriefState } from './parent-brief-report.ts';
+import { briefFindings, briefStates, describeBriefs } from './parent-brief-report.ts';
 import { compactionsOf } from './summaries-report.ts';
 
 const DECIMALS = 2;
@@ -26,6 +28,8 @@ export interface RunResult {
   compactions: number;
   paths: string[];
   summaries: StoredSummary[];
+  noticeSeen: boolean;
+  briefs: BriefState[];
   scriptCalls: number;
   timedOut: boolean;
   seconds: number;
@@ -55,6 +59,7 @@ export interface BinarySummary {
   timeouts: number;
   uncompacted: readonly number[];
   scripted: readonly number[];
+  briefRuns: readonly BriefRun[];
 }
 
 export function toolCallCount(text: string, tool: string): number {
@@ -80,6 +85,10 @@ export function runResult(evidence: RunEvidence): RunResult {
   const stored = child === undefined ? [] : compactionsOf(child.id, child.text);
   const grade =
     child === undefined || timedOut ? undefined : gradeReply(key, finalReply(child.text));
+  const read = briefStates(
+    child?.text ?? '',
+    stored.map(({ text }) => text),
+  );
   return {
     binary,
     run,
@@ -93,6 +102,8 @@ export function runResult(evidence: RunEvidence): RunResult {
       chars: text.length,
       isSummary: isStoredSummary(text),
     })),
+    noticeSeen: read.noticeSeen,
+    briefs: read.briefs,
     scriptCalls: child === undefined ? 0 : toolCallCount(child.text, SCRIPT_TOOL),
     timedOut,
     seconds,
@@ -127,6 +138,7 @@ export function summariseBinary(binary: string, results: readonly RunResult[]): 
       .filter((result) => result.compactions === 0 && result.paths.length === 0)
       .map((result) => result.run),
     scripted: results.filter((result) => result.scriptCalls > 0).map((result) => result.run),
+    briefRuns: results.map(({ run, noticeSeen, briefs }) => ({ run, noticeSeen, briefs })),
   };
 }
 
@@ -144,7 +156,7 @@ function pathCounts(paths: ReadonlyMap<string, number>): string {
     .join(', ');
 }
 
-export function digestFindings(summary: BinarySummary): string[] {
+export function digestFindings(summary: BinarySummary, failingMcp = false): string[] {
   const findings: string[] = [];
   if (summary.timeouts > 0) {
     findings.push(`${summary.binary}: ${summary.timeouts} of ${summary.runs} sessions timed out`);
@@ -164,6 +176,9 @@ export function digestFindings(summary: BinarySummary): string[] {
       `${summary.binary}: no compaction took the reuse path (paths logged: ${pathCounts(summary.paths)}), so compaction-reuse-prefix was not exercised`,
     );
   }
+  if (failingMcp) {
+    findings.push(...briefFindings(summary.binary, summary.briefRuns));
+  }
   return findings;
 }
 
@@ -174,9 +189,12 @@ export function describeRun(result: RunResult): string {
       : `${fixed(result.total)} of ${ITEM_COUNT} (${result.scores.map(fixed).join(' ')})`;
   const paths = result.paths.length === 0 ? 'none logged' : result.paths.join(', ');
   const flags = result.summaries.filter((summary) => !summary.isSummary).length;
+  const briefs = describeBriefs(result.briefs);
   return [
     `${result.binary} run ${result.run}: ${score}`,
     `${result.compactions} stored (${flags} not summaries), paths: ${paths}`,
+    ...(briefs === undefined ? [] : [briefs]),
+    ...(result.noticeSeen ? ['MCP notice came before the task brief'] : []),
     `${result.scriptCalls} ${SCRIPT_TOOL} calls`,
     result.timedOut ? 'TIMED OUT' : `${Math.round(result.seconds)}s`,
   ].join('; ');
@@ -187,6 +205,7 @@ export function describeBinary(summary: BinarySummary): string[] {
     summary.mean === undefined || summary.min === undefined || summary.max === undefined
       ? 'none scored'
       : `mean ${fixed(summary.mean)} of ${ITEM_COUNT} (min ${fixed(summary.min)}, max ${fixed(summary.max)})`;
+  const briefs = describeBriefs(summary.briefRuns.flatMap((result) => result.briefs));
   return [
     summary.binary,
     `  runs: ${summary.runs}, scored: ${summary.scored}`,
@@ -194,6 +213,7 @@ export function describeBinary(summary: BinarySummary): string[] {
     `  compactions: ${summary.compactions}`,
     `  compact paths: ${pathCounts(summary.paths)}`,
     `  stored non-summaries: ${summary.nonSummaries}`,
+    ...(briefs === undefined ? [] : [`  ${briefs}`]),
     `  timeouts: ${summary.timeouts}`,
     ...summary.uncompacted.map(
       (run) => `  run ${run} compacted zero times, so it tests nothing about compaction`,

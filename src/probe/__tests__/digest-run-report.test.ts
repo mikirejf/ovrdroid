@@ -5,7 +5,6 @@ import {
   STORED_REFUSAL,
   STORED_REFUSAL_WITH_HEADINGS,
 } from '../../patch/__tests__/summary-fixtures.ts';
-import type { DigestKey } from '../digest-key.ts';
 import {
   describeBinary,
   describeRun,
@@ -15,19 +14,7 @@ import {
   toolCallCount,
 } from '../digest-run-report.ts';
 import type { RunEvidence, RunResult } from '../digest-run-report.ts';
-
-const KEY: DigestKey = {
-  compacted: 42,
-  mostToolCalls: { run: 21, title: 'Grunt: Browser-test', value: 300 },
-  notFound: [{ run: 71, title: 'Grunt: Map specs' }],
-  browserTitles: [7, 21].map((run) => ({ run, title: `Grunt: Title ${run}` })),
-  mostOutTokens: { run: 21, value: 181_019 },
-  briefs: [
-    { run: 82, sentence: 'Repo: a.' },
-    { run: 83, sentence: 'Repo: b.' },
-    { run: 84, sentence: 'Read-only lookup.' },
-  ],
-};
+import { aRun, KEY, message, parentTranscript } from './digest-run-fixtures.ts';
 
 const RIGHT = `1. 42 of 84.
 2. Run 21, 300.
@@ -45,19 +32,6 @@ const SUMMARY_TEXT = [
 ].join('\n');
 
 const REFUSAL_TEXT = "I won't write that summary.";
-
-function message(role: string, content: object[]): string {
-  return JSON.stringify({ type: 'message', message: { role, content } });
-}
-
-function parentTranscript(): string {
-  return [
-    JSON.stringify({ type: 'session_start', id: 'parent' }),
-    message('assistant', [{ type: 'tool_use' }]),
-    message('user', [{ type: 'tool_result' }]),
-    message('assistant', [{ type: 'text', text: 'relayed' }]),
-  ].join('\n');
-}
 
 function scriptCall(): string {
   return message('assistant', [{ type: 'tool_use', id: 'toolu_1', name: 'Script', input: {} }]);
@@ -189,24 +163,6 @@ describe('runResult reads one finished session from its files', () => {
     ).toThrow('no transcript names session parent as its caller');
   });
 });
-
-function aRun(run: number, overrides: Partial<RunResult> = {}): RunResult {
-  return {
-    binary: 'droid-a',
-    run,
-    parentId: 'p',
-    gruntId: 'g',
-    scores: [],
-    total: 6,
-    compactions: 1,
-    paths: ['reuse'],
-    summaries: [{ chars: 900, isSummary: true }],
-    scriptCalls: 0,
-    timedOut: false,
-    seconds: 60,
-    ...overrides,
-  };
-}
 
 describe('toolCallCount', () => {
   test('counts tool_use blocks by name and ignores other tools, results and junk lines', () => {

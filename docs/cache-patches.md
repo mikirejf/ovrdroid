@@ -255,13 +255,35 @@ The parent reads only a subagent's final reply, and the subagent's own summary l
 given. `compaction-parent-brief` appends to the summary the summarizer returns, after the todos, on
 the reuse path and the stock path alike:
 
-1. A lead line, the parent's task word for word (the first user text block that is not a
-   `<system-reminder>`), and a fixed note that the parent never saw the summary.
+1. A lead line, the parent's task word for word, and a fixed note that the parent never saw the
+   summary. The task is the first user text block that starts with `# Task Tool Invocation`, the
+   header Droid puts on every Task brief.
 2. The note alone when no such block exists.
 
 Three live grunt runs on 0.242.0 compacted 13 times between them, all on reuse. Each stored summary
 ended with the note, and each next request carried the lead, the Task prompt word for word and the
 note.
+
+Until 2026-11-28 the patch took the first user text block that was not a `<system-reminder>`. When
+an MCP server fails to start, Droid puts its "MCP status: …" notice in the helper session before the
+brief, and the patch appended that notice in place of the task. In real grunt sessions that happened
+in 118 of 1,065 summaries (11%) from 2026-11-03 to 2026-11-28.
+
+Measured on 1.23.0 on 2026-11-28 with
+`bun run probe digest-run --failing-mcp -r 3 ~/.local/bin/droid <patched copy>`, n = 3 runs per
+build. `--failing-mcp` gives each scratch project one MCP server that cannot start, and sets
+`blockOnStartupLoad`, without which the notice does not appear.
+
+- The old rule: 0 of 9 summaries ended with the brief. All 9 carried the MCP notice.
+- The new rule: 13 of 13 ended with the brief. The probe first reported 12 of 13, because Haiku had
+  copied the lead line from its previous summary into its new body, and the reader cut at the first
+  copy. `appendedBrief` and `summaryBody` now cut at the last.
+- Scores: a mean of 4.92 of 6 with the old rule (runs 4.75 to 5.02) and 5.14 with the new one (5.02
+  to 5.25). Three runs each cannot tell those apart.
+
+`bun run probe parent-brief <binaries...>` checks the same thing with no model calls. It runs one
+helper with a stub model and a failing MCP server, and it fails when the summary ends with anything
+other than the helper's brief. It runs in the update gate.
 
 A main session has no calling session, so its summary is returned as stock returns it. If reading
 the session fails, the summary is returned without the brief, because losing the compaction is worse

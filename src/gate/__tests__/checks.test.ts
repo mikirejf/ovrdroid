@@ -154,6 +154,7 @@ describe('gateChecks', () => {
         'compaction-fallback',
         'skill-carry',
         'readonly-shell',
+        'parent-brief',
         'digest-run',
         'compaction-turn',
         'deferred-load',

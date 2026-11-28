@@ -27,6 +27,8 @@ const DECLINE_WORD =
 const SUMMARY_WORD = /\b(?:summar\w*|recap|template)\b/iu;
 const KEEP_GOING = /\bkeep (?:going|working)\b/iu;
 
+export const TASK_BRIEF_HEADER = '# Task Tool Invocation';
+
 export const PARENT_BRIEF_LEAD = 'The task your parent gave you, word for word:';
 
 export const PARENT_NOTE = 'Your parent reads only your final reply. It never saw this summary.';
@@ -54,8 +56,20 @@ export function isSummaryReply(text: string): boolean {
 }
 
 export function summaryBody(stored: string): string {
-  const lead = stored.indexOf(`\n\n${PARENT_BRIEF_LEAD}`);
+  const lead = stored.lastIndexOf(`\n\n${PARENT_BRIEF_LEAD}`);
   return lead === -1 ? stored : stored.slice(0, lead);
+}
+
+export function appendedBrief(stored: string): string | undefined {
+  const opening = `\n\n${PARENT_BRIEF_LEAD}\n\n`;
+  const closing = `\n\n${PARENT_NOTE}`;
+  const start = stored.lastIndexOf(opening);
+  if (start === -1 || !stored.endsWith(closing)) {
+    return undefined;
+  }
+  const from = start + opening.length;
+  const to = stored.length - closing.length;
+  return to < from ? undefined : stored.slice(from, to);
 }
 
 export function markdownHeadings(text: string): number {

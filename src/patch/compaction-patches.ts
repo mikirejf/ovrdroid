@@ -8,6 +8,7 @@ import {
   PARENT_NOTE,
   SUMMARY_SECTIONS,
   SUMMARY_TAG,
+  TASK_BRIEF_HEADER,
 } from './summary-format.ts';
 import { USAGE_LOG_OPEN } from './usage-patches.ts';
 
@@ -92,7 +93,7 @@ const PARENT_BRIEF =
   'try{let $ODsession=p();if($ODsession.getCallingSessionId(a)){' +
   'let $ODbrief=(await $ODsession.getAllMessageEvents(a))' +
   '.flatMap(($ODevent)=>$ODevent.message.role==="user"?$ODevent.message.content:[])' +
-  '.find(($ODblock)=>$ODblock.type==="text"&&$ODblock.text&&!$ODblock.text.startsWith("<system-reminder>"))?.text;' +
+  `.find(($ODblock)=>$ODblock.type==="text"&&$ODblock.text?.startsWith(${JSON.stringify(TASK_BRIEF_HEADER)}))?.text;` +
   `ae+="\\n\\n"+($ODbrief?${JSON.stringify(PARENT_BRIEF_LEAD)}+"\\n\\n"+$ODbrief+"\\n\\n":"")+${JSON.stringify(PARENT_NOTE)}}}catch{}`;
 
 const SUMMARIZER_END =

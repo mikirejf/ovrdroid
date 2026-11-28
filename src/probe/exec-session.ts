@@ -2,6 +2,7 @@ import { writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 
+import type { JsonObject } from './bodies.ts';
 import { launchEnv, PROBE_SETTINGS } from './launch.ts';
 import { Ledger } from './owned-sessions.ts';
 
@@ -15,6 +16,7 @@ export interface ExecOptions {
   autonomy: string;
   prompt: string;
   timeoutMs: number;
+  settings?: JsonObject | undefined;
 }
 
 export interface ExecEnd {
@@ -29,6 +31,7 @@ function settingsFor(options: ExecOptions): string {
     file,
     JSON.stringify({
       ...PROBE_SETTINGS,
+      ...options.settings,
       sessionDefaultSettings: { model: options.model, reasoningEffort: options.effort },
     }),
   );

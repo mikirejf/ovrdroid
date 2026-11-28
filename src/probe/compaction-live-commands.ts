@@ -6,6 +6,7 @@ import { compactionTurn } from './compaction-turn.ts';
 import { DEFAULT_DIGEST_FOLDER } from './digest-key.ts';
 import { digestRun } from './digest-run.ts';
 import { PROBE_MODEL } from './launch.ts';
+import { registerParentBriefCommand } from './parent-brief-command.ts';
 
 const DEFAULT_RUNS = 3;
 const DEFAULT_PARALLEL = 3;
@@ -21,7 +22,7 @@ export function registerCompactionLiveCommands(program: Command): void {
   program
     .command('digest-run')
     .description(
-      'MAKES REAL MODEL CALLS: on each binary, does a Haiku helper still answer the 84-file digest task correctly after its context compacts, and which compaction path did each compaction take? Sessions are interleaved across the binaries. Each run saves its transcripts in a folder next to its result, so probe digest-grade can read the helper transcript after Droid has cleared its own copy',
+      'MAKES REAL MODEL CALLS: on each binary, does a Haiku helper still answer the 84-file digest task correctly after its context compacts, and which compaction path did each compaction take? Sessions are interleaved across the binaries. Each run saves its transcripts in a folder next to its result, so probe digest-grade can read the helper transcript after Droid has cleared its own copy. For each compaction it also reports whether the summary ends with the parent task block and whether that block equals the Task brief of the helper word for word. With --failing-mcp the scratch project carries one MCP server that fails to start, so Droid puts its MCP status notice in front of the brief, and the probe fails when a run saw no notice, did not compact, or appended anything but the brief of the helper',
     )
     .argument('<binaries...>')
     .option('-r, --runs <n>', 'sessions per binary', count, DEFAULT_RUNS)
@@ -38,6 +39,10 @@ export function registerCompactionLiveCommands(program: Command): void {
     )
     .option('--prompt <file>', 'text file replacing the built-in parent prompt')
     .option('--folder <dir>', 'folder holding the digest files', DEFAULT_DIGEST_FOLDER)
+    .option(
+      '--failing-mcp',
+      'give the scratch project an MCP server that fails to start, so the helper session starts with an MCP status notice before the brief',
+    )
     .action(guard(digestRun));
 
   program
@@ -79,4 +84,6 @@ export function registerCompactionLiveCommands(program: Command): void {
       'CLIProxyAPI logs folder with request-log on; compares what Droid sent with what the proxy forwarded',
     )
     .action(guard(compactionTurn));
+
+  registerParentBriefCommand(program);
 }

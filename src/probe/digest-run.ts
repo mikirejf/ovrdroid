@@ -1,34 +1,28 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
 import { MS_PER_SECOND, say } from '../cli.ts';
-import { ovrdroidFile } from '../paths.ts';
 import { makeTempDir } from '../temp.ts';
 import { digestKey, readDigestFolder } from './digest-key.ts';
-import type { DigestKey } from './digest-key.ts';
 import { DIGEST_PARENT_PROMPT, withDigestReader } from './digest-prompt.ts';
+import { jobName, readEnd } from './digest-run-read.ts';
+import type { Context, Job } from './digest-run-read.ts';
 import type { RunResult } from './digest-run-report.ts';
 import {
   describeBinary,
   describeRun,
   digestFindings,
-  runResult,
   summariseBinary,
 } from './digest-run-report.ts';
-import type { ExecEnd } from './exec-session.ts';
 import { runDirectExec } from './exec-session.ts';
+import { FAILING_MCP_NAME, FAILING_MCP_SETTINGS, writeFailingMcp } from './failing-mcp.ts';
 import { PROBE_MODEL } from './launch.ts';
-import { sessionFolder, transcriptsIn, withLiveDir } from './live-session.ts';
-import type { Transcript } from './live-transcript.ts';
-import { childOf, parentOf, turnOutcome } from './live-transcript.ts';
+import { sessionFolder, withLiveDir } from './live-session.ts';
 import { inPool } from './pool.ts';
 
-const USAGE_LOG = ovrdroidFile('cache-usage.jsonl');
 const EFFORT = 'medium';
 const AUTONOMY = 'high';
 const TRAILING_NEWLINES = /\n+$/u;
-const COMPLETED = 'completed';
-const STDERR_TAIL = 2000;
 
 export interface DigestRunOptions {
   runs: number;
@@ -37,20 +31,7 @@ export interface DigestRunOptions {
   out?: string;
   prompt?: string;
   folder: string;
-}
-
-interface Job {
-  binary: string;
-  label: string;
-  index: number;
-  run: number;
-}
-
-interface Context {
-  prompt: string;
-  key: DigestKey;
-  timeoutMs: number;
-  out: string;
+  failingMcp?: boolean;
 }
 
 function labelOf(binary: string): string {
@@ -63,61 +44,12 @@ function jobsFor(binaries: readonly string[], runs: number): Job[] {
   ).flat();
 }
 
-function jobName(job: Job): string {
-  return `${job.index}-${job.label}-run${job.run}`;
-}
-
-function keepTranscripts(folder: string, transcripts: readonly Transcript[]): void {
-  mkdirSync(folder, { recursive: true });
-  for (const transcript of transcripts) {
-    writeFileSync(path.join(folder, `${transcript.id}.jsonl`), transcript.text);
-  }
-}
-
-interface Ended {
-  job: Job;
-  folder: string;
-  startedAt: number;
-  end: ExecEnd;
-}
-
-function readEnd(context: Context, ended: Ended): RunResult {
-  const { job, folder, startedAt, end } = ended;
-  const transcripts = transcriptsIn(folder);
-  const parent = parentOf(transcripts);
-  if (parent === undefined) {
-    throw new Error(
-      end.timedOut
-        ? `no parent transcript appeared in ${folder} within ${context.timeoutMs / MS_PER_SECOND}s`
-        : `droid exec exited with code ${end.exitCode} and left no parent transcript in ${folder}: ${end.stderr.slice(-STDERR_TAIL)}`,
-    );
-  }
-  keepTranscripts(path.join(context.out, jobName(job)), transcripts);
-  if (!end.timedOut && end.exitCode !== 0) {
-    throw new Error(
-      `droid exec exited with code ${end.exitCode}: ${end.stderr.slice(-STDERR_TAIL)}`,
-    );
-  }
-  const child = childOf(transcripts, parent.id);
-  const outcome = end.timedOut || child === undefined ? undefined : turnOutcome(child.text);
-  if (outcome !== undefined && outcome !== COMPLETED) {
-    throw new Error(`the helper turn ended as "${outcome}", not "${COMPLETED}"`);
-  }
-  return runResult({
-    binary: job.label,
-    run: job.run,
-    parent,
-    transcripts,
-    log: existsSync(USAGE_LOG) ? readFileSync(USAGE_LOG, 'utf-8') : '',
-    key: context.key,
-    timedOut: end.timedOut,
-    seconds: (performance.now() - startedAt) / MS_PER_SECOND,
-  });
-}
-
 async function sessionResult(job: Job, context: Context, dir: string): Promise<RunResult> {
   const cwd = path.join(dir, 'work');
   mkdirSync(cwd);
+  if (context.failingMcp) {
+    writeFailingMcp(cwd);
+  }
   const startedAt = performance.now();
   const folder = sessionFolder(cwd);
   return await withDigestReader(
@@ -133,6 +65,7 @@ async function sessionResult(job: Job, context: Context, dir: string): Promise<R
           autonomy: AUTONOMY,
           prompt: context.prompt,
           timeoutMs: context.timeoutMs,
+          settings: context.failingMcp ? FAILING_MCP_SETTINGS : undefined,
         },
         (end) => readEnd(context, { job, folder, startedAt, end }),
       ),
@@ -166,11 +99,17 @@ export async function digestRun(
     key: digestKey(readDigestFolder(options.folder)),
     timeoutMs: options.timeout * MS_PER_SECOND,
     out,
+    failingMcp: options.failingMcp === true,
   };
   const jobs = jobsFor(binaries, options.runs);
   say(
     `${jobs.length} direct-mode exec sessions on ${PROBE_MODEL}, ${options.parallel} at a time, interleaved across ${binaries.length} binaries; results go to ${out}`,
   );
+  if (context.failingMcp) {
+    say(
+      `every scratch project carries one MCP server (${FAILING_MCP_NAME}) that fails to start, so Droid adds its MCP status notice to the helper session before the task brief`,
+    );
+  }
 
   const failures: string[] = [];
   const finished = await inPool(jobs, options.parallel, async (job) => {
@@ -191,7 +130,7 @@ export async function digestRun(
     for (const line of describeBinary(summary)) {
       say(line);
     }
-    failures.push(...digestFindings(summary));
+    failures.push(...digestFindings(summary, context.failingMcp));
   }
   if (failures.length > 0) {
     say('');

@@ -5,7 +5,7 @@ import traverse from '@babel/traverse';
 import * as t from '@babel/types';
 
 import { compactionPatches } from '../compaction-patches.ts';
-import { PARENT_BRIEF_LEAD, PARENT_NOTE } from '../summary-format.ts';
+import { PARENT_BRIEF_LEAD, PARENT_NOTE, TASK_BRIEF_HEADER } from '../summary-format.ts';
 import { patchNamed, payloadFunction } from './payload.ts';
 import { shipped, stockDroid } from './stock-scanner.ts';
 
@@ -29,7 +29,7 @@ type Log = (message: string, fields: { length: number }) => void;
 const SUMMARY = '<summary>\n1. Primary Request and Intent\nFix it.\n</summary>\n\n- [ ] todo one';
 const SESSION = 'child';
 const BRIEF = [
-  '# Task Tool Invocation',
+  TASK_BRIEF_HEADER,
   '',
   'Subagent type: coder',
   '',
@@ -38,6 +38,15 @@ const BRIEF = [
   '  Keep   the spacing.',
   '---END TASK FROM PARENT AGENT---',
 ].join('\n');
+
+const MCP_FAILED = [
+  'MCP status: some server tools are unavailable. Droid will continue with the tools that are currently available.',
+  '- sentry: failed: Authentication required.',
+  '- next-dev-web: failed: Failed to connect to MCP server.',
+].join('\n');
+const MCP_SLOW =
+  'MCP status: some servers did not finish loading within 5000ms and their tools are unavailable.\n- sentry: pending';
+const ACTX = 'actx: this session is recording its context for the parent.';
 
 const PATCH = patchNamed(compactionPatches, 'compaction-parent-brief');
 const STOCK_END =
@@ -154,6 +163,52 @@ describe('compaction-parent-brief', () => {
 
   test('takes the brief from a user message that mixes reminders and the brief', async () => {
     const events = [post('user', text('<system-reminder>\nx\n</system-reminder>'), text(BRIEF))];
+    const { summary } = await finishWith(
+      service(async () => await Promise.resolve(events), 'parent'),
+    );
+    expect(summary).toBe(`${SUMMARY}\n\n${PARENT_BRIEF_LEAD}\n\n${BRIEF}\n\n${PARENT_NOTE}`);
+  });
+
+  test.each([
+    ['a failed-server notice', MCP_FAILED],
+    ['a slow-server notice', MCP_SLOW],
+    ['an actx notice', ACTX],
+  ])('takes the brief after %s sent as its own user message', async (_name, notice) => {
+    const events = [post('user', text(notice)), post('user', text(BRIEF))];
+    const { summary } = await finishWith(
+      service(async () => await Promise.resolve(events), 'parent'),
+    );
+    expect(summary).toBe(`${SUMMARY}\n\n${PARENT_BRIEF_LEAD}\n\n${BRIEF}\n\n${PARENT_NOTE}`);
+  });
+
+  test.each([
+    ['a failed-server notice', MCP_FAILED],
+    ['a slow-server notice', MCP_SLOW],
+    ['an actx notice', ACTX],
+  ])('takes the brief after %s in the same user message', async (_name, notice) => {
+    const events = [
+      post('user', text('<system-reminder>\nx\n</system-reminder>'), text(notice), text(BRIEF)),
+    ];
+    const { summary } = await finishWith(
+      service(async () => await Promise.resolve(events), 'parent'),
+    );
+    expect(summary).toBe(`${SUMMARY}\n\n${PARENT_BRIEF_LEAD}\n\n${BRIEF}\n\n${PARENT_NOTE}`);
+  });
+
+  test('a user text without the task header is never taken as the brief', async () => {
+    const events = [
+      post('user', text(MCP_FAILED)),
+      post('user', text(ACTX), text('Fix the bug in a.ts without a header.')),
+    ];
+    const { summary } = await finishWith(
+      service(async () => await Promise.resolve(events), 'parent'),
+    );
+    expect(summary).toBe(`${SUMMARY}\n\n${PARENT_NOTE}`);
+  });
+
+  test('takes the first task block when a resumed subagent has several', async () => {
+    const later = BRIEF.replace('Fix the bug', 'Fix another bug');
+    const events = [post('user', text(BRIEF)), post('user', text(later))];
     const { summary } = await finishWith(
       service(async () => await Promise.resolve(events), 'parent'),
     );

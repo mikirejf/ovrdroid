@@ -75,6 +75,7 @@ export function gateChecks(inputs: GateInputs): GatePhase[] {
     alone(probe('skill-carry', target)),
     alone(probe('deferred-load', target)),
     alone(probe('readonly-shell', target)),
+    alone(probe('parent-brief', target)),
   ];
 
   return [
