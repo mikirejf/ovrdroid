@@ -26,6 +26,10 @@ describe('tokenize splits code into holes and everything else', () => {
     expect(holesIn(SAMPLE)).toEqual(['$m', 'H', 'FKT', 'B', 'g', 'A']);
   });
 
+  test('an interpolation in text cut from inside a template is not the name $', () => {
+    expect(holesIn(['rule.\n', '$', '{A?"":"x"}\nnext'].join(''))).toEqual(['A']);
+  });
+
   test('names longer than a minified name, dotted names and object keys are never holes', () => {
     expect(holesIn('Mathx.max(a,{key:b,ab:c}).ARu+$ODsaved')).toEqual(['a', 'b', 'c']);
   });

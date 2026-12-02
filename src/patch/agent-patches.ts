@@ -1,4 +1,3 @@
-import { contextRulesPatches } from './context-rules-patches.ts';
 import { customToolLoadingPatches } from './custom-tool-loading-patches.ts';
 import { droidFrontmatterPatches } from './droid-frontmatter-patches.ts';
 import { errorPatches } from './error-patches.ts';
@@ -8,6 +7,7 @@ import { renderPatches } from './render-patches.ts';
 import { staleEditPatches } from './stale-edit-patches.ts';
 import { streamRetryPatches } from './stream-retry-patches.ts';
 import { subagentPatches } from './subagent-patches.ts';
+import { systemPromptPatches } from './system-prompt-patches.ts';
 import { taskStorePatches } from './task-store-patches.ts';
 import { toolSurfacePatches } from './tool-surface-patches.ts';
 import { wideTerminalPatches } from './wide-terminal-patches.ts';
@@ -22,7 +22,7 @@ export const agentPatches: readonly Patch[] = [
   ...renderPatches,
   ...droidFrontmatterPatches,
   ...subagentPatches,
-  ...contextRulesPatches,
+  ...systemPromptPatches,
   ...toolSurfacePatches,
   ...customToolLoadingPatches,
 ];

@@ -1,7 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 
 import { patchSource } from '../../binary/apply.ts';
-import type { App } from '../../binary/graph.ts';
 import {
   CODE_COPY_GLOBAL,
   codeCopyPatches,
@@ -13,8 +12,8 @@ import {
 import type { Rebase } from '../rebase.ts';
 import { applies, rebaseAll } from '../rebase.ts';
 import { inlineCodeParagraph } from './code-copy-paragraph.ts';
+import { communications } from './communication-prompt.ts';
 import { sourceApp, STOCK } from './ink-frame-harness.ts';
-import { closureOf, declarationAround } from './module-closure.ts';
 import { describeStrayNames, patchNamed, payloadFunction, rebasedNamed } from './payload.ts';
 
 describeStrayNames(codeCopyPatches);
@@ -333,15 +332,6 @@ describe.skipIf(STOCK === undefined)('inline code wider than the whole line', ()
     expect(outside.patched.lines.every((line) => Bun.stringWidth(line) <= width)).toBe(true);
   });
 });
-
-function communications(app: App): string[] {
-  return app.flatMap(({ text }) =>
-    Array.from(text.matchAll(/`# Communication\n/gu), ({ index }) => {
-      const name = declarationAround(text, index);
-      return payloadFunction<[], string>([], `${closureOf(text, [name])};return ${name}`)();
-    }),
-  );
-}
 
 describe.skipIf(STOCK === undefined)('the system prompt', () => {
   const stockPrompts = communications(sourceApp());

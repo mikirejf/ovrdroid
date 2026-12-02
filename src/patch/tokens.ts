@@ -128,6 +128,8 @@ class Scanner {
       const ch = text[i] ?? '';
       if (ch === '`') {
         i = this.template(i);
+      } else if (ch === '$' && text[i + 1] === '{') {
+        i = this.interpolation(i);
       } else if (QUOTES.has(ch)) {
         i = this.quoted(i, endOfString(text, i));
       } else if (ch === '/' && startsRegex(text, i)) {
@@ -188,16 +190,18 @@ class Scanner {
         this.keep(ch);
         return i + 1;
       } else if (ch === '$' && text[i + 1] === '{') {
-        this.keep('${');
-        i = this.code(i + 2, true);
-        if (i < text.length) {
-          i = this.verbatim(i, i + 1);
-        }
+        i = this.interpolation(i);
       } else {
         i = this.verbatim(i, i + 1);
       }
     }
     return i;
+  }
+
+  private interpolation(at: number): number {
+    this.keep('${');
+    const end = this.code(at + 2, true);
+    return end < this.text.length ? this.verbatim(end, end + 1) : end;
   }
 }
 

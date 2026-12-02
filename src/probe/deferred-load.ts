@@ -12,16 +12,14 @@ import {
   deferredLoadVerdict,
   SEARCH_TOOL,
 } from './deferred-load-report.ts';
-import { launchEnv, race } from './launch.ts';
 import { withLiveDir } from './live-session.ts';
-import { Ledger } from './owned-sessions.ts';
+import { runStubExec } from './stub-exec.ts';
 import { streamEvents, stubSettings, toolEvents } from './stub-model.ts';
 import { describeChecks, warmPassed } from './warm-verdict.ts';
 
 const REGISTRY_CLAUDE_MODEL = 'claude-haiku-5-5';
 const DEFAULT_TIMEOUT_S = 60;
 const PROMPT = 'Load the deferred tool, then list this folder.';
-const STDERR_TAIL = 2000;
 
 export interface DeferredLoadOptions {
   timeout: number;
@@ -72,45 +70,16 @@ async function execTurn(
   const settings = stubSettings(stub.url, REGISTRY_CLAUDE_MODEL);
   const settingsFile = path.join(dir, 'settings.json');
   writeFileSync(settingsFile, JSON.stringify(settings));
-  const ledger = new Ledger(cwd);
   try {
-    const child = Bun.spawn(
-      [
-        binary,
-        'exec',
-        '--tool-execution-mode',
-        'direct-only',
-        '--auto',
-        'high',
-        '-m',
-        settings.sessionDefaultSettings.model,
-        '--cwd',
-        cwd,
-        PROMPT,
-      ],
-      {
-        cwd,
-        stdin: 'ignore',
-        stdout: 'ignore',
-        stderr: 'pipe',
-        env: launchEnv({ ...ledger.env, FACTORY_RUNTIME_SETTINGS_PATH: settingsFile }),
-      },
-    );
-    ledger.adopt(child);
-    ledger.expectSession();
-    const [stderr] = await race(
-      Promise.all([new Response(child.stderr).text(), child.exited]),
+    await runStubExec(binary, {
+      cwd,
+      settingsFile,
+      model: settings.sessionDefaultSettings.model,
+      prompt: PROMPT,
       timeoutMs,
-      `${binary} exec was still running ${timeoutMs / MS_PER_SECOND}s in`,
-    );
-    if (child.exitCode !== 0) {
-      throw new Error(
-        `droid exec exited with code ${child.exitCode}: ${stderr.slice(-STDERR_TAIL)}`,
-      );
-    }
+    });
     return stub.requests;
   } finally {
-    await ledger.release();
     await stub.stop();
   }
 }
