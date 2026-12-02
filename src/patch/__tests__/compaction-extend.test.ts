@@ -172,6 +172,7 @@ interface Conversion {
   reminders: string[];
   keepHistoryReminders: boolean;
   includeUserMessageIds: boolean;
+  mentionsMembers: boolean;
 }
 
 interface Converted {
@@ -204,8 +205,9 @@ interface Stored {
 
 describe('compaction-reuse-extender', () => {
   test.each([true, false])(
-    'rebuilds the live history with the snapshot options (include user message IDs: %p)',
-    (includeUserMessageIds) => {
+    'rebuilds the live history with the snapshot options (mentions members: %p)',
+    (mentionsMembers) => {
+      const includeUserMessageIds = !mentionsMembers;
       const history = [textMessage('turn-1')];
       const loop: LoopState = {
         llmCore: {
@@ -222,7 +224,7 @@ describe('compaction-reuse-extender', () => {
         oneHourConversationCache: true,
       };
       const capture = payloadFunction<unknown[], Stored>(
-        ['Yn', 'Ot', 'jt', '_t', 'DJ', 'Yt'],
+        ['Yn', 'Ot', 'jt', '_t', 'DJ', 'Yt', 'ss'],
         `let jn={sessionId:"s",${EXTENDER}return jn`,
       );
       const snapshot = capture.call(
@@ -235,6 +237,7 @@ describe('compaction-reuse-extender', () => {
           stored.push(entry);
         },
         includeUserMessageIds,
+        mentionsMembers,
       );
 
       expect(stored).toEqual([snapshot]);
@@ -250,6 +253,7 @@ describe('compaction-reuse-extender', () => {
             reminders: ['tool catalog', 'skills reminder', 'subagent reminder'],
             keepHistoryReminders: true,
             includeUserMessageIds,
+            mentionsMembers,
           },
         },
         options: cacheOptions,

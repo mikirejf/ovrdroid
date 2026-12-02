@@ -1,3 +1,4 @@
+import { COPY_PROMPT, COPY_REPLY_HEADING } from './code-copy-reply.ts';
 import { STOP_HINTS } from './escape-report.ts';
 import { TerminalScreen } from './terminal-screen.ts';
 
@@ -137,7 +138,8 @@ export interface Size {
 
 export interface Screens {
   live: string[];
-  repainted: string[];
+  liveRows: string[];
+  repaintedRows: string[];
   resized: string[];
 }
 
@@ -146,11 +148,14 @@ export function screensOf(session: Session, size: Size): Screens {
   screen.feed(session.launch);
   screen.feed(session.reply);
   const live = screen.lines();
+  const liveRows = screen.physicalRows();
+  const repaint = new TerminalScreen(size.cols, size.rows);
+  repaint.feed(session.repaint);
+  const repaintedRows = repaint.physicalRows('viewport');
   screen.feed(session.repaint);
-  const repainted = screen.lines();
   screen.resize(size.resizeTo, size.rows);
   screen.feed(session.resize);
-  return { live, repainted, resized: screen.lines() };
+  return { live, liveRows, repaintedRows, resized: screen.lines() };
 }
 
 export interface WideCommandReading {
@@ -203,11 +208,34 @@ export interface RedrawReading {
   differsAt?: number;
   shown?: string;
   repainted?: string;
+  missing?: string;
+}
+
+function withoutPromptSeparator(rows: string[]): string[] {
+  return rows[0] === '' ? rows.slice(1) : rows;
 }
 
 export function readRedraw(live: string[], repainted: string[]): RedrawReading {
-  const above = conversationAbove(live);
-  const canonical = conversationAbove(repainted);
+  const livePrompt = live.findIndex((row) => row.trim() === COPY_PROMPT);
+  const repaintPrompt = repainted.findIndex((row) => row.trim() === COPY_PROMPT);
+  const liveReply = conversationAbove(live.slice(livePrompt + 1));
+  const repaintReply = conversationAbove(repainted.slice(repaintPrompt + 1));
+  const above = repaintPrompt === -1 ? withoutPromptSeparator(liveReply) : liveReply;
+  const canonical = repaintPrompt === -1 ? withoutPromptSeparator(repaintReply) : repaintReply;
+  if (livePrompt === -1) {
+    return {
+      rows: canonical.length,
+      same: false,
+      missing: 'the live screen did not show the prompt',
+    };
+  }
+  if (!canonical.some((row) => row.endsWith(COPY_REPLY_HEADING))) {
+    return {
+      rows: canonical.length,
+      same: false,
+      missing: 'the repaint did not show the start of the reply',
+    };
+  }
   const longest = Math.max(above.length, canonical.length);
   for (let at = 0; at < longest; at += 1) {
     if (above[at] !== canonical[at]) {
@@ -225,9 +253,12 @@ export function readRedraw(live: string[], repainted: string[]): RedrawReading {
 
 export function describeRedraw(reading: RedrawReading, when: string): string {
   if (reading.same) {
-    return `${when}: the ${reading.rows} lines of conversation on screen match a full repaint at the same width, so the live redraws left no stray or doubled rows`;
+    return `${when}: the ${reading.rows} physical rows of the reply match a viewport repaint at the same width, so the live redraws left no stray or doubled rows`;
   }
-  return `${when}: the conversation on screen differs from a full repaint at line ${reading.differsAt} (screen "${shown(reading.shown ?? '')}", repaint "${shown(reading.repainted ?? '')}"), so a redraw left garbage`;
+  if (reading.missing !== undefined) {
+    return `${when}: could not compare the reply against a viewport repaint: ${reading.missing}`;
+  }
+  return `${when}: the reply differs from a viewport repaint at row ${reading.differsAt} (screen "${shown(reading.shown ?? '')}", repaint "${shown(reading.repainted ?? '')}"), so a redraw left garbage`;
 }
 
 export function describeInlineCode(

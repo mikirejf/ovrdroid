@@ -1,3 +1,6 @@
+export const COPY_PROMPT = 'Show me the install command.';
+export const COPY_REPLY_HEADING = 'Run this to install it:';
+
 export const COPY_COMMAND =
   'curl -fsSL "https://downloads.example.com/releases/v2.14.3/tool-darwin-arm64.tar.gz?channel=stable&mirror=eu-west" -o /tmp/tool.tgz && tar --wildcards -xzf /tmp/tool.tgz "*/bin/tool" -C ~/.local/bin';
 
@@ -34,7 +37,7 @@ export function longInlineParagraph(command: string): string {
 
 export function copyReply(cols: number, resizeTo: number): string {
   return [
-    'Run this to install it:',
+    COPY_REPLY_HEADING,
     '',
     '```sh',
     COPY_COMMAND,

@@ -316,8 +316,10 @@ describe.skipIf(STOCK === undefined)('inline code wider than the whole line', ()
     ]);
   });
 
-  test('tells the Text to leave the long line alone, so Ink does not break it again', () => {
-    expect(patched.wrap).toBe(UNWRAPPED);
+  test('disables Ink wrap without losing the paragraph bold setting', () => {
+    const bold = inlineCodeParagraph(LONG_COMMAND, width, { bold: true });
+    expect(bold.stock).toMatchObject({ wrap: undefined, bold: true });
+    expect(bold.patched).toMatchObject({ wrap: UNWRAPPED, bold: true });
   });
 
   test('moves the command off a line that already holds words', () => {

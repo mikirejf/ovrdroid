@@ -15,17 +15,22 @@ import type { StubCall, ToolResult } from './stale-edit-cases.ts';
 import { streamEvents, stubSettings, toolEvents } from './stub-model.ts';
 
 const SEARCH_TOOL = 'ToolSearch';
+const SCRIPT_TOOL = 'Script';
+const FIXTURE_SCRIPT_PATH = `tools.mcp.${FIXTURE_NAME.replaceAll('-', '_')}.${FIXTURE_TOOL}`;
+const SEARCH_SCRIPT = `text(await tools.ToolSearch({query:"select:${FIXTURE_SCRIPT_PATH}"}));`;
+const PING_SCRIPT = `text(await ${FIXTURE_SCRIPT_PATH}({}));`;
 const SEARCH_ID = 'toolu_mcp_search';
 const CALL_ID = 'toolu_mcp_call';
 const STUB_MODEL = 'stub-mcp-tool';
 const PROMPT = 'ping';
 const TURN_TIMEOUT_S = 60;
 
-export type Offer = 'tool' | 'deferred';
+export type Offer = 'tool' | 'deferred' | 'script';
 
 export const OFFER_WORDS = {
   tool: 'offered as a tool',
   deferred: 'listed in the deferred tools',
+  script: 'listed as a deferred Script path',
 } as const;
 
 export interface Scope {
@@ -46,9 +51,10 @@ export interface ToolTurnResult {
 
 export type AwakeCheck = (root: number) => Promise<boolean>;
 
-export interface ToolUse {
+interface ToolUse {
   id: string;
   name: string;
+  script: string;
 }
 
 function messagesOf(body: unknown): Fields[] {
@@ -60,11 +66,11 @@ function usesIn(messages: readonly Fields[]): ToolUse[] {
     .filter((message) => worded(message, 'role') === 'assistant')
     .flatMap((message) => entriesOf(message, 'content'))
     .filter((block) => worded(block, 'type') === 'tool_use')
-    .map((block) => ({ id: worded(block, 'id'), name: worded(block, 'name') }));
-}
-
-export function toolUsesIn(body: unknown): ToolUse[] {
-  return usesIn(messagesOf(body));
+    .map((block) => ({
+      id: worded(block, 'id'),
+      name: worded(block, 'name'),
+      script: worded(fieldsOf(block.get('input')), 'script'),
+    }));
 }
 
 function userTextLines(body: unknown): string[] {
@@ -94,25 +100,45 @@ function sinceMarker(messages: readonly Fields[], marker: string): Fields[] {
   return messages.slice(Math.max(at, 0));
 }
 
-export function toolUsesSince(body: unknown, marker: string): ToolUse[] {
-  return usesIn(sinceMarker(messagesOf(body), marker));
+function toolUsesIn(body: unknown, marker?: string): ToolUse[] {
+  const messages = messagesOf(body);
+  return usesIn(marker === undefined ? messages : sinceMarker(messages, marker));
 }
 
 export function usedToolSince(body: unknown, toolName: string, marker: string): boolean {
-  return toolUsesSince(body, marker).some((use) => use.name === toolName);
+  return toolUsesIn(body, marker).some((use) => use.name === toolName);
 }
 
 export function offerOf(body: unknown, toolName: string): Offer | undefined {
-  if (toolNamesIn(body).includes(toolName)) {
+  const names = toolNamesIn(body);
+  if (names.includes(toolName)) {
     return 'tool';
   }
-  return userTextLines(body).includes(toolName) ? 'deferred' : undefined;
+  const lines = userTextLines(body);
+  if (
+    toolName === FIXTURE_TOOL_NAME &&
+    names.includes(SCRIPT_TOOL) &&
+    lines.includes(FIXTURE_SCRIPT_PATH)
+  ) {
+    return 'script';
+  }
+  return lines.includes(toolName) ? 'deferred' : undefined;
 }
 
-export function resultOf(body: unknown, toolName: string): ToolResult | undefined {
+function isScriptCall(use: ToolUse, script: string): boolean {
+  return use.name === SCRIPT_TOOL && use.script === script;
+}
+
+function isFixtureCall(use: ToolUse, toolName: string): boolean {
+  return (
+    use.name === toolName || (toolName === FIXTURE_TOOL_NAME && isScriptCall(use, PING_SCRIPT))
+  );
+}
+
+export function resultOf(body: unknown, toolName: string, marker?: string): ToolResult | undefined {
   const ids = new Set(
-    toolUsesIn(body)
-      .filter((use) => use.name === toolName)
+    toolUsesIn(body, marker)
+      .filter((use) => isFixtureCall(use, toolName))
       .map((use) => use.id),
   );
   return [...toolResultsIn(body)].find(([id]) => ids.has(id))?.[1];
@@ -123,14 +149,21 @@ export function nextModelCall(
   toolName: string,
   scope?: Scope,
 ): StubCall | undefined {
-  const messages = messagesOf(body);
-  const uses = usesIn(scope === undefined ? messages : sinceMarker(messages, scope.marker));
-  if (uses.some((use) => use.name === toolName)) {
+  const uses = toolUsesIn(body, scope?.marker);
+  if (uses.some((use) => isFixtureCall(use, toolName))) {
     return undefined;
   }
   const offer = offerOf(body, toolName);
-  const searched = uses.some((use) => use.name === SEARCH_TOOL);
   const suffix = scope === undefined ? '' : `_${scope.tag}`;
+  const searchedInScript = uses.some((use) => isScriptCall(use, SEARCH_SCRIPT));
+  if (offer === 'script' || searchedInScript) {
+    return {
+      id: `${searchedInScript ? CALL_ID : SEARCH_ID}${suffix}`,
+      name: SCRIPT_TOOL,
+      input: { script: searchedInScript ? PING_SCRIPT : SEARCH_SCRIPT },
+    };
+  }
+  const searched = uses.some((use) => use.name === SEARCH_TOOL);
   if (offer === 'tool' || searched) {
     return { id: `${CALL_ID}${suffix}`, name: toolName, input: {} };
   }
@@ -161,14 +194,18 @@ export function readingFailure(
   return undefined;
 }
 
-export function readToolTurn(bodies: readonly unknown[], toolName: string): ToolTurnReading {
+export function readToolTurn(
+  bodies: readonly unknown[],
+  toolName: string,
+  scope?: Scope,
+): ToolTurnReading {
   const turns = bodies.filter((body) => toolNamesIn(body).length > 0);
   const [first] = turns;
   return {
     requests: turns.length,
     offered: first === undefined ? undefined : offerOf(first, toolName),
     ponged: turns.some((body) => {
-      const result = resultOf(body, toolName);
+      const result = resultOf(body, toolName, scope?.marker);
       return result !== undefined && !result.isError && result.text.includes(FIXTURE_REPLY);
     }),
   };

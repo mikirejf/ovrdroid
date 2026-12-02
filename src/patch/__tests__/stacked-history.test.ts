@@ -20,6 +20,7 @@ const SLOW_PATCH_MS = 120_000;
 const historyMode = patchNamed(stackedViewPatches, 'stacked-view-history-mode');
 const historyPage = patchNamed(stackedViewPatches, 'stacked-view-history-page-prop');
 const historyUnits = patchNamed(stackedViewPatches, 'stacked-view-history-units');
+const SHELL_SEARCH_DIALECT = Symbol('shell search dialect');
 
 interface Item {
   id: string;
@@ -50,7 +51,7 @@ interface HistorySettings {
 
 type BuildUnits = (
   units: Unit[],
-  options: Pick<PageProps, 'toolOutputMode' | 'hookRowsShown'>,
+  options: Pick<PageProps, 'toolOutputMode' | 'hookRowsShown'> & { shellSearchDialect: symbol },
 ) => Unit[];
 
 function pass(units: Unit[]): Unit[] {
@@ -63,12 +64,12 @@ const windowPageProps = payloadFunction<[() => HistorySettings, boolean, null, n
 );
 
 const pageUnits = payloadFunction<
-  [(item: Item) => boolean, () => object, BuildUnits, typeof pass, typeof pass],
+  [(item: Item) => boolean, () => object, BuildUnits, typeof pass, typeof pass, () => symbol],
   (
     props: PageProps & { page: { messages: Unit[] }; isMeasured: boolean; contentWidth: number },
   ) => Unit[]
 >(
-  ['va', 'iD', 'Qs', 'ic', 'UB'],
+  ['va', 'iD', 'Qs', 'ic', 'UB', 't2'],
   `${TABLES}${HOOKS_SHOW}${RUN_CALLS}${DRAWS_NOTHING}${RUN_UNIT}${STACK}` +
     'let S=(current)=>({current}),sY=()=>void 0,k=(memo)=>memo();' +
     `return ({page:C,isMeasured:y,contentWidth:A,toolOutputMode:P,${historyUnits.replace}return t1}`,
@@ -92,6 +93,7 @@ function page(mode: string, hookRowsShown = false, buildUnits: BuildUnits = pass
     buildUnits,
     pass,
     pass,
+    () => SHELL_SEARCH_DIALECT,
   );
   return renderPage({
     ...props,
@@ -119,13 +121,17 @@ describe('the scroll view', () => {
   });
 
   test.each([true, false])(
-    'the stock history builder receives stacked mode and hookRowsShown=%s',
+    'the stock history builder receives the shell dialect and hookRowsShown=%s in stacked mode',
     (hookRowsShown) => {
       const buildUnits = mock<BuildUnits>(pass);
       page('stacked', hookRowsShown, buildUnits);
       expect(buildUnits).toHaveBeenCalledWith(
         expect.any(Array),
-        expect.objectContaining({ toolOutputMode: 'stacked', hookRowsShown }),
+        expect.objectContaining({
+          toolOutputMode: 'stacked',
+          hookRowsShown,
+          shellSearchDialect: SHELL_SEARCH_DIALECT,
+        }),
       );
     },
   );

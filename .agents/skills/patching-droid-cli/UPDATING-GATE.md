@@ -8,8 +8,9 @@ only that probe by hand (`bun run probe <name> <binary>`); the gate itself alway
 
 ## Is it the check or Droid?
 
-Before touching a patch, run the failing probe on stock and on the previous release's patched
-build. A check that fails on both drifted from Droid: fix the probe in `src/probe/`, with a test.
+Run the failing probe on stock and on the previous patched release. A failure on both can be an
+old product bug. For a redraw mismatch, replay the captured bytes in a real terminal: fix the
+renderer if the defect is visible there, or the probe if only its replay shows it.
 
 - **A probe fails on stock.** Its model of Droid drifted: a footer string Droid dropped, a new exit
   code (130 on Ctrl-C read as a crash), a wait that returned on the launch result instead of the

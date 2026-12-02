@@ -1,6 +1,7 @@
 import { createRequire } from 'node:module';
 
 import { parse } from '@babel/parser';
+import traverse from '@babel/traverse';
 import { isMetaProperty, traverseFast } from '@babel/types';
 
 import { patchSource } from '../../binary/apply.ts';
@@ -88,15 +89,25 @@ function importsOf(text: string): Map<string, { from: string; name: string }> {
   );
 }
 
-function mentions(text: string, name: string): boolean {
-  return new RegExp(`(?<![\\w$.])${name.replaceAll('$', '\\$')}(?![\\w$])`, 'u').test(text);
+function freeNames(text: string): Set<string> {
+  const names = new Set<string>();
+  traverse(parse(text, { sourceType: 'module' }), {
+    Program(path) {
+      for (const name of Object.keys(path.scope.globals)) {
+        names.add(name);
+      }
+      path.stop();
+    },
+  });
+  return names;
 }
 
 function closureAcross(app: App, module: AppModule, roots: readonly string[]): string {
   const own = closureOf(module.text, roots);
+  const free = freeNames(own);
   const byModule = new Map<AppModule, [string, string][]>();
   for (const [local, { from, name }] of importsOf(module.text)) {
-    if (!mentions(own, local)) {
+    if (!free.has(local)) {
       continue;
     }
     const source = app.find((candidate) => embedName(candidate.name) === embedName(from));

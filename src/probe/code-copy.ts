@@ -5,6 +5,7 @@ import path from 'node:path';
 import { say } from '../cli.ts';
 import {
   COPY_COMMAND,
+  COPY_PROMPT,
   copyReply,
   INLINE_LONG_COMMAND,
   INLINE_REPLY_COMMAND,
@@ -29,7 +30,6 @@ import { serveReply } from './reply-server.ts';
 import { ENTER, SETTLE_MS, SETTLE_TIMEOUT_MS } from './session.ts';
 import { stubSettings } from './stub-model.ts';
 
-const PROMPT = 'Show me the install command.';
 export const COPY_CHUNK_CHARS = 12;
 export const COPY_GAP_MS = 60;
 const QUIET_MS = 1500;
@@ -129,7 +129,7 @@ export async function captureCodeCopy(
     ledger.expectSession();
     await screen.quiet(SETTLE_MS, SETTLE_TIMEOUT_MS);
 
-    terminal.write(PASTE_START + PROMPT + PASTE_END);
+    terminal.write(PASTE_START + COPY_PROMPT + PASTE_END);
     await Bun.sleep(PASTE_SETTLE_MS);
     const replyMark = screen.mark();
     terminal.write(ENTER);
@@ -180,7 +180,7 @@ export function readCapture(capture: CodeCopyCapture, options: CodeCopyOptions):
     longResize: readCodeCopy(capture.resize, INLINE_LONG_COMMAND),
     wideReply: readWideCommand(screens.live, INLINE_LONG_COMMAND, options.cols),
     wideResize: readWideCommand(screens.resized, INLINE_LONG_COMMAND, options.resizeTo),
-    redraw: readRedraw(screens.live, screens.repainted),
+    redraw: readRedraw(screens.liveRows, screens.repaintedRows),
     liveFrames: countLiveCommandRedraws(capture.reply, INLINE_LONG_COMMAND, options.cols),
   };
 }

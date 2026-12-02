@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'bun:test';
+import { describe, expect, mock, test } from 'bun:test';
 
 import { patchSource } from '../../binary/apply.ts';
 import { applies, rebaseAll } from '../rebase.ts';
@@ -291,15 +291,19 @@ describe('the setting', () => {
     const label = payloadFunction<
       [],
       (value: string, translate: (key: string) => string) => string
-    >(
-      [],
-      `var D3e={expanded:"Expanded",compact:"Compact",concise:"Concise",minimal:"Minimal"};${patch.replace}return QD`,
-    )();
+    >([], `${patch.replace}return QD`)();
+    const translate = mock((key: string) => key.replace('common:settings.toolResult', ''));
     expect(
       ['expanded', 'compact', 'stacked', 'concise', 'minimal'].map((value) =>
-        label(value, (key) => key),
+        label(value, translate),
       ),
     ).toEqual(['Expanded', 'Compact', 'Stacked', 'Concise', 'Minimal']);
+    expect(translate.mock.calls).toEqual([
+      ['common:settings.toolResultExpanded'],
+      ['common:settings.toolResultCompact'],
+      ['common:settings.toolResultConcise'],
+      ['common:settings.toolResultMinimal'],
+    ]);
   });
 });
 
@@ -312,10 +316,13 @@ interface LiveUnit {
 
 describe('keeping the open run live', () => {
   const patch = patchNamed(stackedViewPatches, 'stacked-view-open-run-live');
-  const live = payloadFunction<[], (unit: LiveUnit) => boolean>(
-    [],
-    `${patch.replace}(C.kind==="item"||C.kind==="proposal-body")&&C.item.awaitsEarlierRows===!0}return Wr1`,
-  )();
+  const live = payloadFunction<[(unit: LiveUnit) => boolean], (unit: LiveUnit) => boolean>(
+    ['Xhe'],
+    `${patch.replace}return Wr1`,
+  )(
+    (unit) =>
+      (unit.kind === 'item' || unit.kind === 'ask-user-context') && unit.awaitsImages === true,
+  );
 
   test('an open stacked run counts as live', () => {
     expect(live({ kind: 'collapsed-group', group: { $ODlive: true } })).toBe(true);
@@ -326,8 +333,15 @@ describe('keeping the open run live', () => {
     expect(live({ kind: 'collapsed-group', group: {} })).toBe(false);
   });
 
-  test('an item waiting on earlier rows or images stays live as in stock', () => {
-    expect(live({ kind: 'item', item: { awaitsEarlierRows: true } })).toBe(true);
-    expect(live({ kind: 'item', awaitsImages: true, item: {} })).toBe(true);
+  test.each(['item', 'proposal-body', 'ask-user-context'])(
+    '%s stays live while waiting for earlier rows',
+    (kind) => {
+      expect(live({ kind, item: { awaitsEarlierRows: true } })).toBe(true);
+      expect(live({ kind, item: {} })).toBe(false);
+    },
+  );
+
+  test.each(['item', 'ask-user-context'])('%s stays live while waiting for images', (kind) => {
+    expect(live({ kind, awaitsImages: true, item: {} })).toBe(true);
   });
 });

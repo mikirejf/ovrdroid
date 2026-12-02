@@ -42,7 +42,6 @@ export interface MarkdownOptions {
 
 type Parser = (source: string, options: Stand) => Stand;
 
-const MATH_EXTENSION = /function [\w$]+\(\)\{return\{enter:\{mathFlow:/u;
 const JSON_RENDER_TAGS = /var [\w$]+="<json-render",[\w$]+="<\/json-render>";/u;
 const PARSE_FUNCTION = /function (?<name>[\w$]+)\([\w$]+\)\{let(?:\{completedOffsets:| \$ODmemo=)/u;
 const CUT_FUNCTION =
@@ -50,7 +49,7 @@ const CUT_FUNCTION =
 const CUT_PARSE_CALL = /\{root:[\w$]+,unfinishedDisplayOffset:[\w$]+\}=(?<name>[\w$]+)\(/u;
 const CUTS_ANCHOR = '="<json-render",';
 const PARSER_CALL = /unfinishedDisplayOffset:[\w$]+\}=[\w$]+\([\w$]+\),[\w$]+=(?<name>[\w$]+)\(/u;
-const GUARD_RESULT = /let \$ODresult=\$ODparse\((?<input>\w+)\)/u;
+const GUARD_RESULT = /let \$ODresult=\$ODparse\((?<input>[\w$]+)\)/u;
 
 function isParser(value: Stand): value is Parser {
   return typeof value === 'function';
@@ -130,7 +129,6 @@ function importsFrom(text: string, module: string): Map<string, string> {
 
 function markdownIn(text: string, cuts: Cuts, options: MarkdownOptions): Markdown {
   const parseName = matched(text, PARSE_FUNCTION);
-  const lastName = text.includes('function $ODparse(') ? '$ODparse' : parseName;
   const parserName = matched(text, PARSER_CALL);
   const real = importedValue(text, parserName);
   if (!isParser(real)) {
@@ -144,16 +142,16 @@ function markdownIn(text: string, cuts: Cuts, options: MarkdownOptions): Markdow
     }
     return real(source, parseOptions);
   };
-  let math = text.slice(indexOfPattern(text, MATH_EXTENSION), functionEnd(text, lastName));
+  let source = closureOf(text, [parseName]);
   if (options.guardResults === true) {
-    math = math.replace(GUARD_RESULT, 'let $ODresult=$ODguard($ODparse($<input>))');
+    source = source.replace(GUARD_RESULT, 'let $ODresult=$ODguard($ODparse($<input>))');
   }
   const names = [parseName, ...importsFrom(cuts.text, cuts.parseChunk).values()].filter((name) =>
-    math.includes(`function ${name}(`),
+    source.includes(`function ${name}(`),
   );
   const shared = evaluateProgram<Record<string, Stand>>({
     moduleText: text,
-    source: math,
+    source,
     returns: names.map((name) => `${JSON.stringify(name)}:${name}`),
     overrides: new Map<string, Stand>([
       [parserName, counting],

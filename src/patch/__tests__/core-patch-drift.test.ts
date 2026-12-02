@@ -23,7 +23,6 @@ const NAMES = [
   'web-fetch-always-loaded',
   'web-search-always-loaded',
   'new-session-loads-in-background',
-  'session-load-reads-loaded-settings',
   'first-message-shows-at-once',
   'escape-stop-hint-says-twice',
 ] as const;
@@ -136,68 +135,6 @@ describe.skipIf(stockDroid === undefined)('core patches on stock source', () => 
       expect(await result).toBe('s1');
     },
   );
-
-  test('a scoped session waits for settings initialization before reading the saved session', async () => {
-    const { rebase } = site('session-load-reads-loaded-settings');
-    const named = renamed(rebase);
-    const initialized = Promise.withResolvers<null>();
-    const loads: string[] = [];
-    const load = evaluate<
-      (
-        service: { loadSession: (id: string) => string },
-        options: { sessionId: string },
-        flags: Record<string, never>,
-      ) => Promise<string>
-    >(
-      `async(${named('t')},${named('e')},${named('x')})=>{let ${rebase.replace};return ${named('U')}}`,
-      new Map<string, Stand>([
-        [named('_e'), () => true],
-        [named('zi'), null],
-        [named('C'), () => ({ initialize: async () => await initialized.promise })],
-      ]),
-    );
-    const result = load(
-      {
-        loadSession: (id) => {
-          loads.push(id);
-          return 'loaded';
-        },
-      },
-      { sessionId: 's1' },
-      {},
-    );
-    await Bun.sleep(1);
-    expect(loads).toEqual([]);
-    initialized.resolve(null);
-    expect(await result).toBe('loaded');
-    expect(loads).toEqual(['s1']);
-  });
-
-  test('a global session does not initialize scoped settings', async () => {
-    const { rebase } = site('session-load-reads-loaded-settings');
-    const named = renamed(rebase);
-    let starts = 0;
-    const load = evaluate<() => Promise<string>>(
-      `async()=>{let ${rebase.replace};return ${named('U')}}`,
-      new Map<string, Stand>([
-        [named('_e'), () => false],
-        [named('zi'), null],
-        [
-          named('C'),
-          () => ({
-            initialize: () => {
-              starts += 1;
-            },
-          }),
-        ],
-        [named('t'), { loadSession: () => 'loaded' }],
-        [named('e'), { sessionId: 's1' }],
-        [named('x'), {}],
-      ]),
-    );
-    expect(await load()).toBe('loaded');
-    expect(starts).toBe(0);
-  });
 
   test('the stop hint still respects waiting and Esc ownership', () => {
     const { rebase, text } = site('escape-stop-hint-says-twice');

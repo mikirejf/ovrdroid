@@ -7,7 +7,7 @@ const ASK_USER_DEFINITION_TAIL =
 export const askUserTextPatches: readonly Patch[] = [
   {
     name: 'exit-spec-description-asks-in-text',
-    find: 'then call AskUser with a short questionnaire so the user picks one, and pass only the chosen approach to ExitSpecMode.',
+    find: 'then ask with AskUser so the user picks one, and pass only the chosen approach to ExitSpecMode.',
     replace:
       'then request in plain text that the user picks one, and finish your turn; after their answer, pass only the chosen approach to ExitSpecMode.',
   },

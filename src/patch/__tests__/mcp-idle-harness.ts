@@ -14,6 +14,7 @@ import type {
   FakeClient,
   Hub,
   HubClass,
+  HubOptions,
   Listing,
   Logger,
   ServerConfig,
@@ -117,13 +118,17 @@ export class HubWorld {
   readonly calls: string[] = [];
   readonly env: Env = {};
   tools: Tool[] = TOOLS;
+  toolResult: ToolResult = { content: [{ type: 'text', text: 'ok' }] };
   failSpawns = 0;
   spawnCwd?: string;
   era: 'legacy' | 'modern' = 'legacy';
   private readonly holds = new Map<HoldKind, Promise<boolean>>();
   private nextPid = FIRST_PID;
 
-  constructor(configs?: Configs) {
+  constructor(
+    configs?: Configs,
+    onRemoteToolCallSucceeded?: HubOptions['onRemoteToolCallSucceeded'],
+  ) {
     const logger: Logger = {
       info: ignore,
       warn: ignore,
@@ -193,14 +198,18 @@ export class HubWorld {
     };
     const build = payloadFunction<unknown[], HubClass>(Object.keys(stand), `${PATCHED}return TV`);
     const Hub = build(...Object.values(stand));
-    this.hub = new Hub({
+    const options: HubOptions = {
       userMcpConfigs: configs ?? { [SERVER]: STDIO_CONFIG },
       logger,
       onToolsListChanged: async (name) => {
         this.changed.push(name);
         await this.hub.listToolsForServer(name);
       },
-    });
+    };
+    if (onRemoteToolCallSucceeded !== undefined) {
+      options.onRemoteToolCallSucceeded = onRemoteToolCallSucceeded;
+    }
+    this.hub = new Hub(options);
     Object.assign(this.hub, {
       applyToolConfig: (_name: string, tools: Tool[]) => tools,
       persistCatalog: ignore,
@@ -306,7 +315,7 @@ export class HubWorld {
         options?.beforeSend?.();
         this.calls.push(`callTool:${request.name}`);
         await this.held('call');
-        return { content: [{ type: 'text', text: 'ok' }] };
+        return this.toolResult;
       },
       readResource: async (request) => {
         this.calls.push(`readResource:${request.uri}`);

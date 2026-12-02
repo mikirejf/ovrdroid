@@ -18,6 +18,7 @@ export interface TextContent {
 
 export interface ToolResult {
   content: TextContent[];
+  isError?: boolean;
 }
 
 export interface Resource {
@@ -110,6 +111,7 @@ export interface HubOptions {
   userMcpConfigs: Configs;
   logger: Logger;
   onToolsListChanged: (name: string) => Promise<void>;
+  onRemoteToolCallSucceeded?: (name: string) => void;
 }
 
 export type HubClass = new (options: HubOptions) => Hub;

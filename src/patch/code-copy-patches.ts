@@ -38,11 +38,12 @@ const COMMUNICATION_FORMAT =
   '- Format only when structure carries meaning. No emojis unless requested.';
 
 const WRAP_LINES_HEAD =
-  'function P(n,t){let e=Math.max(1,Math.floor(t)),r=[],i=[],o=0,l=()=>{r.push(i),i=[],o=0};for(let s of G(n)){let c=s.length>0&&!z(s[0]),u=h(s),a=s,m=u;while(a.length>0){let d=e-o;if(m<=d){i.push(...a),o+=m,a=[],m=0;continue}if(!c){let{slice:g}=E(a,d);i.push(...g),o+=h(g);break}if(d<=0){l();continue}if(u<=e&&o>0){l();continue}';
+  'function L(n,e){let t=Math.max(1,Math.floor(e)),r=[],i=[],o=0,a=()=>{r.push(i),i=[],o=0},s=(l)=>{i.push(l),o+=l.width};for(let l of C(n)){let c=E(l);if(o+c<=t){for(let f of l)s(f);continue}if(B(l[0])){for(let f of l){if(o+f.width>t)break;s(f)}continue}if(c<=t)a();';
 
-const WRAP_LINES_WHOLE = WRAP_LINES_HEAD.replace('function P(n,t){', 'function P(n,t,$ODwhole){')
-  .replace('if(m<=d){', 'if(m<=d||$ODwhole&&c&&!o){')
-  .replace('if(u<=e&&o>0)', 'if((u<=e||$ODwhole)&&o>0)');
+const WRAP_LINES_WHOLE = WRAP_LINES_HEAD.replace(
+  'function L(n,e){',
+  'function L(n,e,$ODwhole){',
+).replace('if(c<=t)a();', 'if(c<=t||$ODwhole&&o>0)a();if($ODwhole){for(let f of l)s(f);continue}');
 
 const WRAP_ENTRY =
   'function VH(n,t){let e=Math.max(1,Math.floor(t)),r=k(n);if(h(r)<=e)return[B(r)];return H(k(n,void 0,!0),e).map(B)}';
@@ -51,7 +52,7 @@ const PARAGRAPH_LINES =
   'function dS(f,w){let v=w.config.maxWidth??Pse;return f.flatMap((k)=>FO(k,v))}';
 
 const PARAGRAPH_TEXT =
-  'function HM(f,w,v){let k=dS(f,w);return t(o,{italic:w.config.italic,children:k.join(`\n`)||" "},v)}';
+  'function HM(f,w,v){let k=dS(f,w);return t(o,{bold:w.config.bold,italic:w.config.italic,children:k.join(`\n`)||" "},v)}';
 
 const INLINE_CODE = String.raw`case"inlineCode":C.segment(ht(q.value.replace(/\r\n?|\n/g," ")`;
 

@@ -6,11 +6,10 @@ import {
   readingFailure,
   readToolTurn,
   textsOf,
-  toolUsesSince,
   usedToolSince,
 } from './mcp-tool-turn.ts';
 import type { Scope, ToolTurnReading } from './mcp-tool-turn.ts';
-import { toolNamesIn, toolResultsIn } from './stale-edit-cases.ts';
+import { toolNamesIn } from './stale-edit-cases.ts';
 
 export const WAKE_IDLE_MS = 2000;
 export const IDLE_SLACK_MS = 500;
@@ -88,39 +87,16 @@ export function launchesSubagent(body: unknown): boolean {
   return toolNamesIn(body).includes(TASK_TOOL) && !usedToolSince(body, TASK_TOOL, LAUNCH_WORD);
 }
 
-function pongedCalls(bodies: readonly unknown[], marker: string): Set<string> {
-  const ids = new Set<string>();
-  for (const body of bodies) {
-    const results = toolResultsIn(body);
-    for (const use of toolUsesSince(body, marker)) {
-      const result = results.get(use.id);
-      if (
-        use.name === FIXTURE_TOOL_NAME &&
-        result !== undefined &&
-        !result.isError &&
-        result.text.includes(FIXTURE_REPLY)
-      ) {
-        ids.add(use.id);
-      }
-    }
-  }
-  return ids;
-}
-
 export function readWake(evidence: WakeEvidence): WakeReading {
   const bodiesOf = (role: Role) =>
     evidence.requests.filter((request) => request.role === role).map((request) => request.body);
-  const wakeBodies = bodiesOf('wake');
   return {
     child: readToolTurn(bodiesOf('child'), FIXTURE_TOOL_NAME),
     childSawRunning: evidence.childSawRunning === true,
     quietBeforeFirst: evidence.quietBeforeFirst,
-    first: readToolTurn(bodiesOf('first'), FIXTURE_TOOL_NAME),
+    first: readToolTurn(bodiesOf('first'), FIXTURE_TOOL_NAME, FIRST_SCOPE),
     stoppedAfterMs: evidence.stoppedAfterMs,
-    wake: {
-      ...readToolTurn(wakeBodies, FIXTURE_TOOL_NAME),
-      ponged: pongedCalls(wakeBodies, WAKE_WORD).size > 0,
-    },
+    wake: readToolTurn(bodiesOf('wake'), FIXTURE_TOOL_NAME, WAKE_SCOPE),
   };
 }
 

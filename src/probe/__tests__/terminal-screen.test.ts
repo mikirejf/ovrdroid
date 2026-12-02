@@ -47,9 +47,29 @@ describe('moving the cursor', () => {
   test('puts the cursor at a row and column', () => {
     expect(shown(10, 4, `${ESC}[3;4Hx`)).toEqual(['', '', '   x']);
   });
+
+  test('erasing below the frame and restoring the cursor leaves no stale tally on redraw', () => {
+    const frame = 'Read 1 file › Execute 1 command\r\n    ↳ echo stacked-approval\r\n';
+    const eraseBelow = `${ESC}7${ESC}[1B${ESC}[K${ESC}8`;
+    const redraw = `${ESC}[2A${ESC}[G${ESC}[J`;
+    const final = 'Read 1 file › Execute 1 command › Read 1 file';
+    expect(shown(60, 5, `${frame}${eraseBelow}${redraw}${final}`)).toEqual([final]);
+  });
+
+  test('restores a pending wrap at the right edge', () => {
+    expect(shown(5, 3, `abcde${ESC}7${ESC}[1G${ESC}8f`)).toEqual(['abcdef']);
+  });
 });
 
 describe('scrolling and clearing', () => {
+  test('reads physical rows without joining soft wraps, with or without scrollback', () => {
+    const screen = new TerminalScreen(5, 3);
+    screen.feed('abcdefgh\r\n\r\n more');
+    expect(screen.lines()).toEqual(['abcdefgh', '', ' more']);
+    expect(screen.physicalRows()).toEqual(['abcde', 'fgh', '', ' more']);
+    expect(screen.physicalRows('viewport')).toEqual(['fgh', '', ' more']);
+  });
+
   test('keeps the rows that scroll off the top', () => {
     expect(shown(10, 2, 'a\r\nb\r\nc\r\nd')).toEqual(['a', 'b', 'c', 'd']);
   });
@@ -99,6 +119,12 @@ describe('styled lines', () => {
     const [line] = styled(`abcd${ESC}[3G${ESC}[32mX`);
     expect(line?.text).toBe('abXd');
     expect(line?.fgs).toEqual(['', '', '32', '']);
+  });
+
+  test('restores the saved position and colours', () => {
+    const [saved, moved] = styled(`${ESC}[31;42ma${ESC}7${ESC}[0m${ESC}[2;1Hx${ESC}8b`);
+    expect(saved).toEqual({ text: 'ab', fgs: ['31', '31'], bgs: ['42', '42'] });
+    expect(moved).toEqual({ text: 'x', fgs: [''], bgs: [''] });
   });
 
   test('erased cells lose their colour', () => {

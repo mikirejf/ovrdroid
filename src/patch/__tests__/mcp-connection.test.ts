@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 
-import { HubWorld, SERVER, STDIO_CONFIG, TOOLS } from './mcp-idle-harness.ts';
+import { HTTP_CONFIG, HubWorld, SERVER, STDIO_CONFIG, TOOLS } from './mcp-idle-harness.ts';
 
 const CONFIG = { ...STDIO_CONFIG, env: { SHARED: 'configured', EXTRA: 'server' } };
 
@@ -49,4 +49,37 @@ describe.each(['cold start', 'dormant wake'] as const)('%s', (start) => {
       expect(world.released[0]).toBe(world.prepared[0]);
     },
   );
+});
+
+describe('reporting successful remote tool calls', () => {
+  test.each([
+    ['http success', { config: HTTP_CONFIG, isError: false, expected: [SERVER] }],
+    ['http error result', { config: HTTP_CONFIG, isError: true, expected: [] }],
+    ['stdio success', { config: STDIO_CONFIG, isError: false, expected: [] }],
+  ] as const)(
+    'reports only remote successes: %s',
+    async (_label, { config, isError, expected }) => {
+      const succeeded: string[] = [];
+      const world = new HubWorld({ [SERVER]: config }, (name) => {
+        succeeded.push(name);
+      });
+      world.toolResult = { ...world.toolResult, isError };
+      await world.hub.addServer(SERVER, config);
+
+      expect(await world.hub.callTool(SERVER, 'click')).toEqual(world.toolResult);
+      expect<readonly string[]>(succeeded).toEqual(expected);
+    },
+  );
+
+  test('a throwing success listener does not fail the tool call', async () => {
+    const succeeded: string[] = [];
+    const world = new HubWorld({ [SERVER]: HTTP_CONFIG }, (name) => {
+      succeeded.push(name);
+      throw new Error('listener failed');
+    });
+    await world.hub.addServer(SERVER, HTTP_CONFIG);
+
+    expect(await world.hub.callTool(SERVER, 'click')).toEqual(world.toolResult);
+    expect(succeeded).toEqual([SERVER]);
+  });
 });

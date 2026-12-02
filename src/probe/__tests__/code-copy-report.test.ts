@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 
+import { COPY_PROMPT, COPY_REPLY_HEADING } from '../code-copy-reply.ts';
 import {
   conversationAbove,
   countLiveCommandRedraws,
@@ -165,10 +166,12 @@ describe('describeWideCommand', () => {
 });
 
 describe('readRedraw', () => {
-  const repainted = ['one', 'two', LIVE_FOOTER, 'box'];
+  const heading = `⛬  ${COPY_REPLY_HEADING}`;
+  const prompt = `   ${COPY_PROMPT}`;
+  const repainted = [heading, 'one', 'two', LIVE_FOOTER, 'box'];
 
   test('treats the conversation above the live area as the part to compare', () => {
-    expect(conversationAbove([...repainted, 'more'])).toEqual(['one', 'two']);
+    expect(conversationAbove([...repainted, 'more'])).toEqual([heading, 'one', 'two']);
   });
 
   test('drops a spinner line and blank lines that sit right above the live area', () => {
@@ -177,28 +180,33 @@ describe('readRedraw', () => {
   });
 
   test('reads a screen that matches the repaint as clean, whatever the live area shows', () => {
-    const live = ['one', 'two', LIVE_FOOTER, 'a different box'];
-    expect(readRedraw(live, repainted)).toEqual({ rows: 2, same: true });
+    const live = ['history', prompt, '', heading, 'one', 'two', LIVE_FOOTER, 'a different box'];
+    expect(readRedraw(live, repainted)).toEqual({ rows: 3, same: true });
+    expect(readRedraw(live, ['', ...repainted])).toEqual({ rows: 3, same: true });
+    expect(readRedraw(live, ['different history', prompt, '', ...repainted])).toEqual({
+      rows: 4,
+      same: true,
+    });
   });
 
   test('names the first line where a redraw left garbage', () => {
-    const live = ['one', 'one', 'two', LIVE_FOOTER];
+    const live = [prompt, '', heading, 'one', 'one', 'two', LIVE_FOOTER];
     const reading = readRedraw(live, repainted);
     expect(reading).toEqual({
-      rows: 2,
+      rows: 3,
       same: false,
-      differsAt: 1,
+      differsAt: 2,
       shown: 'one',
       repainted: 'two',
     });
     expect(describeRedraw(reading, 'after the reply')).toBe(
-      'after the reply: the conversation on screen differs from a full repaint at line 1 (screen "one", repaint "two"), so a redraw left garbage',
+      'after the reply: the reply differs from a viewport repaint at row 2 (screen "one", repaint "two"), so a redraw left garbage',
     );
   });
 
   test('says a clean screen left no stray or doubled rows', () => {
     expect(describeRedraw({ rows: 44, same: true }, 'after the reply')).toBe(
-      'after the reply: the 44 lines of conversation on screen match a full repaint at the same width, so the live redraws left no stray or doubled rows',
+      'after the reply: the 44 physical rows of the reply match a viewport repaint at the same width, so the live redraws left no stray or doubled rows',
     );
   });
 });
@@ -262,13 +270,88 @@ describe('screensOf', () => {
       {
         launch: 'banner\r\n',
         reply: `${COMMAND.slice(0, 25)}\r\n`,
-        repaint: `${ESC}[2J${ESC}[3J${ESC}[Hbanner\r\n${COMMAND.slice(0, 25)}\r\n`,
+        repaint: `${ESC}[2J${ESC}[3J${ESC}[Hbanner\r\n${COMMAND.slice(0, 25)}`,
         resize: `${ESC}[2J${ESC}[3J${ESC}[Hbanner\r\n${COMMAND.slice(0, 25)}\r\n`,
       },
       size,
     );
     expect(screens.live).toEqual(['banner', COMMAND.slice(0, 25)]);
-    expect(screens.repainted).toEqual(screens.live);
+    const physical = ['banner', COMMAND.slice(0, 10), COMMAND.slice(10, 20), COMMAND.slice(20, 25)];
+    expect(screens.liveRows).toEqual([...physical, '']);
+    expect(screens.repaintedRows).toEqual(physical);
     expect(screens.resized).toEqual(screens.live);
+  });
+
+  const replaySize = { cols: 40, rows: 6, resizeTo: 60 };
+  const heading = `⛬  ${COPY_REPLY_HEADING}`;
+  const liveCommand = `   ${COMMAND}`;
+  const hardWrapped = [
+    liveCommand.slice(0, replaySize.cols),
+    liveCommand.slice(replaySize.cols, replaySize.cols * 2),
+    liveCommand.slice(replaySize.cols * 2),
+  ].join('\r\n');
+  const footer = ' Auto (High) · allow all commands';
+  const prompt = `history\r\n   ${COPY_PROMPT}\r\n\r\n`;
+  const repaint = `${ESC}[6;1H${ESC}[K${`${ESC}[1A${ESC}[K`.repeat(5)}${ESC}[?7l${heading}\r\n${hardWrapped}\r\n${footer}\r\n${ESC}[?7h`;
+
+  const replay = (reply: string, canonical = repaint) => {
+    const screens = screensOf(
+      { launch: prompt, reply, repaint: canonical, resize: '' },
+      replaySize,
+    );
+    return readRedraw(screens.liveRows, screens.repaintedRows);
+  };
+
+  test('matches soft-wrapped reply in scrollback to hard-wrapped viewport repaint', () => {
+    expect(replay(`${heading}\r\n${liveCommand}\r\n${footer}\r\n\r\n`)).toEqual({
+      rows: 4,
+      same: true,
+    });
+  });
+
+  test.each([heading, liveCommand.slice(0, 22), ''])(
+    'rejects a stale physical row immediately before the heading: %j',
+    (stray) => {
+      expect(replay(`${stray}\r\n${heading}\r\n${liveCommand}\r\n${footer}\r\n\r\n`)).toEqual({
+        rows: 4,
+        same: false,
+        differsAt: stray === heading ? 1 : 0,
+        shown: stray === heading ? heading : stray,
+        repainted: stray === heading ? liveCommand.slice(0, replaySize.cols) : heading,
+      });
+    },
+  );
+
+  test('fails when the repaint is too short to show the start of the reply', () => {
+    expect(
+      replay(
+        `${heading}\r\n${liveCommand}\r\n${footer}\r\n`,
+        repaint.replace(`${heading}\r\n`, ''),
+      ),
+    ).toMatchObject({
+      same: false,
+      missing: 'the repaint did not show the start of the reply',
+    });
+  });
+
+  test('does not mistake the existing live viewport for a repaint', () => {
+    expect(replay(`${heading}\r\n${liveCommand}\r\n${footer}\r\n`, '')).toEqual({
+      rows: 0,
+      same: false,
+      missing: 'the repaint did not show the start of the reply',
+    });
+  });
+
+  test('does not skip stray content before the heading on the repainted viewport', () => {
+    const corrupt = repaint
+      .replace(`${heading}\r\n`, `stray\r\n${heading}\r\n`)
+      .replace(`${footer}\r\n`, footer);
+    expect(replay(`${heading}\r\n${liveCommand}\r\n${footer}\r\n`, corrupt)).toEqual({
+      rows: 5,
+      same: false,
+      differsAt: 0,
+      shown: heading,
+      repainted: 'stray',
+    });
   });
 });

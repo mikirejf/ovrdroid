@@ -118,13 +118,13 @@ export const compactionPatches: readonly Patch[] = [
     name: 'compaction-reuse-extender',
     find: 'capturedAt:Date.now()};DJ(jn);',
     lookups: [
-      'js=Yn({rawHistory:ae,lastSummary:this.lastSummaryRef,reminders:Ot,keepHistoryReminders:jt,includeUserMessageIds:Yt})',
-      'prepareMessagesWithCaching(js,_t)',
+      'js=Yn({rawHistory:ae,lastSummary:this.lastSummaryRef,reminders:Ot,keepHistoryReminders:jt,includeUserMessageIds:Yt,mentionsMembers:ss})',
+      'this.llmCore.prepareMessagesWithCaching(js,_t),Cd={apiProviderLock:',
     ],
     replace:
-      `capturedAt:Date.now(),${EXTENDER_KEY}:(($ODrem,$ODkeep,$ODopts,$ODsum,$ODids)=>($ODask)=>this.llmCore.prepareMessagesWithCaching(` +
-      'Yn({rawHistory:[...this.params.getConversationHistory(),$ODask],lastSummary:$ODsum,reminders:$ODrem,keepHistoryReminders:$ODkeep,includeUserMessageIds:$ODids}),$ODopts))' +
-      '(Ot,jt,_t,this.lastSummaryRef,Yt)};DJ(jn);',
+      `capturedAt:Date.now(),${EXTENDER_KEY}:(($ODrem,$ODkeep,$ODopts,$ODsum,$ODids,$ODmentions)=>($ODask)=>this.llmCore.prepareMessagesWithCaching(` +
+      'Yn({rawHistory:[...this.params.getConversationHistory(),$ODask],lastSummary:$ODsum,reminders:$ODrem,keepHistoryReminders:$ODkeep,includeUserMessageIds:$ODids,mentionsMembers:$ODmentions}),$ODopts))' +
+      '(Ot,jt,_t,this.lastSummaryRef,Yt,ss)};DJ(jn);',
   },
   {
     name: 'compaction-reuse-prefix',

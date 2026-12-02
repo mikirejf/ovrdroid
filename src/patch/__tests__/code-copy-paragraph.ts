@@ -30,6 +30,7 @@ interface RenderConfig {
   maxWidth: number;
   colors: Record<string, string>;
   unwrapCode: boolean;
+  bold: boolean | undefined;
 }
 
 interface RenderContext {
@@ -39,6 +40,7 @@ interface RenderContext {
 interface TextProps {
   children: string;
   wrap?: string;
+  bold?: boolean;
 }
 
 interface TextElement {
@@ -55,6 +57,7 @@ interface LineBuilder {
 export interface Paragraph {
   lines: string[];
   wrap: string | undefined;
+  bold: boolean | undefined;
 }
 
 export interface Paragraphs {
@@ -131,26 +134,27 @@ function rendererIn(app: App): Renderer {
 }
 
 function paragraphIn(app: App, markdown: MarkdownNode[], config: RenderConfig): Paragraph {
-  const { children, wrap } = rendererIn(app)(markdown, { config }, 'paragraph').props;
-  return { lines: children.split('\n'), wrap };
+  const { children, wrap, bold } = rendererIn(app)(markdown, { config }, 'paragraph').props;
+  return { lines: children.split('\n'), wrap, bold };
 }
 
 export interface ParagraphOptions {
   unwrapCode?: boolean;
   tail?: string;
+  bold?: boolean;
 }
 
 export function inlineCodeParagraph(
   command: string,
   width: number,
-  { unwrapCode = true, tail = '.' }: ParagraphOptions = {},
+  { unwrapCode = true, tail = '.', bold }: ParagraphOptions = {},
 ): Paragraphs {
   const markdown: MarkdownNode[] = [
     { type: 'text', value: 'You run ' },
     { type: 'inlineCode', value: command },
     { type: 'text', value: tail },
   ];
-  const config = { maxWidth: width, colors: MARKDOWN_COLORS, unwrapCode };
+  const config = { maxWidth: width, colors: MARKDOWN_COLORS, unwrapCode, bold };
   return {
     stock: paragraphIn(sourceApp(), markdown, config),
     patched: paragraphIn(patchSource(sourceApp(), codeCopyPatches), markdown, config),

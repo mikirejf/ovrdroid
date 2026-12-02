@@ -2,8 +2,8 @@ import { describe, expect, test } from 'bun:test';
 
 import { readApp } from '../../binary/graph.ts';
 import { backupPath, INSTALLED_DROID } from '../../paths.ts';
-import { applies, rebaseAll } from '../rebase.ts';
-import { FOCUS_UNIT, rewindScrollPatches, SEEK_WINDOW } from '../rewind-scroll-patches.ts';
+import { applies, rebaseAll, rebasePatch } from '../rebase.ts';
+import { rewindScrollPatches, SEEK_WINDOW } from '../rewind-scroll-patches.ts';
 import { subagentPatches } from '../subagent-patches.ts';
 import { describeStrayNames, occurrences, patchNamed, payloadFunction } from './payload.ts';
 
@@ -246,9 +246,16 @@ describe.skipIf(modules === undefined)('rewind scroll patches on the stock binar
   );
 });
 
+interface FocusItem {
+  id: string;
+  sourceMessageId?: string;
+  role: 'user' | 'assistant';
+  $ODfocus?: boolean;
+}
+
 interface FocusUnit {
   kind: string;
-  item?: { id: string; $ODfocus?: boolean };
+  item?: FocusItem;
 }
 
 interface FocusRenderOptions {
@@ -256,6 +263,7 @@ interface FocusRenderOptions {
   contentWidth: number;
   showThinking: boolean;
   renderRegion: string;
+  printed: boolean;
 }
 
 interface FocusRendered {
@@ -263,54 +271,71 @@ interface FocusRendered {
   options: FocusRenderOptions;
 }
 
-type FocusRenderer = (unit: FocusUnit, options: FocusRenderOptions) => FocusRendered;
+function render(unit: FocusUnit, options: FocusRenderOptions): FocusRendered {
+  return { unit, options };
+}
 
 describe('marking the highlighted message', () => {
-  const mark = payloadFunction<[FocusUnit, string?], FocusUnit>(
-    ['e1', '$ODfocus'],
-    `return ${FOCUS_UNIT}`,
+  const stockDraw =
+    'function ns(L){return L.sourceMessageId??L.id}' +
+    'function Aa1(L){return L.kind==="item"&&"role"in L.item&&L.item.role==="user"?ns(L.item):void 0}' +
+    'children:re.map((oe)=>{let ie=s7(oe,{contentWidth:S,showThinking:O,' +
+    'compact:k!=="expanded",renderRegion:"dynamic",printed:!0});return ie})';
+  const patch = patchNamed(rewindScrollPatches, 'transcript-history-segment-marks-focus');
+  const rebased = rebasePatch(patch, [stockDraw]);
+  const draw = payloadFunction<
+    [FocusUnit[], string | undefined, number, boolean, string, typeof render],
+    FocusRendered[]
+  >(
+    ['re', '$ODfocus', 'S', 'O', 'k', 's7'],
+    stockDraw.replace(rebased.find, () => rebased.replace).replace('children:', 'return '),
   );
-
-  test('the unit of the highlighted message carries the focus mark', () => {
-    expect(mark({ kind: 'item', item: { id: 'm2' } }, 'm2').item?.$ODfocus).toBe(true);
+  test('an unsplit user message can still be highlighted by its own ID', () => {
+    const unit: FocusUnit = { kind: 'item', item: { id: 'm2', role: 'user' } };
+    const [rendered] = draw([unit], 'm2', 80, true, 'expanded', render);
+    expect(rendered?.unit.item?.$ODfocus).toBe(true);
   });
 
   test('every other unit is passed through as it is', () => {
-    const other = { kind: 'item', item: { id: 'm1' } };
-    expect(mark(other, 'm2')).toBe(other);
-    const group = { kind: 'collapsed-group' };
-    expect(mark(group, 'm2')).toBe(group);
+    const units: FocusUnit[] = [
+      { kind: 'item', item: { id: 'm2', sourceMessageId: 'm1', role: 'user' } },
+      { kind: 'item', item: { id: 'm2', role: 'assistant' } },
+      { kind: 'collapsed-group' },
+    ];
+    const rendered = draw(units, 'm2', 80, true, 'expanded', render);
+    for (const [index, unit] of units.entries()) {
+      expect(rendered[index]?.unit).toBe(unit);
+    }
   });
 
   test('with no highlighted message nothing is marked', () => {
-    const unit = { kind: 'item', item: { id: 'm1' } };
-    expect(mark(unit)).toBe(unit);
+    const unit: FocusUnit = { kind: 'item', item: { id: 'm1', role: 'user' } };
+    const [rendered] = draw([unit], undefined, 80, true, 'expanded', render);
+    expect(rendered?.unit).toBe(unit);
   });
 
   test.each(['expanded', 'compact', 'stacked'])(
-    'drawing the focused segment preserves the %s output mode',
+    'highlights every segment of the selected message without changing %s output',
     (mode) => {
-      const { replace } = patchNamed(rewindScrollPatches, 'transcript-history-segment-marks-focus');
-      const draw = payloadFunction<
-        [FocusUnit[], string, number, boolean, string, FocusRenderer],
-        FocusRendered[]
-      >(
-        ['Z', '$ODfocus', 'E', 'D', 'A', 'T8'],
-        `${replace.replace('children:', 'return ')}return t1})`,
-      );
-      const unit = { kind: 'item', item: { id: 'm1' } };
-      const [rendered] = draw([unit], 'm1', 80, true, mode, (item, options) => ({
-        unit: item,
-        options,
+      expect(applies(rebased)).toBe(true);
+      const items = ['m1-text-0', 'm1-text-1'].map<FocusItem>((id) => ({
+        id,
+        sourceMessageId: 'm1',
+        role: 'user',
       }));
-      expect(rendered?.unit.item?.$ODfocus).toBe(true);
-      expect(unit.item).toEqual({ id: 'm1' });
-      expect(rendered?.options).toEqual({
-        contentWidth: 80,
-        showThinking: true,
-        compact: mode !== 'expanded',
-        renderRegion: 'dynamic',
-      });
+      const units = items.map((item) => ({ kind: 'item', item }));
+      const rendered = draw(units, 'm1', 80, true, mode, render);
+      for (const [index, unit] of units.entries()) {
+        expect(rendered[index]?.unit.item).toEqual({ ...unit.item, $ODfocus: true });
+        expect(unit.item.$ODfocus).toBeUndefined();
+        expect(rendered[index]?.options).toEqual({
+          contentWidth: 80,
+          showThinking: true,
+          compact: mode !== 'expanded',
+          renderRegion: 'dynamic',
+          printed: true,
+        });
+      }
     },
   );
 

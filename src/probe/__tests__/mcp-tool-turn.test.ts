@@ -259,3 +259,62 @@ describe('nextModelCall with a scope only counts what came after the latest prom
     });
   });
 });
+
+function scriptUse(id: string, script: string) {
+  return {
+    role: 'assistant',
+    content: [{ type: 'tool_use', id, name: 'Script', input: { script } }],
+  };
+}
+
+describe('the fixture on the Script-only surface', () => {
+  const path = 'tools.mcp.ovrdroid_fixture.ping';
+  const search = `text(await tools.ToolSearch({query:"select:${path}"}));`;
+  const ping = `text(await ${path}({}));`;
+  const catalog = { tools: ['Script', 'Task'], deferred: [path] };
+  const withoutPath = { ...catalog, deferred: OTHERS };
+
+  test('loads the listed path inside Script before calling it in a later Script', () => {
+    const first = request(catalog);
+    expect(offerOf(first, FIXTURE_TOOL_NAME)).toBe('script');
+    expect(nextModelCall(first, FIXTURE_TOOL_NAME)).toMatchObject({
+      name: 'Script',
+      input: { script: search },
+    });
+    const searched = request(withoutPath, scriptUse('toolu_a', search), SEARCH_RESULT);
+    expect(nextModelCall(searched, FIXTURE_TOOL_NAME)).toMatchObject({
+      name: 'Script',
+      input: { script: ping },
+    });
+  });
+
+  test('only the exact fixture path counts as an offer', () => {
+    expect(offerOf(request(withoutPath), FIXTURE_TOOL_NAME)).toBeUndefined();
+    expect(
+      offerOf(request({ ...catalog, deferred: [`${path}_other`] }), FIXTURE_TOOL_NAME),
+    ).toBeUndefined();
+  });
+
+  test('only the fixture Script earns a pong, using the request’s actual tool id', () => {
+    const first = request(catalog);
+    const replied = request(catalog, scriptUse('toolu_b', ping), pingResult('pong'));
+    expect(nextModelCall(replied, FIXTURE_TOOL_NAME)).toBeUndefined();
+    expect(readToolTurn([first, replied], FIXTURE_TOOL_NAME)).toEqual({
+      requests: 2,
+      offered: 'script',
+      ponged: true,
+    });
+    const unrelated = request(catalog, scriptUse('toolu_b', 'text("pong");'), pingResult('pong'));
+    expect(readToolTurn([first, unrelated], FIXTURE_TOOL_NAME).ponged).toBe(false);
+  });
+
+  test('a previous Script pong does not prove a wake', () => {
+    const scope = { marker: 'AGAIN', tag: 'wake' };
+    const again = { role: 'user', content: [{ type: 'text', text: 'AGAIN please' }] };
+    const after = request(catalog, scriptUse('toolu_b', ping), pingResult('pong'), again);
+    expect(nextModelCall(after, FIXTURE_TOOL_NAME, scope)?.id).toBe('toolu_mcp_search_wake');
+    expect(readToolTurn([after], FIXTURE_TOOL_NAME, scope).ponged).toBe(false);
+    const woken = request(catalog, again, scriptUse('toolu_b', ping), pingResult('pong'));
+    expect(readToolTurn([after, woken], FIXTURE_TOOL_NAME, scope).ponged).toBe(true);
+  });
+});

@@ -91,6 +91,7 @@ export class TerminalScreen {
   private autowrap = true;
   private fg = '';
   private bg = '';
+  private savedCursor = { row: 0, col: 0, pendingWrap: false, fg: '', bg: '' };
   private mode: Mode = 'ground';
   private sequence = '';
 
@@ -119,6 +120,11 @@ export class TerminalScreen {
     for (const char of text) {
       this.take(char);
     }
+  }
+
+  physicalRows(scope: 'all' | 'viewport' = 'all'): string[] {
+    const rows = scope === 'all' ? [...this.scrollback, ...this.rows] : this.rows;
+    return rows.map((row) => row.cells.join('').trimEnd());
   }
 
   lines(): string[] {
@@ -204,6 +210,22 @@ export class TerminalScreen {
       this.mode = 'osc';
     } else {
       this.mode = 'ground';
+      if (char === '7') {
+        this.savedCursor = {
+          row: this.row,
+          col: this.col,
+          pendingWrap: this.pendingWrap,
+          fg: this.fg,
+          bg: this.bg,
+        };
+      } else if (char === '8') {
+        const { row, col, pendingWrap, fg, bg } = this.savedCursor;
+        this.row = Math.min(row, this.height - 1);
+        this.col = Math.min(col, this.cols - 1);
+        this.pendingWrap = pendingWrap && this.col === this.cols - 1;
+        this.fg = fg;
+        this.bg = bg;
+      }
     }
   }
 

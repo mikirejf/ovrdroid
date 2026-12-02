@@ -4,16 +4,20 @@ import { REPRINT, stackedViewPatches } from '../stacked-view-patches.ts';
 import { patchNamed, payloadFunction } from './payload.ts';
 
 describe('building the main chat units', () => {
-  test.each([false, true])('forwards stock hook visibility (%s) before folding', (showHooks) => {
+  test.each([false, true])('forwards stock builder inputs with hooks shown: %s', (showHooks) => {
     const { replace } = patchNamed(stackedViewPatches, 'stacked-view-units');
     const messages = ['message'];
     const stockUnits = ['stock unit'];
     const foldedUnits = ['folded unit'];
     const images = Symbol('images');
     const imageVersion = Symbol('image version');
+    const shellSearchDialect = Symbol('shell search dialect');
     const cuts = new Map([['thought', [4]]]);
     const pending = new Set(['x1']);
     const pinned = new Set<string>();
+    const staticKey = 'session:stacked';
+    const committedUnits = ['committed unit'];
+    const previous = { current: { state: { baseStaticKey: staticKey, committedUnits } } };
     const options = {
       includeHeader: true,
       reskin: true,
@@ -23,11 +27,16 @@ describe('building the main chat units', () => {
       streamingCuts: cuts,
       toolOutputMode: 'stacked',
       hookRowsShown: showHooks,
+      shellSearchDialect,
     };
     const buildUnits = payloadFunction<
       [
         (compute: () => string[], deps: unknown[]) => string[],
-        (input: string[], stockOptions: typeof options) => string[],
+        (
+          input: string[],
+          stockOptions: typeof options,
+          committed: string[] | undefined,
+        ) => string[],
         (
           units: string[],
           fold: { open: boolean; showThinking: boolean; awaiting: (id: string) => boolean },
@@ -43,6 +52,9 @@ describe('building the main chat units', () => {
         boolean,
         boolean,
         Set<string>,
+        symbol,
+        typeof previous,
+        string,
       ],
       string[]
     >(
@@ -61,52 +73,63 @@ describe('building the main chat units', () => {
         '$ODstacked',
         '$ODturn',
         'Z',
+        'e1',
+        'k1',
+        'A1',
       ],
       `let ${replace}return P1`,
     );
-    const result = buildUnits(
-      (compute, deps) => {
-        expect(deps).toEqual([
-          pinned,
-          showHooks,
-          images,
-          imageVersion,
-          messages,
-          true,
-          cuts,
-          'stacked',
-          true,
-          true,
-          pending,
-        ]);
-        return compute();
-      },
-      (input, stockOptions) => {
-        expect(input).toBe(messages);
-        expect(stockOptions).toEqual(options);
-        return stockUnits;
-      },
-      (units, fold) => {
-        expect(units).toBe(stockUnits);
-        expect(fold.open).toBe(true);
-        expect(fold.showThinking).toBe(true);
-        expect(fold.awaiting('r1')).toBe(false);
-        expect(fold.awaiting('x1')).toBe(true);
-        return foldedUnits;
-      },
-      messages,
-      pinned,
-      showHooks,
-      images,
-      imageVersion,
-      true,
-      cuts,
-      'stacked',
-      true,
-      true,
-      pending,
-    );
-    expect(result).toBe(foldedUnits);
+    const build = (baseStaticKey: string) =>
+      buildUnits(
+        (compute, deps) => {
+          expect(deps).toEqual([
+            baseStaticKey,
+            pinned,
+            showHooks,
+            images,
+            imageVersion,
+            messages,
+            shellSearchDialect,
+            true,
+            cuts,
+            'stacked',
+            true,
+            true,
+            pending,
+          ]);
+          return compute();
+        },
+        (input, stockOptions, committed) => {
+          expect(input).toBe(messages);
+          expect(stockOptions).toEqual(options);
+          expect(committed).toBe(baseStaticKey === staticKey ? committedUnits : undefined);
+          return stockUnits;
+        },
+        (units, fold) => {
+          expect(units).toBe(stockUnits);
+          expect(fold.open).toBe(true);
+          expect(fold.showThinking).toBe(true);
+          expect(fold.awaiting('r1')).toBe(false);
+          expect(fold.awaiting('x1')).toBe(true);
+          return foldedUnits;
+        },
+        messages,
+        pinned,
+        showHooks,
+        images,
+        imageVersion,
+        true,
+        cuts,
+        'stacked',
+        true,
+        true,
+        pending,
+        shellSearchDialect,
+        previous,
+        baseStaticKey,
+      );
+    expect(build(staticKey)).toBe(foldedUnits);
+    expect(build('another-session:stacked')).toBe(foldedUnits);
   });
 });
 

@@ -131,12 +131,18 @@ export const MODE = MODE_FIND.replace(
   .replace('[d1,A1]', '[d1,A1,$ODstacked]');
 
 const UNITS_OPTIONS =
-  '{includeHeader:!0,reskin:!0,staticToolIds:c1,view:{kind:"chat",showThinking:q},images:_1,streamingCuts:T1,toolOutputMode:L1,hookRowsShown:x1}';
+  '{includeHeader:!0,reskin:!0,staticToolIds:c1,view:{kind:"chat",showThinking:q},images:_1,' +
+  'streamingCuts:T1,toolOutputMode:L1,hookRowsShown:x1,shellSearchDialect:e1}';
 
-const UNITS_DEPS = '[c1,x1,_1,D1,d1,q,T1,L1]';
+const UNITS_CALL = `Qs(d1,${UNITS_OPTIONS},k1.current?.state.baseStaticKey===A1?k1.current.state.committedUnits:void 0)`;
+
+const UNITS_DEPS = '[A1,c1,x1,_1,D1,d1,e1,q,T1,L1]';
 
 const UNITS_STACKED =
   'return $ODstacked?$ODstack($ODunits,{open:$ODturn,showThinking:q,awaiting:($ODid)=>Z?.has($ODid)===!0}):$ODunits}';
+
+const LIVE_FIND =
+  'function Wr1(C){return Xhe(C)||(C.kind==="item"||C.kind==="proposal-body"||C.kind==="ask-user-context")&&C.item.awaitsEarlierRows===!0}';
 
 const REPRINT_FIND =
   'vn(()=>{let G1=k1.current?.state;if(k1.current={state:q1,cuts:T1,staticKey:P,drawnSessionId:R1},' +
@@ -154,12 +160,12 @@ export const REPRINT = REPRINT_FIND.replace(
   .replace('[q1,T1,r1,ie,P,R1]', '[q1,T1,r1,ie,P,R1,$ODstacked]');
 
 const HISTORY_SEGMENT_HEAD =
-  'hookRowsShown:B,showThinking:H=!1,images:V,onPageHeight:q})=>{let K=S(null),Q=S(new Map),Z=sY(V),';
+  'hookRowsShown:B,showThinking:H=!1,images:V,onPageHeight:q})=>{let K=S(null),Q=S(new Map),Z=sY(V),e1=t2(),';
 
 const HISTORY_UNIT_CALL =
-  'Qs(ic(UB(C.messages)),{includeHeader:!1,reskin:!0,view:{kind:"chat",showThinking:H},images:V,toolOutputMode:P,hookRowsShown:B})';
+  'Qs(ic(UB(C.messages)),{includeHeader:!1,reskin:!0,view:{kind:"chat",showThinking:H},images:V,toolOutputMode:P,hookRowsShown:B,shellSearchDialect:e1})';
 
-const HISTORY_UNITS_DEPS = '[B,V,Z,C.messages,H,P]';
+const HISTORY_UNITS_DEPS = '[B,V,Z,C.messages,e1,H,P]';
 
 const HISTORY_SEGMENT_FIND = `${HISTORY_SEGMENT_HEAD}t1=k(()=>${HISTORY_UNIT_CALL},${HISTORY_UNITS_DEPS});`;
 
@@ -175,6 +181,11 @@ const HISTORY_MODE_FIND = 'let K=f().getToolOutputDisplay(),Q=f().getShowHookOut
 
 const HISTORY_PAGE_FIND =
   'toolOutputMode:K,hookRowsShown:Q,showThinking:B,images:Z,onPageHeight:V}';
+
+const LABEL_FIND =
+  'var D3e={compact:"common:settings.toolResultCompact",concise:"common:settings.toolResultConcise",' +
+  'minimal:"common:settings.toolResultMinimal",expanded:"common:settings.toolResultExpanded"};' +
+  'function QD(g,y){return y(D3e[g])}';
 
 export const stackedViewPatches: readonly Patch[] = [
   {
@@ -219,8 +230,8 @@ export const stackedViewPatches: readonly Patch[] = [
   },
   {
     name: 'stacked-view-setting-label',
-    find: 'function QD(g,y){return y(D3e[g])}',
-    replace: 'function QD(g,y){return g==="stacked"?"Stacked":y(D3e[g])}',
+    find: LABEL_FIND,
+    replace: LABEL_FIND.replace('return y(', 'return g==="stacked"?"Stacked":y('),
   },
   {
     name: 'stacked-view-helpers',
@@ -256,9 +267,11 @@ export const stackedViewPatches: readonly Patch[] = [
   },
   {
     name: 'stacked-view-open-run-live',
-    find: 'function Wr1(C){return C.kind==="item"&&C.awaitsImages===!0||',
-    replace:
-      'function Wr1(C){return C.kind==="collapsed-group"&&C.group.$ODlive===!0||C.kind==="item"&&C.awaitsImages===!0||',
+    find: LIVE_FIND,
+    replace: LIVE_FIND.replace(
+      'return ',
+      'return C.kind==="collapsed-group"&&C.group.$ODlive===!0||',
+    ),
   },
   {
     name: 'stacked-view-turn-prop',
@@ -273,9 +286,9 @@ export const stackedViewPatches: readonly Patch[] = [
   },
   {
     name: 'stacked-view-units',
-    find: `P1=k(()=>Qs(d1,${UNITS_OPTIONS}),${UNITS_DEPS});`,
+    find: `P1=k(()=>${UNITS_CALL},${UNITS_DEPS});`,
     lookups: ['showThinking:q=!1,permissionToolIds:K,staticToolIds:Q,pendingPermissionToolIds:Z,'],
-    replace: `P1=k(()=>{let $ODunits=Qs(d1,${UNITS_OPTIONS});${UNITS_STACKED},${UNITS_DEPS.replace(']', ',$ODstacked,$ODturn,Z]')});`,
+    replace: `P1=k(()=>{let $ODunits=${UNITS_CALL};${UNITS_STACKED},${UNITS_DEPS.replace(']', ',$ODstacked,$ODturn,Z]')});`,
   },
   {
     name: 'stacked-view-mode-reprint',

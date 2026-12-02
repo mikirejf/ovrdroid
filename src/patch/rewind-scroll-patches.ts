@@ -100,10 +100,12 @@ const STATE_UNCHANGED = 'c1.error===l1.error&&Tu1(c1.window,l1.window,Z.current)
 const SEGMENT_PROPS = '({page:g,isMeasured:y,contentWidth:E,toolOutputMode:A,';
 
 const SEGMENT_DRAW =
-  'children:Z.map((e1)=>{let t1=T8(e1,{contentWidth:E,showThinking:D,compact:A!=="expanded",renderRegion:"dynamic"});';
+  'children:Z.map((e1)=>{let t1=T8(e1,{contentWidth:E,showThinking:D,compact:A!=="expanded",renderRegion:"dynamic"';
 
-export const FOCUS_UNIT =
-  '$ODfocus!==void 0&&e1.kind==="item"&&e1.item.id===$ODfocus?{...e1,item:{...e1.item,$ODfocus:!0}}:e1';
+const PAGE_USER_MESSAGE_ID =
+  'function A91(g){return g.kind==="item"&&"role"in g.item&&g.item.role==="user"?Ua(g.item):void 0}';
+
+const FOCUS_UNIT = '$ODfocus!==void 0&&A91(e1)===$ODfocus?{...e1,item:{...e1.item,$ODfocus:!0}}:e1';
 
 const USER_MESSAGE =
   'if(l1&&!d1){let c1=g.interactionMode==="spec"?a.spec:a.text.userSymbol;' +
@@ -205,6 +207,7 @@ export const rewindScrollPatches: readonly Patch[] = [
   {
     name: 'transcript-history-segment-marks-focus',
     find: SEGMENT_DRAW,
+    lookups: [PAGE_USER_MESSAGE_ID],
     replace: SEGMENT_DRAW.replace('T8(e1,', `T8(${FOCUS_UNIT},`),
   },
   {

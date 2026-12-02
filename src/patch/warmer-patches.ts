@@ -98,7 +98,7 @@ export const warmerPatches: readonly Patch[] = [
       'let o=ee(t.modelId);return o.modelProvider==="anthropic"&&!o.isUnknownFallback}',
       'C().getCustomModels()){return Jye({modelPolicy:C().getModelPolicy(),',
       'function p(){let t=Te(IX);if(t)return t;if(!kv)kv=new Oi,',
-      'n("[Prompt-Caching] Failed to refresh cached prefix",{sessionId:',
+      'n("[LLM] Failed to parse tool input JSON",{toolName:',
       `let{createOneShotSendMessageClient:c}=${STREAMING_CORE_IMPORT}`,
       'return vo(()=>Xq(e))}catch(e){return Promise.reject(e)}}takePendingMissionMetadataSync(){',
     ],

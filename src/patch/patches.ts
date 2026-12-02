@@ -193,15 +193,6 @@ export const patches: readonly Patch[] = [
     replace: `${NEW_SESSION_OPTIONS_END}let $ODload=Si(Ae);if(S1.missionV2)await $ODload;return Ae}`,
   },
   {
-    name: 'session-load-reads-loaded-settings',
-    find: 'U=await t.loadSession(e.sessionId,x)',
-    lookups: [
-      'zi=me({name:"SessionController",lifecycle:"agent",create:()=>new se});function _n(){let Wz=_e(zi);',
-      'getCustomModels(){return C().getCustomModels()}',
-    ],
-    replace: 'U=(_e(zi)&&await C().initialize(),await t.loadSession(e.sessionId,x))',
-  },
-  {
     name: 'session-worker-starts-mcp-in-background',
     find: 'if(!(e.listTools===!0||e.inputFormat==="stream-json"||t.blockOnStartupLoad||Zi(e))){t.startBackgroundTask("mcp_init",t.startMcp);return}',
     replace:
