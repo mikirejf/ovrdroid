@@ -8,7 +8,7 @@ import {
   STACK,
   TABLES,
 } from '../stacked-view-patches.ts';
-import { payloadFunction } from './payload.ts';
+import { payloadFunction } from './payload.test-support.ts';
 
 interface Hook {
   id: string;

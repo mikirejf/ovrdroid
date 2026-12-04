@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, test } from 'bun:test';
 
 import { NO_PAINT_FALLBACK_MS, patches } from '../patches.ts';
-import { describeStrayNames, patchNamed, payloadFunction } from './payload.ts';
+import { describeStrayNames, patchNamed, payloadFunction } from './payload.test-support.ts';
 
 interface Timer {
   run: () => void;

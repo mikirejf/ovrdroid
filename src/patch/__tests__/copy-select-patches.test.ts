@@ -1,15 +1,19 @@
 import { describe, expect, test } from 'bun:test';
 
 import { patchSource } from '../../binary/apply.ts';
-import { joinApp } from '../../binary/graph.ts';
 import { copySelectPatches } from '../copy-select-patches.ts';
 import { applies } from '../rebase.ts';
 import { subagentInputPatches } from '../subagent-input-patches.ts';
 import { freeNames, renameIn } from '../tokens.ts';
-import { captureShell, shellRenderer, shippedShell } from './copy-select-shell.ts';
-import { closureOf, declarationText } from './module-closure.ts';
-import { describeStrayNames, patchNamed, payloadFunction } from './payload.ts';
-import { requireStock, shipped, stockDroid, stockText } from './stock-scanner.ts';
+import { captureShell, shellRenderer, shippedShell } from './copy-select-shell.test-support.ts';
+import { closureOf, declarationText } from './module-closure.test-support.ts';
+import {
+  describeStrayNames,
+  joinApp,
+  patchNamed,
+  payloadFunction,
+} from './payload.test-support.ts';
+import { requireStock, shipped, stockDroid, stockText } from './stock-scanner.test-support.ts';
 
 describeStrayNames(copySelectPatches);
 
@@ -44,15 +48,16 @@ function sideColumns(box: Box) {
 
 const WIDTH = 60;
 
+function quote(bar: string): Box {
+  const config = { maxWidth: 40, colors: { blockquote: 'gray' } };
+  return payloadFunction<unknown[], Box>(
+    ['t', 'c', 'y', 'TR'],
+    `return t(c,{flexDirection:"column",width:y.config.maxWidth,${bar}children:TR()})`,
+  )(element, 'Box', { config }, () => 'quoted');
+}
+
 describe('the markdown blockquote', () => {
   const patch = patchNamed(copySelectPatches, 'copy-select-blockquote-flat');
-  const quote = (bar: string): Box => {
-    const config = { maxWidth: 40, colors: { blockquote: 'gray' } };
-    return payloadFunction<unknown[], Box>(
-      ['t', 'c', 'y', 'TR'],
-      `return t(c,{flexDirection:"column",width:y.config.maxWidth,${bar}children:TR()})`,
-    )(element, 'Box', { config }, () => 'quoted');
-  };
 
   test('control: stock draws a bar and indents the text', () => {
     const stock = quote(patch.find);
@@ -151,30 +156,32 @@ describe('the labeled box of the chat input', () => {
   });
 });
 
+function plainBox(tail: string, hasBorder: boolean): Box {
+  return payloadFunction<unknown[], Box>(
+    ['t', 'c', 'Eh', 'a', 'V', 'E'],
+    `return t(c,{borderStyle:Eh.hasBorder?"round":void 0,borderColor:Eh.hasBorder?a.border:void 0,${tail}paddingTop:0,paddingBottom:0,children:"rows"})`,
+  )(element, 'Box', { hasBorder, paddingX: 1 }, { border: 'gray' }, true, WIDTH);
+}
+
 describe('the plain box of the chat input', () => {
   const patch = patchNamed(copySelectPatches, 'copy-select-plain-box-no-sides');
-  const box = (tail: string, hasBorder: boolean): Box =>
-    payloadFunction<unknown[], Box>(
-      ['t', 'c', 'Eh', 'a', 'V', 'E'],
-      `return t(c,{borderStyle:Eh.hasBorder?"round":void 0,borderColor:Eh.hasBorder?a.border:void 0,${tail}paddingTop:0,paddingBottom:0,children:"rows"})`,
-    )(element, 'Box', { hasBorder, paddingX: 1 }, { border: 'gray' }, true, WIDTH);
 
   test('control: stock draws both side borders', () => {
-    expect(sideColumns(box(patch.find, true))).toEqual({ left: 2, right: 2, text: WIDTH - 4 });
+    expect(sideColumns(plainBox(patch.find, true))).toEqual({ left: 2, right: 2, text: WIDTH - 4 });
   });
 
   test('with a border, turns the sides off and puts the text in the same columns', () => {
-    const patched = box(patch.replace, true);
+    const patched = plainBox(patch.replace, true);
     expect(patched.borderStyle).toBe('round');
     expect(patched.borderLeft).toBe(false);
     expect(patched.borderRight).toBe(false);
-    expect(sideColumns(patched)).toEqual(sideColumns(box(patch.find, true)));
+    expect(sideColumns(patched)).toEqual(sideColumns(plainBox(patch.find, true)));
   });
 
   test('without a border, lays out as stock does', () => {
-    const patched = box(patch.replace, false);
+    const patched = plainBox(patch.replace, false);
     expect(patched.borderStyle).toBeUndefined();
-    expect(sideColumns(patched)).toEqual(sideColumns(box(patch.find, false)));
+    expect(sideColumns(patched)).toEqual(sideColumns(plainBox(patch.find, false)));
     expect(patched.paddingX).toBe(1);
   });
 });

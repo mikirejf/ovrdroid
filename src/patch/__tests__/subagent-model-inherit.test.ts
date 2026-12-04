@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 
-import { HAIKU, OPUS, SONNET, splitOf } from './subagent-model-harness.ts';
-import type { Selection, Subagent } from './subagent-model-pick-harness.ts';
+import { HAIKU, OPUS, SONNET, splitOf } from './subagent-model-harness.test-support.ts';
+import type { Selection, Subagent } from './subagent-model-pick-harness.test-support.ts';
 import {
   CODER_MEDIUM,
   HIGH_ONLY,
@@ -13,7 +13,7 @@ import {
   resolve,
   STOCK_MARK,
   WORKER,
-} from './subagent-model-pick-harness.ts';
+} from './subagent-model-pick-harness.test-support.ts';
 
 const XHIGH_PARENT: Selection = { modelId: HAIKU, reasoningEffort: 'xhigh' };
 const BARE_PARENT: Selection = { modelId: HAIKU };

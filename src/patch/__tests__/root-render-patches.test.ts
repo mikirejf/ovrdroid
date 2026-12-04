@@ -5,8 +5,8 @@ import { patches } from '../patches.ts';
 import type { Rebase } from '../rebase.ts';
 import { applies, rebaseAll } from '../rebase.ts';
 import { rootRenderPatches } from '../root-render-patches.ts';
-import { shippedPatched, sourceApp, STOCK } from './ink-frame-harness.ts';
-import { payloadFunction } from './payload.ts';
+import { shippedPatched, sourceApp, STOCK } from './ink-frame-harness.test-support.ts';
+import { payloadFunction } from './payload.test-support.ts';
 
 const SLOW_PATCH_MS = 120_000;
 

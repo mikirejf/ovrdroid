@@ -2,10 +2,10 @@ import { describe, expect, test } from 'bun:test';
 
 import { busySignalPatches } from '../busy-signal-patches.ts';
 import { applies } from '../rebase.ts';
-import { pane } from './busy-signal-harness.ts';
-import type { Agent } from './busy-signal-harness.ts';
-import { describeStrayNames } from './payload.ts';
-import { shipped, stockDroid } from './stock-scanner.ts';
+import { pane } from './busy-signal-harness.test-support.ts';
+import type { Agent } from './busy-signal-harness.test-support.ts';
+import { describeStrayNames } from './payload.test-support.ts';
+import { shipped, stockDroid } from './stock-scanner.test-support.ts';
 
 describeStrayNames(busySignalPatches);
 
@@ -204,16 +204,16 @@ describe('the pane clears once the turn and every sub-agent are idle', () => {
   });
 });
 
-describe('the clear is delayed so a short idle gap never reaches the pane', () => {
-  const finished = () => {
-    const herdr = shown(HERDR);
-    herdr.setAgents('main', [RUNNING]);
-    herdr.emit();
-    herdr.setAgents('main', [{ ...RUNNING, status: 'idle' }]);
-    herdr.emit();
-    return herdr;
-  };
+function finished() {
+  const herdr = shown(HERDR);
+  herdr.setAgents('main', [RUNNING]);
+  herdr.emit();
+  herdr.setAgents('main', [{ ...RUNNING, status: 'idle' }]);
+  herdr.emit();
+  return herdr;
+}
 
+describe('the clear is delayed so a short idle gap never reaches the pane', () => {
   test('nothing is written at the moment busy turns false', () => {
     expect(finished().payloads()).toEqual([BUSY]);
   });

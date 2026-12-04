@@ -6,7 +6,7 @@ import {
   REUSE_GLOBAL,
   SUMMARIZE_LINE,
 } from '../compaction-patches.ts';
-import { patchNamed, payloadFunction } from './payload.ts';
+import { patchNamed, payloadFunction } from './payload.test-support.ts';
 
 interface Block {
   type: string;

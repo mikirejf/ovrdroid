@@ -9,10 +9,10 @@ import {
   STOCK_CHIPS,
   STOCK_LISTENER,
   storeOf,
-} from './droids-view-row-harness.ts';
-import type { Roster } from './droids-view-row-harness.ts';
-import { describeStrayNames, payloadFunction } from './payload.ts';
-import { shipped, stockDroid } from './stock-scanner.ts';
+} from './droids-view-row-harness.test-support.ts';
+import type { Roster } from './droids-view-row-harness.test-support.ts';
+import { describeStrayNames, payloadFunction } from './payload.test-support.ts';
+import { shipped, stockDroid } from './stock-scanner.test-support.ts';
 
 describeStrayNames(droidsViewPatches);
 

@@ -202,14 +202,16 @@ describe('toolImagesVerdicts', () => {
     expect(png.subarray(0, 8).toString('hex')).toBe('89504e470d0a1a0a');
     expect(png.readUInt32BE(16)).toBe(64);
     expect(png.readUInt32BE(20)).toBe(64);
+    const pixels: number[] = [];
     for (let offset = 8; offset < png.length;) {
       const end = offset + 8 + png.readUInt32BE(offset);
       expect(Bun.hash.crc32(png.subarray(offset + 4, end))).toBe(png.readUInt32BE(end));
       if (png.toString('ascii', offset + 4, offset + 8) === 'IDAT') {
-        expect(inflateSync(png.subarray(offset + 8, end))).toHaveLength(64 * (64 * 3 + 1));
+        pixels.push(inflateSync(png.subarray(offset + 8, end)).length);
       }
       offset = end + 4;
     }
+    expect(pixels).toEqual([64 * (64 * 3 + 1)]);
   });
 
   test.each([...TOOL_IMAGE_ARMS])(

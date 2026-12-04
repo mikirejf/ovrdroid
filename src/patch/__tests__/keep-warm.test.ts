@@ -7,7 +7,7 @@ import {
   KEEP_WARM_USAGE,
 } from '../keep-warm-patches.ts';
 import { KEEP_WARM_ARMED_KEY } from '../warmer-patches.ts';
-import { KeepWarmWorld, START } from './keep-warm-world.ts';
+import { KeepWarmWorld, START } from './keep-warm-world.test-support.ts';
 import {
   ANTHROPIC_DELAY_MS,
   keepWarm,
@@ -16,7 +16,7 @@ import {
   OTHER_SESSION,
   SESSION,
   snapshot,
-} from './warmer-harness.ts';
+} from './warmer-harness.test-support.ts';
 
 const kw = new KeepWarmWorld();
 

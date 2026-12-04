@@ -12,7 +12,7 @@ import {
   installHarness,
   replyWith,
   script,
-} from './compaction-reuse-harness.ts';
+} from './compaction-reuse-harness.test-support.ts';
 
 installHarness();
 

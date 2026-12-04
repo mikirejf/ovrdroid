@@ -23,7 +23,7 @@ import {
   summaryEnding,
   SUMMARY,
   userMessage,
-} from './parent-brief-fixtures.ts';
+} from './parent-brief-fixtures.test-support.ts';
 
 function stringContent(): string {
   return JSON.stringify({ type: 'message', message: { role: 'user', content: 'plain string' } });

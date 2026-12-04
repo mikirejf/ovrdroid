@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 
 import { proxySessionPatches, SESSION_HEADER } from '../proxy-session-patches.ts';
-import { describeStrayNames, patchNamed, payloadFunction } from './payload.ts';
+import { describeStrayNames, patchNamed, payloadFunction } from './payload.test-support.ts';
 
 const STOCK =
   'O=async({customModel:Ee,proxy:Ve,customHeaders:Ne})=>{if(!Ee)return await t.platform.createProxyHeaders(Ve);return{...Ne,"User-Agent":t.platform.userAgent(),...gU({customModel:Ee,sessionId:Ve.sessionId,customHeaders:Ne})}}';

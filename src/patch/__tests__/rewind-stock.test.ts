@@ -4,7 +4,7 @@ import { readApp } from '../../binary/graph.ts';
 import { backupPath, INSTALLED_DROID } from '../../paths.ts';
 import { applies, rebaseAll } from '../rebase.ts';
 import { rewindPatches } from '../rewind-patches.ts';
-import { occurrences } from './payload.ts';
+import { occurrences } from './payload.test-support.ts';
 
 const stock = Bun.file(backupPath(INSTALLED_DROID));
 const modules = (await stock.exists())

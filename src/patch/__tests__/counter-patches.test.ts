@@ -10,8 +10,8 @@ import { parseCounters } from '../../probe/counters.ts';
 import { COUNTER_VARIABLE, counterPatches } from '../counter-patches.ts';
 import { patches } from '../patches.ts';
 import { applies, rebaseAll } from '../rebase.ts';
-import { patchNamed, payloadFunction, restoreEnv } from './payload.ts';
-import { stockDroid } from './stock-scanner.ts';
+import { patchNamed, payloadFunction, restoreEnv } from './payload.test-support.ts';
+import { stockDroid } from './stock-scanner.test-support.ts';
 
 const INCREMENTS = [
   ['counter-commit', 'globalThis.$ODc.commit++;'],

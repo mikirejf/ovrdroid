@@ -27,16 +27,13 @@ function steadyTicks(): Tick[] {
   return Array.from({ length: 91 }, (_, second) => tickAt(second * 1000));
 }
 
+function shell(pid: number, command: string) {
+  return { pid, ppid: 1, cpuMs: 0, rssKib: 2 * MB, command };
+}
+
 describe('activeSpan finds when the sleep commands were running', () => {
   const SLEEP = 14;
   const run = { sendMs: SEND, doneMs: DONE, sleep: SLEEP, work: 'sleep' } as const;
-  const shell = (pid: number, command: string) => ({
-    pid,
-    ppid: 1,
-    cpuMs: 0,
-    rssKib: 2 * MB,
-    command,
-  });
 
   const inProcess = steadyTicks().map((entry) => {
     if (entry.atMs >= 30_000 && entry.atMs <= 44_000) {

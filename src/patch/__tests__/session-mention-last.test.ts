@@ -4,7 +4,8 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 
 import { TRANSCRIPT_MAX_BYTES, TRANSCRIPT_TAIL_BYTES } from '../session-mention-patches.ts';
-import { picker, transcript, userLine } from './session-mention-harness.ts';
+import { picker } from './session-mention-harness.test-support.ts';
+import { transcript, userLine } from './session-mention-transcript.test-support.ts';
 
 const TYPED_AT = '2026-10-04T20:28:40.546Z';
 const RESUMED_AT = '2026-10-05T08:23:17.194Z';

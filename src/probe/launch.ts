@@ -3,11 +3,10 @@ import path from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 
 import { ovrdroidFile } from '../paths.ts';
-import { appFrameDetector, SYNC_START } from './input-box.ts';
+import { appFrameDetector } from './input-box.ts';
 import { ledgerHooks } from './ledger.ts';
 import { Ledger } from './owned-sessions.ts';
 
-export const PAINT_OUTPUT = `${SYNC_START}status\n───\n  > \n───\n`;
 export const TERMINAL_SIZE = { cols: 120, rows: 40 } as const;
 const CTRL_C = '\u0003';
 const ESC = '\u001B';

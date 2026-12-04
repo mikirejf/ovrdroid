@@ -1,8 +1,8 @@
-import { describe, expect, test } from 'bun:test';
+import { describe, expect, jest, test } from 'bun:test';
 import { AsyncLocalStorage, AsyncResource } from 'node:async_hooks';
 
 import { renderContextPatches } from '../render-context-patches.ts';
-import { describeStrayNames, patchNamed, payloadFunction } from './payload.ts';
+import { describeStrayNames, patchNamed, payloadFunction } from './payload.test-support.ts';
 
 describeStrayNames(renderContextPatches);
 
@@ -96,7 +96,8 @@ describe('render scheduling uses the module initialization context', () => {
     },
   );
 
-  test('scheduler and host timeout handles still cancel their callbacks', async () => {
+  test('scheduler and host timeout handles still cancel their callbacks', () => {
+    jest.useFakeTimers();
     const patched = scheduling(true);
     const fired: string[] = [];
     const schedulerHandle = patched.schedulerTimeout(() => {
@@ -109,7 +110,8 @@ describe('render scheduling uses the module initialization context', () => {
     expect(hostHandle).toBeDefined();
     patched.schedulerCancelTimeout(schedulerHandle);
     patched.cancelTimeout(hostHandle);
-    await Bun.sleep(10);
+    jest.runAllTimers();
+    jest.useRealTimers();
     expect(fired).toEqual([]);
   });
 });

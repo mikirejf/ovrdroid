@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 
 import { TASK_STORE_MAX_AGE_MS, taskStorePatches } from '../task-store-patches.ts';
-import { patchNamed, payloadFunction } from './payload.ts';
+import { patchNamed, payloadFunction } from './payload.test-support.ts';
 
 interface Invocation {
   taskInvocationId: string;

@@ -12,8 +12,8 @@ import {
   SUBTITLE,
   TABLES,
 } from '../stacked-view-patches.ts';
-import { describeStrayNames, patchNamed, payloadFunction } from './payload.ts';
-import { stock } from './session-mention-harness.ts';
+import { describeStrayNames, patchNamed, payloadFunction } from './payload.test-support.ts';
+import { stock } from './session-mention-harness.test-support.ts';
 
 const SLOW_PATCH_MS = 120_000;
 

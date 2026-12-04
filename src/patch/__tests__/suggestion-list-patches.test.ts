@@ -1,15 +1,14 @@
 import { describe, expect, test } from 'bun:test';
 
 import { patchSource } from '../../binary/apply.ts';
-import { joinApp } from '../../binary/graph.ts';
 import type { Patch } from '../patches.ts';
 import { rebaseAll } from '../rebase.ts';
 import { suggestionListPatches } from '../suggestion-list-patches.ts';
-import { arrowAt, evaluate, renamed } from './first-message-harness.ts';
-import { patchNamed, rebasedNamed } from './payload.ts';
-import type { Stand } from './session-mention-harness.ts';
-import { stock } from './session-mention-harness.ts';
-import { requireStock } from './stock-scanner.ts';
+import { arrowAt, evaluate, renamed } from './first-message-harness.test-support.ts';
+import { joinApp, patchNamed, rebasedNamed } from './payload.test-support.ts';
+import type { Stand } from './session-mention-harness.test-support.ts';
+import { stock } from './session-mention-harness.test-support.ts';
+import { requireStock } from './stock-scanner.test-support.ts';
 
 const ROWS = 5;
 const COMMAND_MENU = 'command-menu-no-wrap';

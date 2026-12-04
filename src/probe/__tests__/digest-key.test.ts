@@ -4,7 +4,7 @@ import { rm } from 'node:fs/promises';
 import path from 'node:path';
 
 import { digestKey, firstSentence, readDigestFolder } from '../digest-key.ts';
-import { scriptDir } from './scripts.ts';
+import { scriptDir } from './scripts.test-support.ts';
 
 interface Digest {
   run: number;

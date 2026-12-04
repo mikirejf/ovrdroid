@@ -3,12 +3,11 @@ import { existsSync, mkdirSync, readdirSync, realpathSync } from 'node:fs';
 import { rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { setTimeout as delay } from 'node:timers/promises';
 
 import { LEDGER_VARIABLE } from '../ledger.ts';
 import { Ledger } from '../owned-sessions.ts';
 import { openSession } from '../session.ts';
-import { rejection, scriptDir, START_HOOK } from './scripts.ts';
+import { rejection, scriptDir, START_HOOK } from './scripts.test-support.ts';
 
 const OWNED_SESSIONS = path.join(import.meta.dir, '..', 'owned-sessions.ts');
 const SLOW_STOP_MS = 1000;
@@ -51,6 +50,22 @@ async function firstLine(stream: ReadableStream<Uint8Array>): Promise<string> {
   return text.split('\n')[0] ?? '';
 }
 
+async function readUntil(
+  reader: ReadableStreamDefaultReader<Uint8Array>,
+  needle: string,
+): Promise<string> {
+  const decoder = new TextDecoder();
+  let text = '';
+  while (!text.includes(needle)) {
+    const { done, value } = await reader.read();
+    if (done) {
+      throw new Error(`the stream ended before ${JSON.stringify(needle)}:\n${text}`);
+    }
+    text += decoder.decode(value, { stream: true });
+  }
+  return text;
+}
+
 describe('interrupting a probe', () => {
   test('a second Ctrl-C waits for Droid to stop and its sessions to be cleaned before exiting', async () => {
     const runner = path.join(dir, 'runner.ts');
@@ -62,8 +77,9 @@ describe('interrupting a probe', () => {
     expect(existsSync(ready.ledger)).toBe(true);
 
     const interruptedAt = performance.now();
+    const stderr = probe.stderr.getReader();
     probe.kill('SIGINT');
-    await delay(100);
+    await readUntil(stderr, 'interrupted:');
     probe.kill('SIGINT');
     const code = await probe.exited;
     const elapsedMs = performance.now() - interruptedAt;
@@ -72,7 +88,7 @@ describe('interrupting a probe', () => {
     expect(elapsedMs).toBeGreaterThanOrEqual(SLOW_STOP_MS - 100);
     expect(alive(ready.child)).toBe(false);
     expect(existsSync(ready.ledger)).toBe(false);
-    expect(await new Response(probe.stderr).text()).toContain('still cleaning up');
+    expect(await readUntil(stderr, 'still cleaning up')).toContain('still cleaning up');
   });
 });
 
@@ -151,7 +167,6 @@ describe('the cleanup order', () => {
       sessionRunner(5000, 'wait', child),
     );
     expect(existsSync(transcript)).toBe(true);
-    await delay(100);
     const interruptedAt = performance.now();
     probe.kill('SIGINT');
     const code = await probe.exited;

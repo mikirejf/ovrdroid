@@ -6,8 +6,8 @@ import {
   WARM_DELAY_ENV,
   warmerPatches,
 } from '../warmer-patches.ts';
-import { patchNamed, payloadFunction } from './payload.ts';
-import type { Reply } from './warmer-harness.ts';
+import { patchNamed, payloadFunction } from './payload.test-support.ts';
+import type { Reply } from './warmer-harness.test-support.ts';
 import {
   ANTHROPIC_DELAY_MS,
   keepWarm,
@@ -18,7 +18,7 @@ import {
   snapshot,
   USAGE,
   World,
-} from './warmer-harness.ts';
+} from './warmer-harness.test-support.ts';
 
 let world: World;
 
@@ -286,7 +286,7 @@ describe('cancelling', () => {
     world.reply = pending.promise;
     world.request(1);
     const firing = world.fireCurrent();
-    await Bun.sleep(0);
+    await world.sentRequests(1);
 
     world.harness.LV(SESSION);
     pending.resolve({ wasAborted: true, usage: USAGE });
@@ -349,7 +349,7 @@ describe('cancelling', () => {
     world.reply = pending.promise;
     world.request(1);
     const firing = world.fireCurrent();
-    await Bun.sleep(0);
+    await world.sentRequests(1);
 
     world.request(2);
     pending.resolve({ wasAborted: true, usage: USAGE });

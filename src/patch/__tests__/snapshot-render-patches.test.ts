@@ -5,8 +5,8 @@ import { patches } from '../patches.ts';
 import { applies, rebaseAll } from '../rebase.ts';
 import { recorderFeedPatches } from '../render-profile-patches.ts';
 import { snapshotRenderPatches } from '../snapshot-render-patches.ts';
-import { sourceApp, STOCK } from './ink-frame-harness.ts';
-import { describeStrayNames, patchNamed, payloadFunction } from './payload.ts';
+import { sourceApp, STOCK } from './ink-frame-harness.test-support.ts';
+import { describeStrayNames, patchNamed, payloadFunction } from './payload.test-support.ts';
 
 const SLOW_PATCH_MS = 120_000;
 
@@ -302,9 +302,11 @@ describe('snapshot-stable-messages', () => {
   });
 });
 
-describe('the recorder hook after the patch', () => {
-  const both = (): string => patch.replace.replace(recorder.find, recorder.replace);
+function both(): string {
+  return patch.replace.replace(recorder.find, recorder.replace);
+}
 
+describe('the recorder hook after the patch', () => {
   test('the recorder anchor still matches the text the snapshot patch leaves', () => {
     expect(patch.replace).toContain(recorder.find);
     expect(both()).not.toBe(patch.replace);

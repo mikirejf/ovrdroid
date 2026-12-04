@@ -1,8 +1,14 @@
 import { afterEach, describe, expect, test } from 'bun:test';
 
 import { SCAN_BATCH } from '../session-mention-patches.ts';
-import type { ScopeKey, Driver, FirstMessages, Session } from './session-mention-harness.ts';
-import { picker, session, sessionDriver, stock } from './session-mention-harness.ts';
+import type {
+  ScopeKey,
+  Driver,
+  FirstMessages,
+  Session,
+} from './session-mention-harness.test-support.ts';
+import { picker, sessionDriver, stock } from './session-mention-harness.test-support.ts';
+import { session } from './session-mention-transcript.test-support.ts';
 
 function withFirst(first: FirstMessages): Driver {
   if (stock === undefined) {
@@ -70,7 +76,7 @@ describe.skipIf(stock === undefined)('stock Esc on the session list', () => {
   test('stops later refreshes from opening a list that had no rows', async () => {
     const input = await zeroMatch();
     input.pressEscape();
-    await input.runAllBatches();
+    input.runAllBatches();
     expect(input.suggestions.shown).toBe(false);
     expect(shownIds(input)).toEqual([]);
   });
@@ -80,7 +86,7 @@ describe.skipIf(stock === undefined)('stock Esc on the session list', () => {
     input.bash.active = true;
     input.pressEscape();
     expect(input.bash.active).toBe(false);
-    await input.runAllBatches();
+    input.runAllBatches();
     expect(input.suggestions.shown).toBe(false);
     expect(shownIds(input)).toEqual([]);
   });
@@ -103,7 +109,7 @@ describe.skipIf(stock === undefined)('stock Esc on the session list', () => {
 describe.skipIf(stock === undefined)('a refresh never moves the rows already shown', () => {
   test('a match found by the refresh goes below the rows already shown', async () => {
     const input = await reordered();
-    await input.runBatch();
+    input.runBatch();
     expect(shownIds(input)).toEqual(['s1', 's0']);
     expect(input.selected()).toBe(0);
   });
@@ -115,7 +121,7 @@ describe.skipIf(stock === undefined)('a refresh never moves the rows already sho
     input.view();
     await input.update('#zellij', 7);
     expect(shownIds(input)).toEqual(['s1']);
-    await input.runBatch();
+    input.runBatch();
     expect(shownIds(input)).toEqual(['s1', 's0', 's2', 's3']);
   });
 
@@ -144,7 +150,7 @@ describe.skipIf(stock === undefined)('a refresh never moves the rows already sho
 
   test('a new keystroke puts the rows back in the full order and starts on the first', async () => {
     const input = await reordered();
-    await input.runBatch();
+    input.runBatch();
     await input.update('#zellij', 7);
     expect(shownIds(input)).toEqual(['s0', 's1']);
     expect(input.selected()).toBe(0);
@@ -154,7 +160,7 @@ describe.skipIf(stock === undefined)('a refresh never moves the rows already sho
     const input = withFirst({ s0: 'needle', s1: 'needle' });
     await input.update('#needle', 7);
     await input.finishLoad([session('s1', 'Other', 2), session('s0', 'Other', 1)]);
-    await input.runAllBatches();
+    input.runAllBatches();
     expect(shownIds(input)).toEqual(['s0', 's1']);
     expect(input.selected()).toBe(0);
   });
@@ -167,10 +173,10 @@ describe.skipIf(stock === undefined)(
       const input = withFirst({});
       await input.update('#zzz', 4);
       await input.finishLoad(chats(120));
-      await input.runBatch();
+      input.runBatch();
       expect(input.transcriptsRead).toHaveLength(SCAN_BATCH);
       input.replaceService();
-      await input.runAllBatches();
+      input.runAllBatches();
       expect(input.transcriptsRead).toHaveLength(SCAN_BATCH);
     });
 
@@ -178,31 +184,31 @@ describe.skipIf(stock === undefined)(
       const input = withFirst({});
       await input.update('#zzz', 4);
       await input.finishLoad(chats(120));
-      await input.runBatch();
+      input.runBatch();
       input.replaceService();
       await input.update('#zzz', 4);
       await input.finishLoad(chats(120));
-      await input.runBatch();
+      input.runBatch();
       expect(input.transcriptsRead).toHaveLength(2 * SCAN_BATCH);
       input.unmount();
-      await input.runAllBatches();
+      input.runAllBatches();
       expect(input.transcriptsRead).toHaveLength(2 * SCAN_BATCH);
     });
   },
 );
 
+async function opened(): Promise<Driver> {
+  const input = withFirst({});
+  await input.update('#', 1);
+  await input.finishLoad(chats(3));
+  expect(input.suggestions.shown).toBe(true);
+  return input;
+}
+
 describe.skipIf(stock === undefined)('Left and Right in the session list', () => {
   afterEach(() => {
     picker.$ODwide = false;
   });
-
-  const opened = async (): Promise<Driver> => {
-    const input = withFirst({});
-    await input.update('#', 1);
-    await input.finishLoad(chats(3));
-    expect(input.suggestions.shown).toBe(true);
-    return input;
-  };
 
   test('Right shows every repo and Left goes back to this repo', async () => {
     const input = await opened();

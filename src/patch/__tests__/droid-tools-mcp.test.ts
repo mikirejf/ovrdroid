@@ -1,13 +1,14 @@
 import { describe, expect, test } from 'bun:test';
 
-import {
-  DROID_TOOLS_METHOD,
-  MCP_ENTRY_PARSER,
-  STOCK_MCP_ENTRY_PARSER,
-} from '../subagent-launch-patches.ts';
+import { DROID_TOOLS_METHOD, MCP_ENTRY_PARSER } from '../subagent-launch-patches.ts';
 import { holePattern, literalParts } from '../tokens.ts';
-import { payloadFunction } from './payload.ts';
-import { stockDroid, stockText } from './stock-scanner.ts';
+import { payloadFunction } from './payload.test-support.ts';
+import { stockDroid, stockText } from './stock-scanner.test-support.ts';
+
+const STOCK_MCP_ENTRY_PARSER =
+  'function lr(e){let[t,...o]=e.trim().slice(pc.length).split("/"),r=o[0];if(!t||o.length>1||r==="")return;' +
+  'try{let a=decodeURIComponent(t);if(!a.trim())return;if(r===void 0)return{serverName:a};' +
+  'let l=decodeURIComponent(r);return l?{serverName:a,toolName:l}:void 0}catch{return}}';
 
 interface Tool {
   id: string;
@@ -367,8 +368,11 @@ describe.skipIf(stockDroid === undefined)('the copied parser still matches the s
     const llmId = /id:"tool-search-cli",llmId:(?<value>"ToolSearch"|[\w$]+\.ToolSearch)[,}]/gu;
     const found = [...stockText.matchAll(llmId)];
     expect(found).toHaveLength(1);
-    if (found[0]?.groups?.['value'] !== '"ToolSearch"') {
-      expect(stockText).toContain('ToolSearch:"ToolSearch"');
-    }
+    const value = found[0]?.groups?.['value'];
+    const shippedName =
+      value === '"ToolSearch"'
+        ? 'ToolSearch'
+        : /ToolSearch:"(?<name>[^"]+)"/u.exec(stockText)?.groups?.['name'];
+    expect(shippedName).toBe('ToolSearch');
   });
 });

@@ -11,7 +11,6 @@ import {
 import {
   formatHeapSummary,
   formatTypeGrowth,
-  mainPid,
   parseHeap,
   summariseHeap,
   typeGrowth,
@@ -61,10 +60,6 @@ describe('parseHeap splits one file into a series per process', () => {
   test('each pid gets its own rows, in time order', () => {
     expect(log.series.get(1)?.map((entry) => entry.t)).toEqual([0, 1000, 2000, 3000]);
     expect(log.series.get(2)).toHaveLength(1);
-  });
-
-  test('the process with the most rows is the main one', () => {
-    expect(mainPid(log)).toBe(1);
   });
 
   test('a snapshot line is kept apart from the rows', () => {

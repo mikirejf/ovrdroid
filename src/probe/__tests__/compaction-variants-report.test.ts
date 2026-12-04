@@ -5,7 +5,7 @@ import type { Arm } from '../compaction-replay-plan.ts';
 import type { SavedReply } from '../compaction-saved.ts';
 import { NO_REPLIES, variantsReport } from '../compaction-variants-report.ts';
 import type { ModelPrice } from '../prices.ts';
-import { REFUSAL, SUMMARY } from './compaction-replay-harness.ts';
+import { REFUSAL, SUMMARY } from './compaction-replay-harness.test-support.ts';
 
 const DOLLAR_PER_TOKEN = 1_000_000;
 

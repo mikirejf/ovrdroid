@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 
 import { PICKER_ROW_FACTOR, sessionIndexPatches } from '../session-index-patches.ts';
-import { patchNamed, payloadFunction } from './payload.ts';
+import { patchNamed, payloadFunction } from './payload.test-support.ts';
 
 interface Cap {
   limit: number;

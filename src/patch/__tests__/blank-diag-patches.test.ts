@@ -13,8 +13,8 @@ import {
   StackMode,
 } from '../blank-diag-patches.ts';
 import { applies, rebaseAll, rebasePatch } from '../rebase.ts';
-import { describeStrayNames, patchNamed, payloadFunction } from './payload.ts';
-import { stockDroid } from './stock-scanner.ts';
+import { describeStrayNames, patchNamed, payloadFunction } from './payload.test-support.ts';
+import { stockDroid } from './stock-scanner.test-support.ts';
 
 describeStrayNames(blankDiagPatches);
 

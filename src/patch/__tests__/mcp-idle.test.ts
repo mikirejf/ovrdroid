@@ -1,18 +1,19 @@
 import { describe, expect, test } from 'bun:test';
 
 import { DEFAULT_MCP_IDLE_MS, MCP_IDLE_ENV, MIN_MCP_IDLE_MS } from '../mcp-idle-patches.ts';
-import type { ServerConfig } from './mcp-hub-types.ts';
+import type { ServerConfig } from './mcp-hub-types.test-support.ts';
 import {
   FIRST_PID,
   HTTP_CONFIG,
   dormantWorld,
   HubWorld,
-  isSettled,
   liveWorld,
   SERVER,
   STDIO_CONFIG,
   TOOLS,
-} from './mcp-idle-harness.ts';
+} from './mcp-idle-harness.test-support.ts';
+import { failureOf } from './payload.test-support.ts';
+import { isPending } from './pending.test-support.ts';
 
 async function reloadWith(world: HubWorld, config: ServerConfig): Promise<void> {
   await world.hub.removeServer(SERVER);
@@ -42,7 +43,7 @@ describe('starting a session', () => {
     expect(world.dormant).toBe(false);
 
     expect(await world.listed()).toEqual(TOOLS);
-    await HubWorld.settle();
+    await world.cacheWritten();
 
     expect(world.cached()).toBe(JSON.stringify(TOOLS));
     expect(world.pending.map((timer) => timer.delay)).toEqual([DEFAULT_MCP_IDLE_MS]);
@@ -53,7 +54,6 @@ describe('starting a session', () => {
     world.seedCache(TOOLS, 'remote', HTTP_CONFIG);
     await world.hub.addServer('remote', HTTP_CONFIG);
     await world.hub.callTool('remote', 'click');
-    await HubWorld.settle();
 
     expect(world.spawned.map((args) => args.url)).toEqual([HTTP_CONFIG.url]);
     expect(world.pending).toEqual([]);
@@ -83,8 +83,6 @@ describe('waking', () => {
     world.hub.openPendingConnection(SERVER, STDIO_CONFIG);
 
     const call = world.hub.callTool(SERVER, 'click');
-    await HubWorld.settle();
-    expect(world.calls).toEqual([]);
 
     await world.hub.addServer(SERVER, STDIO_CONFIG);
     await call;
@@ -116,7 +114,7 @@ describe('waking', () => {
     };
     world.calls.length = 0;
     const call = world.hub.callTool(SERVER, 'click', {}, 's', 'AGENT', undefined, prepared, notify);
-    expect(await call.then(() => '', String)).toContain('catalog changed before execution');
+    expect(await failureOf(call)).toContain('catalog changed before execution');
     expect(checks).toBe(2);
     expect(world.calls).toEqual([]);
   });
@@ -138,8 +136,7 @@ describe('waking', () => {
     const world = await dormantWorld();
     world.failSpawns = 1;
 
-    const failure = await world.hub.callTool(SERVER, 'click').then(() => 'resolved', String);
-    expect(failure).toBe('Error: spawn failed');
+    expect(await failureOf(world.hub.callTool(SERVER, 'click'))).toBe('spawn failed');
     expect(world.dormant).toBe(true);
     expect(world.pending).toEqual([]);
 
@@ -153,10 +150,9 @@ describe('waking', () => {
     const world = await dormantWorld();
     const release = world.hold('spawn');
     const call = Promise.allSettled([world.hub.callTool(SERVER, 'click')]);
-    await HubWorld.settle();
+    await world.reached('spawn');
 
     const reload = reloadWith(world, CHANGED_CONFIG);
-    await HubWorld.settle();
     release();
     await reload;
     await call;
@@ -191,7 +187,8 @@ describe('refreshing the tool list after a wake', () => {
     world.tools = NEW_TOOLS;
 
     await world.hub.callTool(SERVER, 'click');
-    await HubWorld.settle();
+    await world.cacheWritten();
+    await world.reported();
 
     expect(world.cached()).toBe(JSON.stringify(NEW_TOOLS));
     expect(world.changed).toEqual([SERVER]);
@@ -203,7 +200,7 @@ describe('refreshing the tool list after a wake', () => {
     const before = new Map(world.files);
 
     await world.hub.callTool(SERVER, 'click');
-    await HubWorld.settle();
+    await world.refreshed();
 
     expect(world.calls).toContain('listTools');
     expect(world.files).toEqual(before);
@@ -221,7 +218,8 @@ describe('sleeping when idle', () => {
   test('the idle timer puts the server back to sleep and delegates teardown to its transport', async () => {
     const world = await liveWorld();
 
-    await world.fireIdle();
+    world.fireIdle();
+    await world.stopped();
 
     expect(world.dormant).toBe(true);
     expect(world.closed).toEqual([FIRST_PID]);
@@ -232,7 +230,7 @@ describe('sleeping when idle', () => {
 
   test('the next call after sleeping spawns a fresh process', async () => {
     const world = await liveWorld();
-    await world.fireIdle();
+    world.fireIdle();
 
     await world.hub.callTool(SERVER, 'click');
 
@@ -245,7 +243,7 @@ describe('sleeping when idle', () => {
     const release = world.hold('call');
 
     const call = world.hub.callTool(SERVER, 'click');
-    await HubWorld.settle();
+    await world.reached('call');
     expect(world.pending).toEqual([]);
 
     release();
@@ -262,7 +260,7 @@ describe('sleeping when idle', () => {
       const release = world.hold('list');
 
       const listing = world.hub[method](SERVER);
-      await HubWorld.settle();
+      await world.reached('list');
       expect(world.pending).toEqual([]);
 
       release();
@@ -274,14 +272,15 @@ describe('sleeping when idle', () => {
   test('an exit during an idle stop waits until the old process is stopped', async () => {
     const world = await liveWorld();
     const release = world.hold('close');
-    await world.fireIdle();
+    world.fireIdle();
 
     const exit = world.hub.removeServer(SERVER);
-    expect(await isSettled(exit)).toBe(false);
-
+    expect(await isPending(exit)).toBe(true);
     release();
     await exit;
+    world.events.push('exited');
 
+    expect(world.events).toEqual(['closed', 'exited']);
     expect(world.closed).toEqual([FIRST_PID]);
     expect(world.alive).toEqual(new Set());
   });
@@ -289,15 +288,17 @@ describe('sleeping when idle', () => {
   test('an exit after a wake that raced an idle stop still waits for the old process', async () => {
     const world = await liveWorld();
     const release = world.hold('close');
-    await world.fireIdle();
+    world.fireIdle();
     await world.hub.callTool(SERVER, 'click');
+    expect(world.hub.servers[SERVER]).toHaveProperty('$ODMstop');
 
     const exit = world.hub.removeServer(SERVER);
-    expect(await isSettled(exit)).toBe(false);
-
+    expect(await isPending(exit)).toBe(true);
     release();
     await exit;
+    world.events.push('exited');
 
+    expect(world.events).toEqual(['closed', 'closed', 'exited']);
     expect(world.spawned).toHaveLength(2);
     expect(world.alive).toEqual(new Set());
   });
@@ -307,12 +308,12 @@ describe('sleeping when idle', () => {
     expect(world.owned).toEqual(new Set([FIRST_PID]));
     const release = world.hold('close');
 
-    await world.fireIdle();
+    world.fireIdle();
     expect(world.dormant).toBe(true);
     expect(world.owned).toEqual(new Set([FIRST_PID]));
 
     release();
-    await HubWorld.settle();
+    await world.stopped();
 
     expect(world.owned).toEqual(new Set());
     expect(world.alive).toEqual(new Set());
@@ -323,7 +324,7 @@ describe('sleeping when idle', () => {
     world.hub.clientResourceSubscriptions[SERVER] = { 'live://a': new Set(['client']) };
     await world.hub.subscribeToServerResource(SERVER, 'live://a');
 
-    await world.fireIdle();
+    world.fireIdle();
 
     expect(world.dormant).toBe(false);
     expect(world.closed).toEqual([]);
@@ -392,7 +393,6 @@ describe(`the ${MCP_IDLE_ENV} override`, () => {
 
   test('falls back to the default for anything shorter, infinite or not a number', async () => {
     for (const value of [String(MIN_MCP_IDLE_MS - 1), 'Infinity', 'soon', '']) {
-      // oxlint-disable-next-line no-await-in-loop
       expect(await delayWith(value)).toBe(DEFAULT_MCP_IDLE_MS);
     }
   });

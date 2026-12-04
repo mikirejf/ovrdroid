@@ -5,8 +5,8 @@ import type { App } from '../../binary/graph.ts';
 import { applies, rebaseAll } from '../rebase.ts';
 import { sessionHistoryPatches } from '../session-history-patches.ts';
 import { subagentPatches } from '../subagent-patches.ts';
-import { describeStrayNames, patchNamed, payloadFunction } from './payload.ts';
-import { requireStock, stockDroid } from './stock-scanner.ts';
+import { describeStrayNames, patchNamed, payloadFunction } from './payload.test-support.ts';
+import { requireStock, stockDroid } from './stock-scanner.test-support.ts';
 
 const HISTORY = 'daemon.get_session_messages';
 const patch = patchNamed(sessionHistoryPatches, 'session-history-read-without-runtime-load');

@@ -1,10 +1,16 @@
 import { describe, expect, test } from 'bun:test';
 
 import { EFFORTS, MATCH_NAME, PICK_CALL, subagentModelPatches } from '../subagent-model-patches.ts';
-import { describeStrayNames, patchNamed, payloadFunction } from './payload.ts';
-import { shipped, stockDroid } from './stock-scanner.ts';
-import type { DroidFields } from './subagent-model-harness.ts';
-import { BRACKETED, droidErrors, KNOWN, OPUS, splitOf } from './subagent-model-harness.ts';
+import { describeStrayNames, patchNamed, payloadFunction } from './payload.test-support.ts';
+import { shipped, stockDroid } from './stock-scanner.test-support.ts';
+import type { DroidFields } from './subagent-model-harness.test-support.ts';
+import {
+  BRACKETED,
+  droidErrors,
+  KNOWN,
+  OPUS,
+  splitOf,
+} from './subagent-model-harness.test-support.ts';
 
 describeStrayNames(subagentModelPatches);
 

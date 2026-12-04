@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 
 import { SEGMENTS, STACK_VIEW, stackedViewPatches, TABLES } from '../stacked-view-patches.ts';
-import { patchNamed, payloadFunction } from './payload.ts';
+import { patchNamed, payloadFunction } from './payload.test-support.ts';
 
 interface Call {
   id: string;

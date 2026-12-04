@@ -5,7 +5,12 @@ import { backupPath, INSTALLED_DROID } from '../../paths.ts';
 import { applies, rebaseAll, rebasePatch } from '../rebase.ts';
 import { rewindScrollPatches, SEEK_WINDOW } from '../rewind-scroll-patches.ts';
 import { subagentPatches } from '../subagent-patches.ts';
-import { describeStrayNames, occurrences, patchNamed, payloadFunction } from './payload.ts';
+import {
+  describeStrayNames,
+  occurrences,
+  patchNamed,
+  payloadFunction,
+} from './payload.test-support.ts';
 
 interface Page {
   index: number;

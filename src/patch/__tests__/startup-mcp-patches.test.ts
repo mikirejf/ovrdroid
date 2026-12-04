@@ -4,8 +4,13 @@ import { patchSource } from '../../binary/apply.ts';
 import { patches } from '../patches.ts';
 import { rebaseAll } from '../rebase.ts';
 import { blockEnd } from '../tokens.ts';
-import { describeStrayNames, patchNamed, payloadFunction, rebasedNamed } from './payload.ts';
-import { requireStock, stockDroid } from './stock-scanner.ts';
+import {
+  describeStrayNames,
+  patchNamed,
+  payloadFunction,
+  rebasedNamed,
+} from './payload.test-support.ts';
+import { requireStock, stockDroid } from './stock-scanner.test-support.ts';
 
 const NAMES = [
   'gate-first-turn-on-ide-connect',
@@ -185,17 +190,12 @@ describe.skipIf(stockDroid === undefined)('gate-first-turn-on-ide-connect', () =
   test('still waits for IDE when MCP blocking is disabled', async () => {
     const ide = Promise.withResolvers<null>();
     const world = gateWorld(ide.promise, false);
-    let done = false;
-    const result = (async () => {
-      const warning = await world.gate.awaitMcpReadinessBeforeAgentTurnIfEnabled('turn');
-      done = true;
-      return warning;
-    })();
-    await Bun.sleep(0);
-    expect(done).toBe(false);
+    const result = world.gate.awaitMcpReadinessBeforeAgentTurnIfEnabled('turn');
+    expect(world.timers.map(({ ms }) => ms)).toEqual([5000]);
+    expect(world.cleared).toEqual([]);
     ide.resolve(null);
     expect(await result).toBeUndefined();
-    expect(done).toBe(true);
+    expect(world.cleared).toHaveLength(1);
     expect(world.events).toEqual(['refresh']);
   });
 

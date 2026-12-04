@@ -13,8 +13,8 @@ import {
   renderProfilePatches,
 } from '../render-profile-patches.ts';
 import { freeNames } from '../tokens.ts';
-import { patchNamed, payloadFunction } from './payload.ts';
-import { stockDroid } from './stock-scanner.ts';
+import { patchNamed, payloadFunction } from './payload.test-support.ts';
+import { stockDroid } from './stock-scanner.test-support.ts';
 
 const SLOW_PATCH_MS = 60_000;
 const VENDORED_SHA256 = '1dbc8a3133cb679267f56f4d17bcb0a2543b1e4824e4b266636b7308720d6817';

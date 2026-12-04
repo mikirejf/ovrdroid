@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'bun:test';
 
 import { SOURCE_CHARS } from '../render-profile-patches.ts';
-import { payloadFunction } from './payload.ts';
-import type { Fiber } from './render-fibers.ts';
+import { payloadFunction } from './payload.test-support.ts';
+import type { Fiber } from './render-fibers.test-support.ts';
 import {
   CLASS,
   fiber,
@@ -14,9 +14,9 @@ import {
   root,
   SIMPLE_MEMO,
   withChildren,
-} from './render-fibers.ts';
-import type { HookState } from './render-walker.ts';
-import { newWalker, updated } from './render-walker.ts';
+} from './render-fibers.test-support.ts';
+import type { HookState } from './render-walker.test-support.ts';
+import { newWalker, updated } from './render-walker.test-support.ts';
 
 type Row = [string, number, string, (readonly string[])?];
 

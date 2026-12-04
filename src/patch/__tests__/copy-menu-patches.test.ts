@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 
 import { copyMenuPatches } from '../copy-menu-patches.ts';
-import { patchNamed, payloadFunction, strayNames } from './payload.ts';
+import { patchNamed, payloadFunction, strayNames } from './payload.test-support.ts';
 
 const PATCH = patchNamed(copyMenuPatches, 'copy-menu-session-id-first');
 

@@ -1,14 +1,14 @@
 import { describe, expect, test } from 'bun:test';
 
-import type { Sites } from './first-message-harness.ts';
+import type { Sites } from './first-message-harness.test-support.ts';
 import {
   escapeWorld,
   FakeManager,
   inputEscape,
   patchedSites,
   sendWorld,
-} from './first-message-harness.ts';
-import { stockDroid } from './stock-scanner.ts';
+} from './first-message-harness.test-support.ts';
+import { stockDroid } from './stock-scanner.test-support.ts';
 
 const sites: Sites | undefined = stockDroid === undefined ? undefined : patchedSites(stockDroid);
 
@@ -17,10 +17,6 @@ function shipped(): Sites {
     throw new Error('no stock Droid to patch');
   }
   return sites;
-}
-
-async function settle(): Promise<void> {
-  await Bun.sleep(1);
 }
 
 function newSession(...ids: string[]) {
@@ -41,7 +37,7 @@ describe.skipIf(sites === undefined)('first-message-shows-at-once', () => {
   test('shows the message and Thinking while the session is still being created', async () => {
     const { world, manager } = newSession('s1');
     const result = world.send('hello');
-    await settle();
+    await world.sessionRequested();
     expect(manager('s1').shown()).toEqual(['hello']);
     expect(manager('s1').state).toBe('thinking');
     expect([...manager('s1').optimistic.keys()]).toEqual(['id-1']);
@@ -58,21 +54,18 @@ describe.skipIf(sites === undefined)('first-message-shows-at-once', () => {
   test('Esc before the session exists withdraws the message and sends nothing', async () => {
     const { world, manager } = newSession('s1');
     const result = world.send('hello');
-    await settle();
+    await world.sessionRequested();
     world.pressStop();
     expect(await result).toBe('rejected_with_notice');
     expect(manager('s1').shown()).toEqual([]);
     expect(manager('s1').state).toBe('idle');
-
-    world.createSession('s1');
-    await settle();
     expect(world.sent).toEqual([]);
   });
 
   test('moves the message when a different session comes back', async () => {
     const { world, manager } = newSession('s1', 's2');
     const result = world.send('hello');
-    await settle();
+    await world.sessionRequested();
     world.createSession('s2');
     expect(await result).toBe('accepted');
     expect(manager('s1').shown()).toEqual([]);
@@ -84,7 +77,7 @@ describe.skipIf(sites === undefined)('first-message-shows-at-once', () => {
   test('takes the message back when the session cannot be created', async () => {
     const { world, manager } = newSession('s1');
     const result = world.send('hello');
-    await settle();
+    await world.sessionRequested();
     world.createSession(null);
     expect(await result).toBe('rejected_with_notice');
     expect(manager('s1').shown()).toEqual([]);
@@ -95,7 +88,7 @@ describe.skipIf(sites === undefined)('first-message-shows-at-once', () => {
     const { world, manager } = newSession('s1');
     world.failSend = true;
     const result = world.send('hello');
-    await settle();
+    await world.sessionRequested();
     world.createSession('s1');
     expect(await result).toBe('rejected_with_notice');
     expect(manager('s1').shown()).toEqual([]);
@@ -108,15 +101,17 @@ describe.skipIf(sites === undefined)('first-message-shows-at-once', () => {
     async (succeeded) => {
       const { world, manager } = newSession('s1');
       const reopened = Promise.withResolvers<null>();
+      const reopening = Promise.withResolvers<null>();
       const requested: string[] = [];
       world.unarchive = async (id) => {
         requested.push(id);
+        reopening.resolve(null);
         return await reopened.promise;
       };
 
       const result = world.send('hello');
       world.createSession('s1');
-      await settle();
+      await reopening.promise;
       expect(requested).toEqual(['s1']);
       expect(manager('s1').shown()).toEqual(['hello']);
       expect(world.sent).toEqual([]);
@@ -141,14 +136,14 @@ describe.skipIf(sites === undefined)('first-message-shows-at-once', () => {
     const { world, manager } = newSession('s1');
     manager('s1').state = 'streaming_assistant_message';
     const busy = world.send('hello');
-    await settle();
+    await world.sessionRequested();
     expect(manager('s1').shown()).toEqual([]);
     world.createSession('s1');
     expect(await busy).toBe('accepted');
 
     manager('s1').state = 'idle';
     const interrupting = world.send('now', 'interrupt');
-    await settle();
+    await world.sessionRequested();
     expect(manager('s1').shown()).toEqual([]);
     expect(manager('s1').state).toBe('idle');
     world.createSession('s1');

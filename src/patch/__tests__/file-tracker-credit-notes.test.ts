@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 
 import { CREDIT_PATH_CAP } from '../file-tracker-patches.ts';
-import type { FakeTracker, Tool } from './file-tracker-harness.ts';
+import type { FakeTracker, Tool } from './file-tracker-harness.test-support.ts';
 import {
   creditNoteOf,
   hooksWriting,
@@ -16,7 +16,7 @@ import {
   useScratchFolder,
   writing,
   writeResultWith,
-} from './file-tracker-harness.ts';
+} from './file-tracker-harness.test-support.ts';
 
 useScratchFolder();
 

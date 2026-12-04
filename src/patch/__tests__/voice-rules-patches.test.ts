@@ -11,10 +11,10 @@ import {
   PLAIN_COMMUNICATION_GLOBAL,
   voiceRulesPatches,
 } from '../voice-rules-patches.ts';
-import { communications } from './communication-prompt.ts';
-import { shippedPatched, sourceApp, STOCK } from './ink-frame-harness.ts';
-import { closureOf } from './module-closure.ts';
-import { describeStrayNames, patchNamed, payloadFunction } from './payload.ts';
+import { communications } from './communication-prompt.test-support.ts';
+import { shippedPatched, sourceApp, STOCK } from './ink-frame-harness.test-support.ts';
+import { closureOf } from './module-closure.test-support.ts';
+import { describeStrayNames, patchNamed, payloadFunction } from './payload.test-support.ts';
 
 describeStrayNames(voiceRulesPatches);
 

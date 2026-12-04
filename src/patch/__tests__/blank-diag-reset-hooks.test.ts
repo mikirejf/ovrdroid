@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test';
 
 import { blankDiagPatches, StackMode } from '../blank-diag-patches.ts';
 import { applies, rebasePatch } from '../rebase.ts';
-import { patchNamed, payloadFunction } from './payload.ts';
+import { patchNamed, payloadFunction } from './payload.test-support.ts';
 
 function patchedFixture(name: string, source: string): string {
   const patch = rebasePatch(patchNamed(blankDiagPatches, name), [source]);

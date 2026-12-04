@@ -3,8 +3,8 @@ import { describe, expect, test } from 'bun:test';
 import { patchSource } from '../../binary/apply.ts';
 import { rebasePatch } from '../rebase.ts';
 import { renderPatches } from '../render-patches.ts';
-import { moduleHolding, sourceApp, STOCK, textOf } from './ink-frame-harness.ts';
-import { describeStrayNames, patchNamed, payloadFunction } from './payload.ts';
+import { moduleHolding, sourceApp, STOCK, textOf } from './ink-frame-harness.test-support.ts';
+import { describeStrayNames, patchNamed, payloadFunction } from './payload.test-support.ts';
 
 describeStrayNames(renderPatches);
 

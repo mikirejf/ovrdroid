@@ -14,8 +14,8 @@ import {
   stockHighlighter,
   terminal,
   TRUE_COLOR,
-} from './highlight-code.ts';
-import { STOCK } from './ink-frame-harness.ts';
+} from './highlight-code.test-support.ts';
+import { STOCK } from './ink-frame-harness.test-support.ts';
 
 const ANSI_256 = 2;
 

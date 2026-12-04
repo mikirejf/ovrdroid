@@ -1,9 +1,9 @@
 import { expect, test } from 'bun:test';
 
 import { CACHE_CLOCK_ENV, FINGERPRINT_DELAY_MS, FINGERPRINT_TIMEOUT_MS } from '../cache-clock.ts';
-import type { ClockEnvironment, Finish, Logged } from './clock-env.ts';
-import { CLOCK_DIR, ClockEnv, HOME, SESSIONS_DIR } from './clock-env.ts';
-import { payloadFunction } from './payload.ts';
+import type { ClockEnvironment, Finish, Logged } from './clock-env.test-support.ts';
+import { CLOCK_DIR, ClockEnv, HOME, SESSIONS_DIR } from './clock-env.test-support.ts';
+import { payloadFunction } from './payload.test-support.ts';
 
 type ExecFileArguments = [file: string, args: string[], options: { timeout: number }, done: Finish];
 

@@ -1,7 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 
 import { patchSource } from '../../binary/apply.ts';
-import { joinApp } from '../../binary/graph.ts';
 import { patches } from '../patches.ts';
 import { rebaseAll } from '../rebase.ts';
 import { blockEnd } from '../tokens.ts';
@@ -13,10 +12,10 @@ import {
   patchedSites,
   renamed,
   sendWorld,
-} from './first-message-harness.ts';
-import { patchNamed, payloadFunction, rebasedNamed } from './payload.ts';
-import type { Stand } from './session-mention-scope.ts';
-import { requireStock, stockDroid } from './stock-scanner.ts';
+} from './first-message-harness.test-support.ts';
+import { joinApp, patchNamed, payloadFunction, rebasedNamed } from './payload.test-support.ts';
+import type { Stand } from './session-mention-scope.test-support.ts';
+import { requireStock, stockDroid } from './stock-scanner.test-support.ts';
 
 const NAMES = [
   'shutdown-flush-deadline',
@@ -92,6 +91,7 @@ describe.skipIf(stockDroid === undefined)('core patches on stock source', () => 
         'new session callback',
       );
       const loaded = Promise.withResolvers<boolean>();
+      const loadStarted = Promise.withResolvers<string>();
       const loadIds: string[] = [];
       const options: NewSessionOptions[] = [];
       const startCause = { source: 'startup' };
@@ -118,13 +118,14 @@ describe.skipIf(stockDroid === undefined)('core patches on stock source', () => 
             named('Si'),
             async (id: string) => {
               loadIds.push(id);
+              loadStarted.resolve(id);
               return await loaded.promise;
             },
           ],
         ]),
       );
       const result = create({ skipScheduledTaskLeaveWarning: true, missionV2, startCause });
-      await Bun.sleep(1);
+      expect(await loadStarted.promise).toBe('s1');
       expect(options).toEqual([missionV2 ? { startCause, ...missionOptions } : { startCause }]);
       expect(loadIds).toEqual(['s1']);
       expect(await Promise.race([result, Promise.resolve('pending')])).toBe(
@@ -158,7 +159,7 @@ describe.skipIf(stockDroid === undefined)('core patches on stock source', () => 
     const files = [{ type: 'base64', mediaType: 'application/pdf', data: 'cGRm' }];
     world.currentId = 's1';
     const result = world.send('read this', undefined, files);
-    await Bun.sleep(1);
+    await manager.firstAdded.promise;
     expect([...manager.optimistic.values()].map((message) => message.content.files)).toEqual([
       files,
     ]);

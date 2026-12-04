@@ -1,13 +1,16 @@
 import { describe, expect, test } from 'bun:test';
 
-import { ADAPTIVE_TAGGED, STORED_REFUSAL } from '../../patch/__tests__/summary-fixtures.ts';
+import {
+  ADAPTIVE_TAGGED,
+  STORED_REFUSAL,
+} from '../../patch/__tests__/summary-fixtures.test-support.ts';
 import { classifyText, readReply } from '../compaction-outcome.ts';
 import {
   OWN_LAYOUT_REPLIES,
   REPLAYED_REFUSALS,
   STORED_REFUSALS,
-} from './compaction-outcome-fixtures.ts';
-import { REFUSAL, SUMMARY } from './compaction-replay-harness.ts';
+} from './compaction-outcome-fixtures.test-support.ts';
+import { REFUSAL, SUMMARY } from './compaction-replay-harness.test-support.ts';
 
 describe('classifyText on replies the model really sent', () => {
   test('every refusal stored in a session is a refusal', () => {

@@ -1,7 +1,8 @@
 import { describe, expect, test } from 'bun:test';
 
-import type { Session } from './session-mention-harness.ts';
-import { picker, session } from './session-mention-harness.ts';
+import type { Session } from './session-mention-harness.test-support.ts';
+import { picker } from './session-mention-harness.test-support.ts';
+import { session } from './session-mention-transcript.test-support.ts';
 
 describe('a refresh keeps the rows shown and appends the new matches', () => {
   const pool = ['a', 'b', 'c', 'd', 'e'].map((id, index) => session(id, id, index));

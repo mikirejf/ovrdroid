@@ -25,8 +25,6 @@ const ASSISTANT_CONFIG =
 const TOOL_MARKDOWN =
   'C.messageType==="markdown"?t(yt,{maxWidth:L,color:C.role==="tool"?a.toolName:e1,children:C1})';
 
-export const NO_BREAK_SPACE = '\u00A0';
-
 const NO_BREAK_SPACE_ESCAPE = String.raw`"\xa0"`;
 
 export const COPY_PROMPT_LINE =

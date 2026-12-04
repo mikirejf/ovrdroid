@@ -2,8 +2,8 @@ import { describe, expect, test } from 'bun:test';
 
 import { applies } from '../rebase.ts';
 import { titleModelPatches } from '../title-model-patches.ts';
-import { occurrences, patchNamed, payloadFunction, strayNames } from './payload.ts';
-import { shipped, stockDroid, stockText } from './stock-scanner.ts';
+import { occurrences, patchNamed, payloadFunction, strayNames } from './payload.test-support.ts';
+import { shipped, stockDroid, stockText } from './stock-scanner.test-support.ts';
 
 const PATCH = patchNamed(titleModelPatches, 'session-title-model-setting');
 

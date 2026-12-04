@@ -14,7 +14,7 @@ import {
   SCOPE_SCHEDULE_LIMIT,
   scopeDiagPatches,
 } from '../scope-diag-patches.ts';
-import { describeStrayNames, patchNamed, payloadFunction } from './payload.ts';
+import { describeStrayNames, patchNamed, payloadFunction } from './payload.test-support.ts';
 
 describeStrayNames(scopeDiagPatches);
 interface Token {
@@ -194,12 +194,8 @@ describe('scope diagnostics', () => {
       disposed: false,
       disposing: true,
     });
-    try {
-      await disposing;
-      throw new Error('dispose did not reject');
-    } catch (error) {
-      expect(error).toBe(failure);
-    }
+    const [settled] = await Promise.allSettled([disposing]);
+    expect(settled.status === 'rejected' ? settled.reason : settled).toBe(failure);
   });
   test('callback wrappers preserve receiver, arguments, return value, thrown identity and ALS scope', async () => {
     const out = fixture();

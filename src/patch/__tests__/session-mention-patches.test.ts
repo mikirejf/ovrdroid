@@ -1,7 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 
 import { patchSource } from '../../binary/apply.ts';
-import { joinApp } from '../../binary/graph.ts';
 import { sessionIndexPatches } from '../session-index-patches.ts';
 import { sessionListPatches } from '../session-list-patches.ts';
 import {
@@ -9,9 +8,10 @@ import {
   sessionMentionPatches,
   TRANSCRIPT_HEAD_BYTES,
 } from '../session-mention-patches.ts';
-import { describeStrayNames, payloadFunction } from './payload.ts';
-import type { Hash, Head } from './session-mention-harness.ts';
-import { picker, session, stock, transcript, userLine } from './session-mention-harness.ts';
+import { describeStrayNames, joinApp, payloadFunction } from './payload.test-support.ts';
+import type { Hash, Head } from './session-mention-harness.test-support.ts';
+import { picker, stock } from './session-mention-harness.test-support.ts';
+import { session, transcript, userLine } from './session-mention-transcript.test-support.ts';
 
 const contracted = [...sessionIndexPatches, ...sessionMentionPatches, ...sessionListPatches];
 

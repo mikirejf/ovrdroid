@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 
-import { fileOf, pureClock } from './clock-env.ts';
-import { FooterWorld, SESSION } from './footer-harness.ts';
-import { HELP, NOW, ResumeWorld, SETUP, TRUSTED_MS } from './resume-world.ts';
-import { MINUTE_MS } from './warmer-harness.ts';
+import { fileOf, pureClock } from './clock-env.test-support.ts';
+import { FooterWorld, SESSION } from './footer-harness.test-support.ts';
+import { HELP, NOW, ResumeWorld, SETUP, TRUSTED_MS } from './resume-world.test-support.ts';
+import { MINUTE_MS } from './warmer-harness.test-support.ts';
 
 let footer: ResumeWorld;
 
@@ -97,7 +97,7 @@ describe('a resumed session in the footer', () => {
     footer.saved(10 * MINUTE_MS);
 
     expect(footer.render()).toBe(HELP);
-    await Bun.sleep(0);
+    await footer.clock.loaded();
 
     expect(footer.text).toBe(`[cache checking] ${HELP}`);
   });
@@ -175,7 +175,7 @@ describe('a resumed session in the footer', () => {
 
     footer.clock.startFingerprint();
     footer.clock.reply(new Error('spawn move-work ENOENT'), '');
-    await Bun.sleep(0);
+    await footer.clock.idle();
 
     expect(footer.text).toBe(`[cache unchecked] ${HELP}`);
     expect(footer.colorOf('cache unchecked')).toBe('warning');
@@ -211,7 +211,7 @@ describe('a resumed session in the footer', () => {
     footer.saved(10 * MINUTE_MS, { ...SETUP, proxy: 'old' });
     footer.render();
     footer.runtime.record(SESSION, NOW);
-    await Bun.sleep(0);
+    await footer.clock.loaded();
 
     expect(footer.render()).toBe(`[cache 44m] ${HELP}`);
   });
@@ -221,7 +221,7 @@ describe('a resumed session in the footer', () => {
     await footer.resumed();
     footer.render();
     footer.render();
-    await Bun.sleep(0);
+    await footer.clock.loaded();
 
     expect(footer.clock.reads).toEqual([fileOf(SESSION)]);
   });

@@ -4,8 +4,8 @@ import { patches } from '../patches.ts';
 import type { Rebase } from '../rebase.ts';
 import { applies, rebaseAll } from '../rebase.ts';
 import { shimmerPatches } from '../shimmer-patches.ts';
-import { shippedText, STOCK } from './ink-frame-harness.ts';
-import { payloadFunction, strayNames } from './payload.ts';
+import { shippedText, STOCK } from './ink-frame-harness.test-support.ts';
+import { payloadFunction, strayNames } from './payload.test-support.ts';
 
 const SLOW_PATCH_MS = 120_000;
 

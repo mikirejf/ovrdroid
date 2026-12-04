@@ -16,9 +16,9 @@ import {
   RENDERS_USAGE,
   RENDERS_VARIABLE,
 } from '../render-profile-patches.ts';
-import { payloadFunction, restoreEnv } from './payload.ts';
-import type { Fiber } from './render-fibers.ts';
-import { fiber, FUNCTION, PERFORMED_WORK, root } from './render-fibers.ts';
+import { payloadFunction, restoreEnv } from './payload.test-support.ts';
+import type { Fiber } from './render-fibers.test-support.ts';
+import { fiber, FUNCTION, PERFORMED_WORK, root } from './render-fibers.test-support.ts';
 
 const HOME_VARIABLE = 'FACTORY_HOME_OVERRIDE';
 const saved = { probe: Bun.env[RENDERS_VARIABLE], home: Bun.env[HOME_VARIABLE] };

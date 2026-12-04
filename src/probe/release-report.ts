@@ -4,7 +4,7 @@ import path from 'node:path';
 import { cacheStock, latestVersion, RELEASE_HOSTS } from '../binary/droid-release.ts';
 import { appBytes, embedName, ENTRY_FILE, readApp } from '../binary/graph.ts';
 import { kilobytes, say } from '../cli.ts';
-import { STOCK_HUB_HEADER, STOCK_HUB_METHODS } from '../patch/__tests__/mcp-hub-stock.ts';
+import { STOCK_HUB_HEADER, STOCK_HUB_METHODS } from '../patch/mcp-hub-stock.ts';
 import { findMarker, patches } from '../patch/patches.ts';
 import { rebaseAll } from '../patch/rebase.ts';
 import type { PieceReading } from './align.ts';
@@ -165,7 +165,7 @@ export function hub(binary: string): void {
   const moved = readings.filter(([, reading]) => reading.kind !== 'same').map(([name]) => name);
   if (moved.length > 0) {
     throw new Error(
-      `${moved.length} hub fixture pieces moved: ${moved.join(', ')}. Update src/patch/__tests__/mcp-hub-stock.ts from the text above`,
+      `${moved.length} hub fixture pieces moved: ${moved.join(', ')}. Update src/patch/mcp-hub-stock.ts from the text above`,
     );
   }
 }

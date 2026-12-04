@@ -10,10 +10,6 @@ export function carriedLead(name: string): string {
   return `${CARRIED_LEAD}${name}${CARRIED_TAIL}`;
 }
 
-export function carriedSkill(name: string, block: string): string {
-  return `${NOTIFICATION_OPEN}\n${carriedLead(name)}\n${block}\n${NOTIFICATION_CLOSE}`;
-}
-
 const TYPED_SKILL = String.raw`/<system-notification>\n[^\n]*by typing \/[^\n]*\n(<skill\s[^>]*>\n<name>([^<]+)<\/name>[\s\S]*?\n<\/skill>)\n<\/system-notification>/g`;
 
 const IS_CARRIED = `($ODentry)=>$ODentry.startsWith(${JSON.stringify(NOTIFICATION_OPEN)})`;

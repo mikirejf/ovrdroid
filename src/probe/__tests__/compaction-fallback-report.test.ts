@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 
-import { ADAPTIVE_STORED } from '../../patch/__tests__/summary-fixtures.ts';
+import { ADAPTIVE_STORED } from '../../patch/__tests__/summary-fixtures.test-support.ts';
 import type { Evidence } from '../compaction-fallback-report.ts';
 import {
   CANNED_REFUSAL,
@@ -8,7 +8,7 @@ import {
   fallbackVerdict,
   requestKind,
 } from '../compaction-fallback-report.ts';
-import { reuseBody, stockCaptured, SUMMARY } from './compaction-replay-harness.ts';
+import { reuseBody, stockCaptured, SUMMARY } from './compaction-replay-harness.test-support.ts';
 
 const SESSION = 'session-1';
 const STORED_SUMMARY = SUMMARY.replace('<summary>\n', '').replace('\n</summary>', '');

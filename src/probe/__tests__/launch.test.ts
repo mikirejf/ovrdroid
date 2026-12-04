@@ -5,7 +5,7 @@ import path from 'node:path';
 
 import { launch, launchEnv, PROBE_SETTINGS, PROBE_SETTINGS_FILE } from '../launch.ts';
 import { LEDGER_VARIABLE } from '../ledger.ts';
-import { PAINT_OUTPUT, rejection, script, scriptDir, START_HOOK } from './scripts.ts';
+import { PAINT_OUTPUT, rejection, script, scriptDir, START_HOOK } from './scripts.test-support.ts';
 
 const LAUNCH_SRC = path.join(import.meta.dir, '..', 'launch.ts');
 const dir = scriptDir('launch');

@@ -1,7 +1,7 @@
 import { expect, mock, test } from 'bun:test';
 
 import { patches } from '../patches.ts';
-import { patchNamed, payloadFunction } from './payload.ts';
+import { patchNamed, payloadFunction } from './payload.test-support.ts';
 
 interface Display {
   notice: { kind: 'hidden' | 'progress' };

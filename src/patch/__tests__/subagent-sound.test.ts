@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test';
 
 import { patches } from '../patches.ts';
 import { applies, rebaseAll } from '../rebase.ts';
-import { payloadFunction } from './payload.ts';
+import { payloadFunction } from './payload.test-support.ts';
 import {
   CALLBACK_STOCK,
   completionHarness,
@@ -10,7 +10,7 @@ import {
   REGISTRY_STOCK,
   registry,
   WAIT_SOUND,
-} from './sound-harness.ts';
+} from './sound-harness.test-support.ts';
 
 const TRIGGER_STOCK =
   'v(()=>{if(!Bn)return;return P().subscribeToSessionNotifications(Bn,(ke)=>{if(ke.type==="agent_turn_completed"&&ke.reason!=="cancelled")oee()})},[Bn]);';

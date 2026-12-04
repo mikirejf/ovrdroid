@@ -8,7 +8,7 @@ import {
   SUMMARY_WRAPPER_HEAD,
   SUMMARY_WRAPPER_TAIL,
 } from '../compaction-rebuild-report.ts';
-import { askText, reuseBody } from './compaction-replay-harness.ts';
+import { askText, reuseBody } from './compaction-replay-harness.test-support.ts';
 
 const SESSION = 'abcdef12-0000-4000-8000-000000000000';
 const EPHEMERAL = { type: 'ephemeral' };

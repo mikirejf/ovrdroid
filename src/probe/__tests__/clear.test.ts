@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 
 import { describeClear, readClear } from '../clear.ts';
-import { flatBox, frame, stockBox } from './screens.ts';
+import { flatBox, frame, stockBox } from './screens.test-support.ts';
 
 const TYPED = 'hello next';
 

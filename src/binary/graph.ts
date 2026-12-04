@@ -42,10 +42,6 @@ export function appBytes(app: App): number {
   return app.reduce((sum, module) => sum + module.text.length, 0);
 }
 
-export function joinApp(app: App): string {
-  return app.map((module) => module.text).join('\n');
-}
-
 export interface Module {
   name: string;
   source: Region;

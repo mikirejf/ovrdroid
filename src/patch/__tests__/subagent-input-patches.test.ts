@@ -2,8 +2,8 @@ import { describe, expect, test } from 'bun:test';
 
 import { applies } from '../rebase.ts';
 import { HEAVY_TOP, IS_SUBAGENT, subagentInputPatches } from '../subagent-input-patches.ts';
-import { describeStrayNames, payloadFunction } from './payload.ts';
-import { shipped, stockDroid } from './stock-scanner.ts';
+import { describeStrayNames, payloadFunction } from './payload.test-support.ts';
+import { shipped, stockDroid } from './stock-scanner.test-support.ts';
 
 describeStrayNames(subagentInputPatches);
 

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 
-import { fileOf, transcriptOf } from './clock-env.ts';
-import { FooterWorld, SESSION } from './footer-harness.ts';
+import { fileOf, transcriptOf } from './clock-env.test-support.ts';
+import { FooterWorld, SESSION } from './footer-harness.test-support.ts';
 import {
   GRANDPARENT,
   HELP,
@@ -12,8 +12,8 @@ import {
   TOMBSTONE,
   transcriptText,
   TRUSTED_MS,
-} from './resume-world.ts';
-import { MINUTE_MS } from './warmer-harness.ts';
+} from './resume-world.test-support.ts';
+import { MINUTE_MS } from './warmer-harness.test-support.ts';
 
 let footer: ResumeWorld;
 
@@ -115,7 +115,7 @@ describe('a forked or rewound session in the footer', () => {
     footer.transcript(SESSION, PARENT, [11 * MINUTE_MS]);
     footer.render();
     footer.runtime.record(SESSION, NOW);
-    await Bun.sleep(0);
+    await footer.clock.loaded();
 
     expect(footer.render()).toBe(`[cache 44m] ${HELP}`);
   });
@@ -153,7 +153,7 @@ describe('a forked or rewound session in the footer', () => {
     footer.saveFor(PARENT, 10 * MINUTE_MS);
     footer.transcript(SESSION, PARENT, [11 * MINUTE_MS]);
     footer.runtime.forget(SESSION);
-    await Bun.sleep(0);
+    await footer.clock.idle();
     const { files } = footer.clock;
 
     FooterWorld.reset();

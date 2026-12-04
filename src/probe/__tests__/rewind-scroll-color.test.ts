@@ -82,27 +82,29 @@ describe('unfocusedVerdict', () => {
   });
 });
 
-describe('focusedVerdict', () => {
-  const rows = (topic: string, focused: boolean, bar?: string) => [
-    message(topic, focused, bar),
-    '',
-    ...menu(topic),
-  ];
+function focusedRows(topic: string, focused: boolean, bar?: string) {
+  return [message(topic, focused, bar), '', ...menu(topic)];
+}
 
+describe('focusedVerdict', () => {
   test('passes when the message text and bar are in the selected colour', () => {
-    const verdict = focusedVerdict('Down', 'BRAVO', colors(rows('BRAVO', true)));
+    const verdict = focusedVerdict('Down', 'BRAVO', colors(focusedRows('BRAVO', true)));
     expect(verdict.pass).toBe(true);
     expect(verdict.text).toContain('BRAVO is drawn in the menu');
   });
 
   test('fails when the message keeps its normal text colour', () => {
-    const verdict = focusedVerdict('Down', 'BRAVO', colors(rows('BRAVO', false)));
+    const verdict = focusedVerdict('Down', 'BRAVO', colors(focusedRows('BRAVO', false)));
     expect(verdict.pass).toBe(false);
     expect(verdict.text).toContain('the BRAVO text is #d8d4d2, not #d75f00');
   });
 
   test('fails when only the text changed and the bar did not', () => {
-    const verdict = focusedVerdict('Down', 'BRAVO', colors(rows('BRAVO', true, '48;2;1;2;3')));
+    const verdict = focusedVerdict(
+      'Down',
+      'BRAVO',
+      colors(focusedRows('BRAVO', true, '48;2;1;2;3')),
+    );
     expect(verdict.pass).toBe(false);
     expect(verdict.text).toContain('the BRAVO bar is #010203, not #d75f00');
   });

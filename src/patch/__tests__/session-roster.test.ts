@@ -2,10 +2,10 @@ import { afterEach, describe, expect, test } from 'bun:test';
 
 import { applies } from '../rebase.ts';
 import { sessionRosterPatches } from '../session-roster-patches.ts';
-import { describeStrayNames } from './payload.ts';
-import { entry, rowsOf, storeOf, world } from './session-roster-harness.ts';
-import type { World } from './session-roster-harness.ts';
-import { shipped, stockDroid } from './stock-scanner.ts';
+import { describeStrayNames } from './payload.test-support.ts';
+import { entry, rowsOf, storeOf, world } from './session-roster-harness.test-support.ts';
+import type { World } from './session-roster-harness.test-support.ts';
+import { shipped, stockDroid } from './stock-scanner.test-support.ts';
 
 describeStrayNames(sessionRosterPatches);
 

@@ -7,7 +7,7 @@ import {
   SERVER,
   STDIO_CONFIG,
   TOOLS,
-} from './mcp-idle-harness.ts';
+} from './mcp-idle-harness.test-support.ts';
 
 async function offered(world: HubWorld): Promise<boolean> {
   const result = await world.hub.listToolsForServer(SERVER);
@@ -48,7 +48,7 @@ describe('the tool registry', () => {
 
   test("an idle-stopped server's cached tools reach the tool registry", async () => {
     const world = await liveWorld();
-    await world.fireIdle();
+    world.fireIdle();
 
     expect(world.dormant).toBe(true);
     expect(await offered(world)).toBe(true);
@@ -58,7 +58,7 @@ describe('the tool registry', () => {
     const world = await dormantWorld();
 
     await world.hub.callTool(SERVER, 'click');
-    await HubWorld.settle();
+    await world.refreshed();
 
     expect(world.dormant).toBe(false);
     expect(await offered(world)).toBe(true);

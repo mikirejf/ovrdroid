@@ -18,7 +18,6 @@ import {
   THINKING_BODY,
   THINKING_DELTAS,
   THINKING_ROW,
-  THINKING_TEXT,
   TURN_REQUESTS,
 } from '../stacked-report.ts';
 
@@ -49,7 +48,7 @@ function turn(overrides: Overrides = {}): string[] {
 const MID_RUN = ['> Go through the files.', `  ${TALLY}`, '   ↳ false', ' ⠙ Working...'];
 
 const STREAMING = ['> Go through the files.', `  ${THINKING_ROW}`, ' ⠙ Thinking...'];
-const TRANSCRIPT = ['Thinking:', ...THINKING_TEXT.replaceAll('**', '').split('\n')];
+const TRANSCRIPT = ['Thinking:', ...THINKING_DELTAS.join('').replaceAll('**', '').split('\n')];
 
 const SCROLL_VIEW = [`  ${SCROLL_HEADER} · page 1`, `  ${TALLY}`];
 
@@ -217,10 +216,6 @@ describe('readMidThinking', () => {
 
   test('fails when no frame was captured', () => {
     expect(readMidThinking().every((finding) => !finding.pass)).toBe(true);
-  });
-
-  test('the deltas the stub streams join into the full thinking text', () => {
-    expect(THINKING_DELTAS.join('')).toBe(THINKING_TEXT);
   });
 });
 

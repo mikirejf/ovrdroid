@@ -6,9 +6,9 @@ import {
   FINGERPRINT_COMMAND,
   FINGERPRINT_INPUT,
 } from '../cache-clock.ts';
-import type { Setup } from './clock-env.ts';
-import { CLOCK_DIR, fileOf } from './clock-env.ts';
-import { MINUTE_MS, SESSION, World } from './warmer-harness.ts';
+import type { Setup } from './clock-env.test-support.ts';
+import { CLOCK_DIR, fileOf } from './clock-env.test-support.ts';
+import { MINUTE_MS, SESSION, World } from './warmer-harness.test-support.ts';
 
 const SENT_AT = 1_000_000;
 const WARM_TIME = SENT_AT + 45 * MINUTE_MS;
@@ -30,7 +30,7 @@ afterEach(() => {
 async function settled(setup: Setup | null = SETUP): Promise<void> {
   world.clock.startFingerprint();
   world.clock.answer(setup);
-  await Bun.sleep(0);
+  await world.clock.idle();
 }
 
 function recorded(sessionId = SESSION): string | undefined {
@@ -42,9 +42,8 @@ function file(at: number, setup: Setup | null): string {
 }
 
 describe('the setup fingerprint', () => {
-  test('waits for its timer, so nothing runs while Droid starts', async () => {
+  test('waits for its timer, so nothing runs while Droid starts', () => {
     world.request(SENT_AT);
-    await Bun.sleep(0);
 
     expect(world.clock.fingerprintTimerArmed).toBe(true);
     expect(world.clock.fingerprintStarted).toBe(false);
@@ -53,7 +52,7 @@ describe('the setup fingerprint', () => {
   test('does not start in a process that never needs it', async () => {
     world.provider = 'openai';
     world.request(SENT_AT);
-    await Bun.sleep(0);
+    await world.clock.idle();
 
     expect(world.clock.fingerprintTimerArmed).toBe(false);
   });
@@ -74,7 +73,7 @@ describe('the setup fingerprint', () => {
     world.request(SENT_AT + MINUTE_MS);
     await settled();
     world.request(SENT_AT + 2 * MINUTE_MS);
-    await Bun.sleep(0);
+    await world.clock.idle();
 
     expect(world.clock.calls).toHaveLength(1);
   });
@@ -89,12 +88,11 @@ describe('a request on disk', () => {
     expect(world.clock.directories).toEqual([CLOCK_DIR]);
   });
 
-  test('is not written before the fingerprint settles', async () => {
+  test('is written once, with the setup, however early the request came', async () => {
     world.request(SENT_AT);
-    world.clock.startFingerprint();
-    await Bun.sleep(0);
+    await settled();
 
-    expect(world.clock.files.size).toBe(0);
+    expect(world.clock.writesTo(fileOf(SESSION))).toEqual([file(SENT_AT, SETUP)]);
   });
 
   test('keeps the newest time when two requests wait for the fingerprint', async () => {
@@ -110,7 +108,7 @@ describe('a request on disk', () => {
     await settled();
 
     world.request(SENT_AT + 5 * MINUTE_MS);
-    await Bun.sleep(0);
+    await world.clock.idle();
 
     expect(recorded()).toBe(file(SENT_AT + 5 * MINUTE_MS, SETUP));
   });
@@ -122,7 +120,7 @@ describe('a request on disk', () => {
     await settled();
 
     await world.fireCurrent();
-    await Bun.sleep(0);
+    await world.clock.idle();
 
     expect(recorded()).toBe(file(WARM_TIME, SETUP));
   });
@@ -131,7 +129,7 @@ describe('a request on disk', () => {
     world.request(SENT_AT);
     world.clock.startFingerprint();
     world.clock.reply(new Error('spawn move-work ENOENT'), '');
-    await Bun.sleep(0);
+    await world.clock.idle();
 
     expect(recorded()).toBe(file(SENT_AT, null));
     expect(world.clock.logged.map((line) => line.message)).toEqual([
@@ -147,7 +145,7 @@ describe('a request on disk', () => {
     world.request(SENT_AT);
     world.clock.startFingerprint();
     world.clock.reply(null, stdout);
-    await Bun.sleep(0);
+    await world.clock.idle();
 
     expect(recorded()).toBe(file(SENT_AT, null));
     expect(world.clock.logged).toHaveLength(1);
@@ -176,7 +174,6 @@ describe('old files', () => {
 
     world.request(SENT_AT);
     await settled();
-    await Bun.sleep(0);
 
     expect(world.clock.unlinked).toEqual([old]);
     expect([...world.clock.files.keys()].toSorted()).toEqual([recent, fileOf(SESSION)].toSorted());
@@ -198,7 +195,7 @@ describe('a session that leaves Anthropic', () => {
 
     world.provider = 'openai';
     world.request(SENT_AT + MINUTE_MS);
-    await Bun.sleep(0);
+    await world.clock.idle();
 
     expect(recorded()).toBe(TOMBSTONE);
     expect(world.clock.unlinked).toHaveLength(0);
@@ -207,7 +204,7 @@ describe('a session that leaves Anthropic', () => {
   test('gets a tombstone even when it never had a file', async () => {
     world.provider = 'openai';
     world.request(SENT_AT);
-    await Bun.sleep(0);
+    await world.clock.idle();
 
     expect(recorded()).toBe(TOMBSTONE);
     expect(world.clock.directories).toEqual([CLOCK_DIR]);
@@ -227,7 +224,7 @@ describe('a session that leaves Anthropic', () => {
     world.request(SENT_AT);
     world.request(SENT_AT + MINUTE_MS);
     world.request(SENT_AT + 2 * MINUTE_MS);
-    await Bun.sleep(0);
+    await world.clock.idle();
 
     expect(world.clock.directories).toHaveLength(1);
     expect(world.clock.logged).toHaveLength(0);
@@ -241,7 +238,6 @@ describe('a session that leaves Anthropic', () => {
 
     world.request(SENT_AT);
     await settled();
-    await Bun.sleep(0);
 
     expect(world.clock.unlinked).toEqual([old]);
   });
@@ -249,7 +245,7 @@ describe('a session that leaves Anthropic', () => {
   test('gets a file again when it returns to Anthropic', async () => {
     world.provider = 'openai';
     world.request(SENT_AT);
-    await Bun.sleep(0);
+    await world.clock.idle();
 
     world.provider = 'anthropic';
     world.request(SENT_AT + MINUTE_MS);
@@ -261,7 +257,7 @@ describe('a session that leaves Anthropic', () => {
   test('has its tombstone overwritten by a real time when it returns to Anthropic', async () => {
     world.provider = 'openai';
     world.request(SENT_AT);
-    await Bun.sleep(0);
+    await world.clock.idle();
     expect(recorded()).toBe(TOMBSTONE);
 
     world.provider = 'anthropic';

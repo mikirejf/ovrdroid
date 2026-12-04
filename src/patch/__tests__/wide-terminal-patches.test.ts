@@ -6,8 +6,8 @@ import {
   WIDTH_USAGE,
   wideTerminalPatches,
 } from '../wide-terminal-patches.ts';
-import { patchNamed, payloadFunction } from './payload.ts';
-import { UNSET, helpersWith } from './wide-terminal-harness.ts';
+import { patchNamed, payloadFunction } from './payload.test-support.ts';
+import { UNSET, helpersWith } from './wide-terminal-harness.test-support.ts';
 
 describe('layout width', () => {
   test('with nothing set, centering is off and the terminal keeps its width', () => {

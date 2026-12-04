@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 
 import { customToolLoadingPatches } from '../custom-tool-loading-patches.ts';
-import { payloadFunction } from './payload.ts';
+import { payloadFunction } from './payload.test-support.ts';
 
 interface Model {
   supportsMidConversationToolChanges?: boolean;

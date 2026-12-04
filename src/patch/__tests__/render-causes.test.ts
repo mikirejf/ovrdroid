@@ -9,7 +9,7 @@ import {
   STREAM_CAUSE,
   TYPING_MS,
 } from '../render-profile-patches.ts';
-import { payloadFunction } from './payload.ts';
+import { payloadFunction } from './payload.test-support.ts';
 
 interface Causes {
   cause: (store: Store, type: string) => void;

@@ -12,12 +12,12 @@ import {
   useScratchFolder,
   WRITE_RESULT,
   writeResultWith,
-} from './file-tracker-harness.ts';
-import type { Tool } from './file-tracker-harness.ts';
-import type { Build, NestedResult } from './file-tracker-nested-harness.ts';
-import { nestedOn } from './file-tracker-nested-harness.ts';
-import { failureOf } from './payload.ts';
-import { stockDroid } from './stock-scanner.ts';
+} from './file-tracker-harness.test-support.ts';
+import type { Tool } from './file-tracker-harness.test-support.ts';
+import type { Build, NestedResult } from './file-tracker-nested-harness.test-support.ts';
+import { nestedOn } from './file-tracker-nested-harness.test-support.ts';
+import { failureOf } from './payload.test-support.ts';
+import { stockDroid } from './stock-scanner.test-support.ts';
 
 useScratchFolder();
 

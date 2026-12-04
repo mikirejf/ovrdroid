@@ -17,7 +17,7 @@ import {
   THINKING_OFF_SWITCH,
   TOP_LEVEL_SWITCH,
 } from '../effort-cache.ts';
-import { read, usage, wrote } from './usage.ts';
+import { read, usage, wrote } from './usage.test-support.ts';
 
 const CACHED = 20_122;
 const RUN_ID = 'run-a';

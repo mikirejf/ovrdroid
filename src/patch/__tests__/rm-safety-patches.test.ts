@@ -2,7 +2,12 @@ import { describe, expect, test } from 'bun:test';
 
 import type { Patch } from '../patches.ts';
 import { HARD_BLOCK_STOCK, rmSafetyPatches } from '../rm-safety-patches.ts';
-import { describeStrayNames, occurrences, patchNamed, payloadFunction } from './payload.ts';
+import {
+  describeStrayNames,
+  occurrences,
+  patchNamed,
+  payloadFunction,
+} from './payload.test-support.ts';
 
 const BRACED_HOME = ['$', '{HOME}'].join('');
 const HOME_DIRECTORY = '/Users/me';

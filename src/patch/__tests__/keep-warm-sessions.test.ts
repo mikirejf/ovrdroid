@@ -1,24 +1,24 @@
 import { describe, expect, test } from 'bun:test';
 
 import { KEEP_WARM_ON, KEEP_WARM_ON_PENDING } from '../keep-warm-patches.ts';
-import { KeepWarmWorld, later, START } from './keep-warm-world.ts';
+import { KeepWarmWorld, later, START } from './keep-warm-world.test-support.ts';
 import {
   ANTHROPIC_DELAY_MS,
   keepWarm,
   MINUTE_MS,
   OTHER_SESSION,
   SESSION,
-} from './warmer-harness.ts';
+} from './warmer-harness.test-support.ts';
 
 const kw = new KeepWarmWorld();
 
-describe('turning it on after the chain ended', () => {
-  const endChain = async (): Promise<void> => {
-    kw.world.request(START);
-    await kw.world.fireCurrent();
-    expect(kw.world.harness.warm.has(SESSION)).toBe(false);
-  };
+async function endChain(): Promise<void> {
+  kw.world.request(START);
+  await kw.world.fireCurrent();
+  expect(kw.world.harness.warm.has(SESSION)).toBe(false);
+}
 
+describe('turning it on after the chain ended', () => {
   test('re-arms for what is left of the delay since the last request', async () => {
     await endChain();
     later(10);

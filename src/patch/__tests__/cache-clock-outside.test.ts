@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 
-import { ClockEnv } from './clock-env.ts';
-import type { ClockRuntime } from './clock-env.ts';
+import { ClockEnv } from './clock-env.test-support.ts';
+import type { ClockRuntime } from './clock-env.test-support.ts';
 
 const SESSION = 'session-a';
 const SETUP = { droid: '0.248.0' };
@@ -27,22 +27,20 @@ afterEach(() => {
 describe('a clock listener', () => {
   test('is called outside any agent scope when the setup fingerprint settles', async () => {
     runtime.record(SESSION, Date.now());
-    await Bun.sleep(0);
 
     env.startFingerprint();
     env.answer(SETUP);
-    await Bun.sleep(0);
+    await env.idle();
 
     expect(insideOutside).toEqual([true]);
   });
 
   test('is called outside any agent scope when a failed fingerprint settles', async () => {
     runtime.record(SESSION, Date.now());
-    await Bun.sleep(0);
 
     env.startFingerprint();
     env.reply(new Error('boom'), '');
-    await Bun.sleep(0);
+    await env.idle();
 
     expect(insideOutside).toEqual([true]);
   });
@@ -54,8 +52,7 @@ describe('a clock listener', () => {
     );
 
     runtime.load(SESSION);
-    await Bun.sleep(0);
-    await Bun.sleep(0);
+    await env.loaded();
 
     expect(insideOutside).toEqual([true]);
   });

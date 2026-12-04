@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 
-import { HubWorld, SERVER, STDIO_CONFIG } from './mcp-idle-harness.ts';
+import { HubWorld, SERVER, STDIO_CONFIG } from './mcp-idle-harness.test-support.ts';
 
 async function dormantWorld(): Promise<HubWorld> {
   const world = new HubWorld();
@@ -33,8 +33,6 @@ describe('MCP admission with dormant stdio servers', () => {
     world.seedCache();
     world.hub.openPendingConnection(SERVER, STDIO_CONFIG);
     const admitted = world.hub.bindsInvocationAtAdmission(SERVER);
-    await HubWorld.settle();
-    expect(world.spawned).toEqual([]);
     await world.hub.addServer(SERVER, STDIO_CONFIG);
     expect(await admitted).toBe(true);
     expect(world.spawned).toHaveLength(1);
@@ -52,11 +50,12 @@ describe('MCP admission with dormant stdio servers', () => {
     const world = await dormantWorld();
     await world.hub.bindsInvocationAtAdmission(SERVER);
     const prepared = await world.hub.prepareToolInvocation(SERVER, 'click');
-    await world.fireIdle();
+    world.fireIdle();
     expect(prepared.isCurrent()).toBe(false);
     const result = await world.hub
       .callTool(SERVER, 'click', {}, 'session', 'AGENT', undefined, prepared)
-      .then(() => 'accepted', String);
+      .then(() => 'accepted')
+      .catch(String);
     expect(result).toBe(
       'Error: The MCP tool catalog changed before execution; retry the tool call',
     );

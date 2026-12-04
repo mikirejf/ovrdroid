@@ -2,8 +2,8 @@ import { describe, expect, mock, test } from 'bun:test';
 
 import { applies } from '../rebase.ts';
 import { subagentDetailStepsPatches } from '../subagent-detail-steps-patches.ts';
-import { describeStrayNames, patchNamed, payloadFunction } from './payload.ts';
-import { shipped, stockDroid } from './stock-scanner.ts';
+import { describeStrayNames, patchNamed, payloadFunction } from './payload.test-support.ts';
+import { shipped, stockDroid } from './stock-scanner.test-support.ts';
 
 describeStrayNames(subagentDetailStepsPatches);
 

@@ -1,13 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 
-import {
-  interleave,
-  interleaveWith,
-  pairedStats,
-  quantile,
-  slowerWithConfidence,
-  summarise,
-} from '../ab.ts';
+import { interleave, interleaveWith, pairedStats, quantile, summarise } from '../ab.ts';
 
 describe('interleave', () => {
   test('warms each binary once with the measurement itself', async () => {
@@ -106,32 +99,6 @@ describe('pairedStats', () => {
   test('small samples use Student t, so two pairs need a far wider margin than z gives', () => {
     const stats = pairedStats([100, 100], [86, 90]);
     expect(stats.margin).toBeCloseTo((12.706 * stats.sdDiff) / Math.sqrt(2), 6);
-  });
-});
-
-describe('slowerWithConfidence', () => {
-  test('a second series slower with a tight spread is slower with confidence', () => {
-    expect(slowerWithConfidence([100, 102, 98, 101], [150, 149, 152, 151])).toBe(true);
-  });
-
-  test('a second series faster is not slower', () => {
-    expect(slowerWithConfidence([150, 149, 152, 151], [100, 102, 98, 101])).toBe(false);
-  });
-
-  test('an interval that straddles zero passes, even with a slower mean', () => {
-    const stats = pairedStats([100, 100, 100, 100], [60, 160, 90, 150]);
-    expect(stats.meanDiff).toBeGreaterThan(0);
-    expect(stats.meanDiff - stats.margin).toBeLessThan(0);
-    expect(slowerWithConfidence([100, 100, 100, 100], [60, 160, 90, 150])).toBe(false);
-  });
-
-  test('identical series pass', () => {
-    expect(slowerWithConfidence([100, 100, 100], [100, 100, 100])).toBe(false);
-  });
-
-  test('fewer than two pairs never resolve, so they pass', () => {
-    expect(slowerWithConfidence([100], [900])).toBe(false);
-    expect(slowerWithConfidence([], [])).toBe(false);
   });
 });
 

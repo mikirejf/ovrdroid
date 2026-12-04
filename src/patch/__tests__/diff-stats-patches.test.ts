@@ -4,8 +4,8 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 
 import { diffStatsPatches } from '../diff-stats-patches.ts';
-import { FooterWorld } from './footer-harness.ts';
-import { describeStrayNames, patchNamed, payloadFunction } from './payload.ts';
+import { FooterWorld } from './footer-harness.test-support.ts';
+import { describeStrayNames, patchNamed, payloadFunction } from './payload.test-support.ts';
 
 interface Run {
   ok: boolean;
@@ -149,10 +149,6 @@ const display = payloadFunction<[typeof THEME], Display>(
   'let rt=(text,style)=>({text,color:style?.color});' +
     `return function(f){${DISPLAY.replace}return[{text:"pull request",color:"none"}]}`,
 )(THEME);
-
-async function settle(): Promise<void> {
-  await Promise.resolve();
-}
 
 describeStrayNames(diffStatsPatches);
 
@@ -327,53 +323,53 @@ describe('when the PR service refreshes after a turn', () => {
     FooterWorld.reset();
   });
 
-  test('it does not refresh while the session is idle or busy', async () => {
+  test('it does not refresh while the session is idle or busy', () => {
     footer.render('idle');
     footer.render('idle');
     footer.render('streaming');
     footer.render('streaming');
-    await settle();
+    footer.runMicrotasks();
 
     expect(footer.prRefreshes).toBe(0);
   });
 
-  test('it refreshes once when a turn ends', async () => {
+  test('it refreshes once when a turn ends', () => {
     footer.render('idle');
     footer.render('streaming');
     footer.render('idle');
-    await settle();
+    footer.runMicrotasks();
 
     expect(footer.prRefreshes).toBe(1);
   });
 
-  test('more renders after the turn ended do not refresh again', async () => {
+  test('more renders after the turn ended do not refresh again', () => {
     footer.render('idle');
     footer.render('streaming');
     footer.render('idle');
     footer.render('idle');
     footer.render('idle');
-    await settle();
+    footer.runMicrotasks();
 
     expect(footer.prRefreshes).toBe(1);
   });
 
-  test('a tool call in the middle of a turn is not the end of the turn', async () => {
+  test('a tool call in the middle of a turn is not the end of the turn', () => {
     footer.render('idle');
     footer.render('thinking');
     footer.render('executing_tool');
     footer.render('streaming');
-    await settle();
+    footer.runMicrotasks();
 
     expect(footer.prRefreshes).toBe(0);
   });
 
-  test('each turn refreshes once', async () => {
+  test('each turn refreshes once', () => {
     footer.render('idle');
     for (let turn = 0; turn < 3; turn += 1) {
       footer.render('streaming');
       footer.render('idle');
     }
-    await settle();
+    footer.runMicrotasks();
 
     expect(footer.prRefreshes).toBe(3);
   });

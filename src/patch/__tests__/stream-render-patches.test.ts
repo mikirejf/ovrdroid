@@ -3,17 +3,36 @@ import path from 'node:path';
 
 import { applies } from '../rebase.ts';
 import { MARKDOWN_MEMO_ENTRIES, streamRenderPatches } from '../stream-render-patches.ts';
-import { STOCK } from './ink-frame-harness.ts';
-import type { Cell, GridClass } from './stream-render-code.ts';
+import { STOCK } from './ink-frame-harness.test-support.ts';
+import type { Cell, GridClass } from './stream-render-code.test-support.ts';
 import {
   patchedGrid,
   patchedMarkdown,
   stockGrid,
   stockMarkdown,
   stockPainters,
-} from './stream-render-code.ts';
-import { INPUTS, prefixesOf, render, REPLY, SAMPLES } from './stream-render-frames.ts';
-import { guarded, importBindings, importedValue, rebased } from './stream-render-harness.ts';
+} from './stream-render-code.test-support.ts';
+import { INPUTS, prefixesOf, render, REPLY, SAMPLES } from './stream-render-frames.test-support.ts';
+import {
+  guarded,
+  importBindings,
+  importedValue,
+  rebased,
+} from './stream-render-harness.test-support.ts';
+
+function highlightIn(output: string): string | undefined {
+  return ['\u001B[7m', '\u001B[48;2;'].find((code) => output.includes(code));
+}
+
+function expectedHighlight(
+  kind: 'selection' | 'hover',
+  color: string | undefined,
+): string | undefined {
+  if (color !== undefined) {
+    return '\u001B[48;2;';
+  }
+  return kind === 'selection' ? '\u001B[7m' : undefined;
+}
 
 describe('stream render module imports', () => {
   test.each([
@@ -148,10 +167,8 @@ describe.skipIf(STOCK === undefined)('markdown-parse-memo', () => {
     );
     const results = inputs.map((input) => patched.parse(input));
     expect(patched.parses()).toBe(inputs.length);
-    for (const [index, result] of results.entries()) {
-      if (index > 0) {
-        expect(patched.parse(inputs[index] ?? '')).toBe(result);
-      }
+    for (const [offset, result] of results.slice(1).entries()) {
+      expect(patched.parse(inputs[offset + 1] ?? '')).toBe(result);
     }
     expect(patched.parses()).toBe(inputs.length);
     const [oldest = ''] = inputs;
@@ -267,11 +284,7 @@ describe.skipIf(STOCK === undefined)('ink-blank-cell-shared', () => {
         const expected = frame(stockGrid());
         expect(frame(Grid)).toStrictEqual(expected);
         expect(expected.output).toContain('X');
-        if (kind === 'selection') {
-          expect(expected.output).toContain(color === undefined ? '\u001B[7m' : '\u001B[48;2;');
-        } else if (color !== undefined) {
-          expect(expected.output).toContain('\u001B[48;2;');
-        }
+        expect(highlightIn(expected.output)).toBe(expectedHighlight(kind, color));
         expect(blank?.type).toBe('char');
         expect(blank?.value).toBe(' ');
         expect(blank?.fullWidth).toBe(false);

@@ -14,7 +14,7 @@ import {
   writeResultWith,
   writing,
   writtenWith,
-} from './file-tracker-harness.ts';
+} from './file-tracker-harness.test-support.ts';
 
 useScratchFolder();
 

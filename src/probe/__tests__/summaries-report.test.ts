@@ -3,7 +3,7 @@ import { describe, expect, test } from 'bun:test';
 import {
   ADAPTIVE_STORED,
   STORED_REFUSAL_WITH_HEADINGS,
-} from '../../patch/__tests__/summary-fixtures.ts';
+} from '../../patch/__tests__/summary-fixtures.test-support.ts';
 import { PARENT_BRIEF_LEAD } from '../../patch/summary-format.ts';
 import type { CompactionRecord, CompactRow } from '../summaries-report.ts';
 import {
@@ -176,6 +176,10 @@ describe('summariesReport joins each compaction to its compact row', () => {
   });
 });
 
+function startingWithAny(lines: readonly string[], ids: readonly string[]): string[] {
+  return lines.filter((line) => ids.some((id) => line.startsWith(`${id}  `)));
+}
+
 describe('summariesReport classifies and counts', () => {
   const compactions = [
     compaction({ sessionId: 'a1' }),
@@ -202,10 +206,8 @@ describe('summariesReport classifies and counts', () => {
   });
 
   test('one line follows for each flagged summary and none for a real one', () => {
-    const startsWithAny = (ids: readonly string[]) =>
-      lines.filter((line) => ids.some((id) => line.startsWith(`${id}  `)));
-    expect(startsWithAny(['a3', 'b1'])).toHaveLength(2);
-    expect(startsWithAny(['a1', 'a2', 'c1'])).toEqual([]);
+    expect(startingWithAny(lines, ['a3', 'b1'])).toHaveLength(2);
+    expect(startingWithAny(lines, ['a1', 'a2', 'c1'])).toEqual([]);
   });
 
   test('the verdict names every path the flagged ones came out of', () => {

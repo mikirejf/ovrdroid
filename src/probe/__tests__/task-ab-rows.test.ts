@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 
 import { parseRows, usageCost } from '../task-ab-rows.ts';
-import { OPUS, row } from './task-ab-rows-harness.ts';
+import { OPUS, row } from './task-ab-rows-harness.test-support.ts';
 
 describe('usageCost', () => {
   const price = {

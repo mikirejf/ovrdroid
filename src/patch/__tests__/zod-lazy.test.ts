@@ -96,7 +96,7 @@ describe('lazy accessors behave like the per-instance bound copies', () => {
   });
 
   test('reading a method off the prototype does not poison later instances', () => {
-    void lazyPrototype['safeParseAsync'];
+    expect(lazyPrototype['safeParseAsync']).toBeTypeOf('function');
 
     expect(methodOf(new Lazy('S'), 'safeParseAsync')()).toBe('S:safeParseAsync');
   });
@@ -160,26 +160,29 @@ describe('a reentrant proxy trap cannot cross two pending installs', () => {
   test('a defineProperty trap that reads a second method leaves both correct', () => {
     const Base = buildLazy();
     const target = new Base('S');
+    const reentrantReads: unknown[] = [];
     const proxy = new Proxy(target, {
       defineProperty(owner, key, descriptor) {
         if (key === 'parse') {
-          void proxy['safeParse'];
+          reentrantReads.push(proxy['safeParse']);
         }
         return Reflect.defineProperty(owner, key, descriptor);
       },
     });
 
     expect(methodOf(proxy, 'parse')()).toBe('S:parse');
+    expect(reentrantReads).not.toEqual([]);
     expect(methodOf(proxy, 'safeParse')()).toBe('S:safeParse');
   });
 
   test('a getOwnPropertyDescriptor trap firing during a set leaves both correct', () => {
     const Base = buildLazy();
     const target = new Base('S');
+    const reentrantReads: unknown[] = [];
     const proxy = new Proxy(target, {
       getOwnPropertyDescriptor(owner, key) {
         if (key === 'parse') {
-          void proxy['safeParse'];
+          reentrantReads.push(proxy['safeParse']);
         }
         return Reflect.getOwnPropertyDescriptor(owner, key);
       },

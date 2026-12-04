@@ -3,7 +3,7 @@ import { describe, expect, test } from 'bun:test';
 import type { Reason, SourcedReply } from '../compaction-reasons-report.ts';
 import { reasonsOf, reasonsReport, thinkingOf } from '../compaction-reasons-report.ts';
 import type { Arm } from '../compaction-replay-plan.ts';
-import { REFUSAL, SUMMARY } from './compaction-replay-harness.ts';
+import { REFUSAL, SUMMARY } from './compaction-replay-harness.test-support.ts';
 
 function reasonNames(thinking: string, text: string): Reason[] {
   return reasonsOf(thinking, text).map((found) => found.reason);

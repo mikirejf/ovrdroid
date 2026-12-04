@@ -2,9 +2,9 @@ import { describe, expect, test } from 'bun:test';
 
 import type { App } from '../../binary/graph.ts';
 import { subagentLaunchPatches } from '../subagent-launch-patches.ts';
-import { declarationText } from './module-closure.ts';
-import { patchNamed, payloadFunction } from './payload.ts';
-import { stockDroid as stock } from './stock-scanner.ts';
+import { declarationText } from './module-closure.test-support.ts';
+import { patchNamed, payloadFunction } from './payload.test-support.ts';
+import { stockDroid as stock } from './stock-scanner.test-support.ts';
 
 const SLUG_FUNCTION =
   /function (?<name>[\w$]+)\((?<arg>[\w$]+)\)\{return \k<arg>\.toLowerCase\(\)\.replace\(\/\[\^a-z0-9-\]\/g,"-"\)/u;

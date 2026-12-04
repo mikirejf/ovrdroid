@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 
 import { describeRun, describeTotals, reportLines, totalsOf } from '../task-ab-report.ts';
-import { row } from './task-ab-rows-harness.ts';
+import { row } from './task-ab-rows-harness.test-support.ts';
 
 describe('totalsOf and describeTotals', () => {
   const rows = [

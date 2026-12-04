@@ -8,8 +8,13 @@ import {
   summariseBinary,
 } from '../digest-run-report.ts';
 import type { RunResult } from '../digest-run-report.ts';
-import { aRun, KEY, parentTranscript } from './digest-run-fixtures.ts';
-import { BRIEF, helperTranscript, NOTICE, summaryEnding } from './parent-brief-fixtures.ts';
+import { aRun, KEY, parentTranscript } from './digest-run-fixtures.test-support.ts';
+import {
+  BRIEF,
+  helperTranscript,
+  NOTICE,
+  summaryEnding,
+} from './parent-brief-fixtures.test-support.ts';
 
 function briefed(texts: readonly string[], summaries: readonly string[]) {
   return runResult({

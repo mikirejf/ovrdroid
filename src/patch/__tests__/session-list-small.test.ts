@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 
-import type { Given } from './session-list-items.ts';
+import type { Given } from './session-list-items.test-support.ts';
 import {
   blockIn,
   BORDER_AND_PADDING,
@@ -10,8 +10,8 @@ import {
   LONG,
   NOW,
   plain,
-} from './session-list-items.ts';
-import { picker } from './session-mention-picker.ts';
+} from './session-list-items.test-support.ts';
+import { picker } from './session-mention-picker.test-support.ts';
 
 const LONG_ASK: Given = { text: LONG };
 

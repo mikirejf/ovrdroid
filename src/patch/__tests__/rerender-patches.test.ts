@@ -5,8 +5,8 @@ import { patches } from '../patches.ts';
 import type { Rebase } from '../rebase.ts';
 import { applies, rebaseAll } from '../rebase.ts';
 import { CHAT_INPUT_CALLBACKS, rerenderPatches } from '../rerender-patches.ts';
-import { sourceApp, STOCK } from './ink-frame-harness.ts';
-import { patchNamed, payloadFunction, strayNames } from './payload.ts';
+import { sourceApp, STOCK } from './ink-frame-harness.test-support.ts';
+import { patchNamed, payloadFunction, strayNames } from './payload.test-support.ts';
 
 const SLOW_PATCH_MS = 120_000;
 

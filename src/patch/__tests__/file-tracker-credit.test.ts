@@ -13,7 +13,7 @@ import {
   writing,
   WRITE_RESULT,
   writeResultWith,
-} from './file-tracker-harness.ts';
+} from './file-tracker-harness.test-support.ts';
 
 useScratchFolder();
 

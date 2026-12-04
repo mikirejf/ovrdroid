@@ -3,11 +3,10 @@ import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 import { patchSource } from '../../binary/apply.ts';
-import { joinApp } from '../../binary/graph.ts';
 import { withTempDir } from '../../temp.ts';
 import { shieldPatches } from '../shield-patches.ts';
-import { failureOf, payloadFunction } from './payload.ts';
-import { stockDroid } from './stock-scanner.ts';
+import { failureOf, joinApp, payloadFunction } from './payload.test-support.ts';
+import { stockDroid } from './stock-scanner.test-support.ts';
 
 type Run = (request: { args: string[]; cwd: string }) => Promise<string>;
 type Identity = (cwd: string, paths: string[] | undefined, run: Run) => Promise<string>;

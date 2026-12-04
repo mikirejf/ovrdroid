@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'bun:test';
 
 import { toolSurfacePatches } from '../tool-surface-patches.ts';
-import { occurrences, patchNamed } from './payload.ts';
-import { shipped, stockDroid } from './stock-scanner.ts';
+import { occurrences, patchNamed } from './payload.test-support.ts';
+import { shipped, stockDroid } from './stock-scanner.test-support.ts';
 
 const KEPT_BATCH_TAIL =
   '\n- Advancing work: mark the finished item [completed], mark the next [in_progress], AND issue the next action, all in one message.\nA solo TodoWrite produces nothing the user asked for';

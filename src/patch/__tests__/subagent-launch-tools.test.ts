@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 
-import { payloadFunction } from './payload.ts';
-import type { Level } from './subagent-launch-tools-harness.ts';
+import { payloadFunction } from './payload.test-support.ts';
+import type { Level } from './subagent-launch-tools-harness.test-support.ts';
 import {
   EVERYTHING,
   expandedFor,
@@ -11,8 +11,8 @@ import {
   lowerOf,
   patched,
   READ_ONLY,
-} from './subagent-launch-tools-harness.ts';
-import { SONNET } from './subagent-model-harness.ts';
+} from './subagent-launch-tools-harness.test-support.ts';
+import { SONNET } from './subagent-model-harness.test-support.ts';
 
 describe('readonly on a launch applies the explorer read-only policy', () => {
   test('a droid with no tool list keeps only the read-only tools', async () => {

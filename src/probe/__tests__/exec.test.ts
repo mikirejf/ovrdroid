@@ -11,7 +11,7 @@ import {
   turnWorkload,
   workloadFor,
 } from '../exec.ts';
-import { rejection } from './scripts.ts';
+import { rejection } from './scripts.test-support.ts';
 
 function run(over: Partial<ExecRun> = {}): ExecRun {
   return {

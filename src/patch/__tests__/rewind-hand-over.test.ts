@@ -1,9 +1,9 @@
 import { describe, expect, test } from 'bun:test';
 
 import { ATTACH_MOVED_TASK, rewindPatches, SUBAGENT_TAG } from '../rewind-patches.ts';
-import { patchNamed, payloadFunction } from './payload.ts';
-import type { Globals, Invocation, MoveArgs, Tag } from './rewind-fixtures.ts';
-import { isActive, NEW, OLD, running } from './rewind-fixtures.ts';
+import { patchNamed, payloadFunction } from './payload.test-support.ts';
+import type { Globals, Invocation, MoveArgs, Tag } from './rewind-fixtures.test-support.ts';
+import { isActive, NEW, OLD, running } from './rewind-fixtures.test-support.ts';
 
 interface Tracked {
   parentSessionId: string;

@@ -170,12 +170,12 @@ describe('busyVerdicts', () => {
   });
 });
 
-describe('the single clear when the sub-agent finishes', () => {
-  const clearsIn = (chunks: readonly Chunk[]) => {
-    const verdicts = busyVerdicts(evidence({ finish: { chunks, marks: MARKS } }), MODEL, OPTIONAL);
-    return verdicts.find((entry) => entry.text.includes('exactly one'));
-  };
+function clearsIn(chunks: readonly Chunk[]) {
+  const verdicts = busyVerdicts(evidence({ finish: { chunks, marks: MARKS } }), MODEL, OPTIONAL);
+  return verdicts.find((entry) => entry.text.includes('exactly one'));
+}
 
+describe('the single clear when the sub-agent finishes', () => {
   test('passes with one clear and nothing after it', () => {
     expect(clearsIn(healthy().chunks)?.pass).toBe(true);
   });

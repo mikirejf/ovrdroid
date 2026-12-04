@@ -13,8 +13,8 @@ import {
 import { patches } from '../patches.ts';
 import type { Rebase } from '../rebase.ts';
 import { applies, rebaseAll } from '../rebase.ts';
-import { shippedText, sourceApp, STOCK } from './ink-frame-harness.ts';
-import { describeStrayNames, payloadFunction, rebasedNamed } from './payload.ts';
+import { shippedText, sourceApp, STOCK } from './ink-frame-harness.test-support.ts';
+import { describeStrayNames, payloadFunction, rebasedNamed } from './payload.test-support.ts';
 
 const SLOW_PATCH_MS = 120_000;
 const SCRIPT_URL = ['javascript', 'alert(1)'].join(':');

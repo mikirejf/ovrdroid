@@ -1,12 +1,12 @@
 import { describe, expect, test } from 'bun:test';
 
+import { picker } from './session-mention-harness.test-support.ts';
 import {
   contextLine,
-  picker,
   transcript,
   transcriptWith,
   userLine,
-} from './session-mention-harness.ts';
+} from './session-mention-transcript.test-support.ts';
 
 const STATUS = '% git status --short --branch';
 

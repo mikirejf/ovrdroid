@@ -15,7 +15,7 @@ import {
   SHORT_TTL_SECONDS,
   wallSeconds,
 } from '../ttl.ts';
-import { send } from './usage.ts';
+import { send } from './usage.test-support.ts';
 
 const REAL_USAGE = {
   input_tokens: 2,

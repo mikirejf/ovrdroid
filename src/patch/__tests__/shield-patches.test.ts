@@ -3,9 +3,9 @@ import { describe, expect, test } from 'bun:test';
 
 import { patchSource } from '../../binary/apply.ts';
 import { EXTRA_PREFIX_RULES, shieldPatches } from '../shield-patches.ts';
-import { describeStrayNames, patchNamed, payloadFunction } from './payload.ts';
-import type { Finding, LineMatcher } from './stock-scanner.ts';
-import { lineMatcherIn, scannerText, stockDroid } from './stock-scanner.ts';
+import { describeStrayNames, patchNamed, payloadFunction } from './payload.test-support.ts';
+import type { Finding, LineMatcher } from './stock-scanner.test-support.ts';
+import { lineMatcherIn, scannerText, stockDroid } from './stock-scanner.test-support.ts';
 
 const PATH_PATCH = patchNamed(shieldPatches, 'shield-paths-skip-rules');
 

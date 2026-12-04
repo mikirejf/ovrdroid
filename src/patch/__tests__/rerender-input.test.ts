@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 
 import { CHAT_INPUT_CALLBACKS, rerenderPatches } from '../rerender-patches.ts';
-import { patchNamed, payloadFunction } from './payload.ts';
+import { patchNamed, payloadFunction } from './payload.test-support.ts';
 
 type CallbackKey = (typeof CHAT_INPUT_CALLBACKS)[number];
 type Callback = (...args: string[]) => string | undefined;

@@ -4,8 +4,8 @@ import { patchSource } from '../../binary/apply.ts';
 import { hookModules, hooksSeenBy } from '../../probe/hooks.ts';
 import { applies, rebaseAll } from '../rebase.ts';
 import { sessionListPatches } from '../session-list-patches.ts';
-import { describeStrayNames, rebasedNamed } from './payload.ts';
-import { stock } from './session-mention-harness.ts';
+import { describeStrayNames, rebasedNamed } from './payload.test-support.ts';
+import { stock } from './session-mention-harness.test-support.ts';
 
 describeStrayNames(sessionListPatches);
 

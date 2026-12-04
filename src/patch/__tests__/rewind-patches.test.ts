@@ -8,9 +8,9 @@ import {
   rewindPatches,
   SUBAGENT_TAG,
 } from '../rewind-patches.ts';
-import { describeStrayNames, payloadFunction } from './payload.ts';
-import type { Globals, Invocation, Mover, Tag } from './rewind-fixtures.ts';
-import { isActive, NEW, OLD, running } from './rewind-fixtures.ts';
+import { describeStrayNames, payloadFunction } from './payload.test-support.ts';
+import type { Globals, Invocation, Mover, Tag } from './rewind-fixtures.test-support.ts';
+import { isActive, NEW, OLD, running } from './rewind-fixtures.test-support.ts';
 
 interface Store {
   invocations: Invocation[];

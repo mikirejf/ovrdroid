@@ -5,8 +5,8 @@ import {
   subagentModelPatches,
   TASK_HELPERS,
 } from '../subagent-model-patches.ts';
-import { failureOf, patchNamed, payloadFunction } from './payload.ts';
-import { KNOWN, OPUS, SONNET } from './subagent-model-harness.ts';
+import { failureOf, patchNamed, payloadFunction } from './payload.test-support.ts';
+import { KNOWN, OPUS, SONNET } from './subagent-model-harness.test-support.ts';
 
 interface TaskCall {
   subagent_type: string;
@@ -211,7 +211,7 @@ function launcherOf(
     builtInsFor,
     () => SESSION,
   );
-  return async (call, context) => await launcher.buildStreamJsonRpcTaskConfig(call, context, {});
+  return async (task, context) => await launcher.buildStreamJsonRpcTaskConfig(task, context, {});
 }
 
 describe('the Task launcher loads the droid registry once per call', () => {
@@ -276,16 +276,18 @@ test('launch validation and the error list use only the models allowed in the se
   );
 });
 
-describe('the loose name match sees only the built-ins this session can launch', () => {
-  const call = { subagent_type: 'Mission Worker' };
+function call() {
+  return { subagent_type: 'Mission Worker' };
+}
 
+describe('the loose name match sees only the built-ins this session can launch', () => {
   test('a built-in hidden from this session is left as given', async () => {
-    const result = await launcherOf({ loads: 0 }, [])(call);
+    const result = await launcherOf({ loads: 0 }, [])(call());
     expect(result.type).toBe('Mission Worker');
   });
 
   test('the call context tags decide which built-ins it sees', async () => {
-    const result = await launcherOf({ loads: 0 }, [])(call, {
+    const result = await launcherOf({ loads: 0 }, [])(call(), {
       sessionExecutionContext: { sessionTags: [MISSION_TAG] },
     });
     expect(result.type).toBe('mission-worker');

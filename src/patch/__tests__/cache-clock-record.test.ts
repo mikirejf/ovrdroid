@@ -1,7 +1,14 @@
 import { afterEach, beforeEach, describe, expect, setSystemTime, test } from 'bun:test';
 
-import type { Reply } from './warmer-harness.ts';
-import { cacheClockAt, listenToClock, MINUTE_MS, SESSION, USAGE, World } from './warmer-harness.ts';
+import type { Reply } from './warmer-harness.test-support.ts';
+import {
+  cacheClockAt,
+  listenToClock,
+  MINUTE_MS,
+  SESSION,
+  USAGE,
+  World,
+} from './warmer-harness.test-support.ts';
 
 const SENT_AT = 1_000_000;
 const WARM_TIME = SENT_AT + 45 * MINUTE_MS;
@@ -67,7 +74,7 @@ describe('a warm', () => {
     world.request(SENT_AT);
 
     const firing = world.fireCurrent();
-    await Bun.sleep(0);
+    await world.sentRequests(1);
     setSystemTime(new Date(WARM_TIME + 3 * MINUTE_MS));
     pending.resolve({ wasAborted: false, usage: USAGE });
     await firing;

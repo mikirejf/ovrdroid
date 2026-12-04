@@ -35,11 +35,6 @@ export function pairedStats(first: readonly number[], second: readonly number[])
   return { n, meanDiff, sdDiff, margin };
 }
 
-export function slowerWithConfidence(first: readonly number[], second: readonly number[]): boolean {
-  const stats = pairedStats(first, second);
-  return stats.meanDiff - stats.margin > 0;
-}
-
 export type Series<T> = readonly (readonly [string, T[]])[];
 
 export interface Steps<T> {
@@ -55,13 +50,11 @@ export async function interleaveWith<T>(
   const series: Series<T> = binaries.map((binary) => [binary, []]);
 
   for (const [binary] of series) {
-    // oxlint-disable-next-line no-await-in-loop
     await warmUp(binary);
   }
 
   for (let round = 0; round < rounds; round++) {
     for (const [binary, values] of round % 2 === 0 ? series : series.toReversed()) {
-      // oxlint-disable-next-line no-await-in-loop
       values.push(await measure(binary));
     }
   }

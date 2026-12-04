@@ -3,9 +3,19 @@ import { describe, expect, test } from 'bun:test';
 import { patchSource } from '../../binary/apply.ts';
 import type { App } from '../../binary/graph.ts';
 import { askUserPatches, askUserTextPatches } from '../askuser-patches.ts';
-import { closureOf } from './module-closure.ts';
-import { describeStrayNames, occurrences, patchNamed, payloadFunction } from './payload.ts';
-import { requireStock, shipped, stockDroid as stock, stockText } from './stock-scanner.ts';
+import { closureOf } from './module-closure.test-support.ts';
+import {
+  describeStrayNames,
+  occurrences,
+  patchNamed,
+  payloadFunction,
+} from './payload.test-support.ts';
+import {
+  requireStock,
+  shipped,
+  stockDroid as stock,
+  stockText,
+} from './stock-scanner.test-support.ts';
 
 const PATCH = patchNamed(askUserPatches, 'ask-user-tool-never-enabled');
 

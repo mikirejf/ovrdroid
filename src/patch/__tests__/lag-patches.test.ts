@@ -7,7 +7,7 @@ import { parseLag } from '../../probe/lag.ts';
 import { HEAP_ANCHOR, heapPatches } from '../heap-patches.ts';
 import { LAG_TICK_MS, LAG_VARIABLE, lagPatches } from '../lag-patches.ts';
 import { tokenize } from '../tokens.ts';
-import { patchNamed } from './payload.ts';
+import { patchNamed } from './payload.test-support.ts';
 
 const meter = patchNamed(lagPatches, 'lag-meter');
 const BLOCK_MS = 400;

@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test';
 import { AsyncLocalStorage } from 'node:async_hooks';
 
 import { patchSource } from '../../binary/apply.ts';
-import { patchNamed, payloadFunction } from '../../patch/__tests__/payload.ts';
+import { patchNamed, payloadFunction } from '../../patch/__tests__/payload.test-support.ts';
 import { rebaseAll } from '../../patch/rebase.ts';
 import {
   SCOPE_DIAG_RUNTIME,

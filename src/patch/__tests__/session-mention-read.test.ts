@@ -4,15 +4,14 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 
 import { TRANSCRIPT_HEAD_BYTES, TRANSCRIPT_MAX_BYTES } from '../session-mention-patches.ts';
-import type { Files, ReadArgs } from './session-mention-harness.ts';
+import type { Files, ReadArgs } from './session-mention-harness.test-support.ts';
+import { picker, pickerReading } from './session-mention-harness.test-support.ts';
 import {
   contextLine,
-  picker,
-  pickerReading,
   transcript,
   transcriptWith,
   userLine,
-} from './session-mention-harness.ts';
+} from './session-mention-transcript.test-support.ts';
 
 interface Reads {
   bytes: number;

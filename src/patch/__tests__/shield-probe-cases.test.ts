@@ -4,9 +4,9 @@ import { patchSource } from '../../binary/apply.ts';
 import type { Expectation } from '../../probe/shield.ts';
 import { SHIELD_CASES } from '../../probe/shield.ts';
 import { EXTRA_PREFIX_RULES, shieldPatches } from '../shield-patches.ts';
-import { patchNamed, payloadFunction } from './payload.ts';
-import type { Finding, LineMatcher } from './stock-scanner.ts';
-import { lineMatcherIn, stockDroid } from './stock-scanner.ts';
+import { patchNamed, payloadFunction } from './payload.test-support.ts';
+import type { Finding, LineMatcher } from './stock-scanner.test-support.ts';
+import { lineMatcherIn, stockDroid } from './stock-scanner.test-support.ts';
 
 type Search = (cL: LineMatcher, P: { content: string }, m: string) => Finding | undefined;
 

@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 
 import { describeFirstSend, readFirstSend } from '../first-send.ts';
-import { flatBox, frame, stockBox } from './screens.ts';
+import { flatBox, frame, stockBox } from './screens.test-support.ts';
 
 const TEXT = 'Reply with ok';
 

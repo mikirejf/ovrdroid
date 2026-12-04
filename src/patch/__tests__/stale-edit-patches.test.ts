@@ -2,8 +2,8 @@ import { expect, mock, test } from 'bun:test';
 
 import { applies, rebasePatch } from '../rebase.ts';
 import { staleEditPatches } from '../stale-edit-patches.ts';
-import { describeStrayNames, patchNamed, payloadFunction } from './payload.ts';
-import { requireStock } from './stock-scanner.ts';
+import { describeStrayNames, patchNamed, payloadFunction } from './payload.test-support.ts';
+import { requireStock } from './stock-scanner.test-support.ts';
 
 const patch = patchNamed(staleEditPatches, 'edit-refuses-stale-change-all');
 

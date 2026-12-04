@@ -3,9 +3,9 @@ import { describe, expect, test } from 'bun:test';
 import { patches } from '../patches.ts';
 import { applies, rebaseAll } from '../rebase.ts';
 import { rosterRenderPatches } from '../roster-render-patches.ts';
-import { shippedText, STOCK } from './ink-frame-harness.ts';
-import { describeStrayNames, rebasedNamed } from './payload.ts';
-import type { Helpers, Model, Roster, View } from './roster-render-harness.ts';
+import { shippedText, STOCK } from './ink-frame-harness.test-support.ts';
+import { describeStrayNames, rebasedNamed } from './payload.test-support.ts';
+import type { Helpers, Model, Roster, View } from './roster-render-harness.test-support.ts';
 import {
   controllerArgs,
   helpers,
@@ -14,7 +14,7 @@ import {
   rosterModel,
   rootSelection,
   statusLine,
-} from './roster-render-harness.ts';
+} from './roster-render-harness.test-support.ts';
 
 const SLOW_PATCH_MS = 120_000;
 

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 
-import { closureOf, declarationAround } from './module-closure.ts';
+import { closureOf, declarationAround } from './module-closure.test-support.ts';
 
 const MODULE = [
   'import{x}from"/$bunfs/root/chunk-a.js";',

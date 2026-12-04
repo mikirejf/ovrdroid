@@ -1,9 +1,9 @@
 import { describe, expect, test } from 'bun:test';
 
 import { CHECK_DROID, subagentModelPatches } from '../subagent-model-patches.ts';
-import { patchNamed, payloadFunction } from './payload.ts';
-import type { DroidFields } from './subagent-model-harness.ts';
-import { KNOWN, OPUS } from './subagent-model-harness.ts';
+import { patchNamed, payloadFunction } from './payload.test-support.ts';
+import type { DroidFields } from './subagent-model-harness.test-support.ts';
+import { KNOWN, OPUS } from './subagent-model-harness.test-support.ts';
 
 interface Validation {
   valid: boolean;
@@ -63,10 +63,11 @@ describe('the droid validator checks the new fields', () => {
   });
 });
 
-describe('reasoning effort on an inherit droid is used, so it never warns', () => {
-  const warningsOf = (metadata: DroidFields): string[] =>
-    patched.validateMetadata({ name: 'agent', ...metadata }, KNOWN).warnings;
+function warningsOf(metadata: DroidFields): string[] {
+  return patched.validateMetadata({ name: 'agent', ...metadata }, KNOWN).warnings;
+}
 
+describe('reasoning effort on an inherit droid is used, so it never warns', () => {
   test('the stand-in validator warns before the patch', () => {
     expect(
       stock.validateMetadata({ name: 'agent', model: 'inherit', reasoningEffort: 'high' }, KNOWN)

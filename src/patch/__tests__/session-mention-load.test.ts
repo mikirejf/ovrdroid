@@ -1,8 +1,9 @@
 import { describe, expect, test } from 'bun:test';
 
 import { SCAN_BATCH, WARM_DELAY_MS } from '../session-mention-patches.ts';
-import type { Driver, FirstMessages, Session } from './session-mention-harness.ts';
-import { session, sessionDriver, stock } from './session-mention-harness.ts';
+import type { Driver, FirstMessages, Session } from './session-mention-harness.test-support.ts';
+import { sessionDriver, stock } from './session-mention-harness.test-support.ts';
+import { session } from './session-mention-transcript.test-support.ts';
 
 const SESSIONS = [session('aaaa1111', 'Fix herdr lag', 5), session('bbbb2222', 'Plan the week', 9)];
 
@@ -114,7 +115,7 @@ describe.skipIf(stock === undefined)(
       await input.update('#vpisem', 7);
       await input.finishLoad(SESSIONS);
       expect(input.suggestions.shown).toBe(false);
-      await input.runAllBatches();
+      input.runAllBatches();
       expect(input.suggestions.shown).toBe(true);
       expect(shownIds(input)).toEqual(['aaaa1111']);
     });
@@ -124,7 +125,7 @@ describe.skipIf(stock === undefined)(
       await input.update('#plan', 5);
       await input.finishLoad(SESSIONS);
       expect(shownIds(input)).toEqual(['bbbb2222']);
-      await input.runAllBatches();
+      input.runAllBatches();
       expect(shownIds(input)).toEqual(['bbbb2222', 'aaaa1111']);
     });
 
@@ -133,11 +134,11 @@ describe.skipIf(stock === undefined)(
       await input.update('#zzz', 4);
       await input.finishLoad(many(120));
       expect(input.transcriptsRead).toHaveLength(0);
-      await input.runBatch();
+      input.runBatch();
       expect(input.transcriptsRead).toHaveLength(SCAN_BATCH);
-      await input.runBatch();
+      input.runBatch();
       expect(input.transcriptsRead).toHaveLength(2 * SCAN_BATCH);
-      await input.runAllBatches();
+      input.runAllBatches();
       expect(input.transcriptsRead).toHaveLength(120);
       expect(input.background.pending()).toBe(0);
     });
@@ -148,7 +149,7 @@ describe.skipIf(stock === undefined)(
       await input.update('#zzzz', 5);
       await input.finishLoad(many(3));
       expect(input.background.pending()).toBe(1);
-      await input.runAllBatches();
+      input.runAllBatches();
       expect(input.transcriptsRead).toHaveLength(3);
     });
 
@@ -156,16 +157,16 @@ describe.skipIf(stock === undefined)(
       const input = withFirst({ s60: 'herdr here', s100: 'herdr there' });
       await input.update('#herdr', 6);
       await input.finishLoad(many(120));
-      await input.runBatch();
+      input.runBatch();
       expect(shownIds(input)).toEqual([]);
-      await input.runBatch();
-      await input.runBatch();
-      await input.runBatch();
-      await input.runBatch();
-      await input.runBatch();
-      await input.runBatch();
+      input.runBatch();
+      input.runBatch();
+      input.runBatch();
+      input.runBatch();
+      input.runBatch();
+      input.runBatch();
       expect(shownIds(input)).toEqual(['s60']);
-      await input.runAllBatches();
+      input.runAllBatches();
       expect(shownIds(input)).toEqual(['s60', 's100']);
       expect(input.selected()).toBe(0);
     });
@@ -186,7 +187,7 @@ describe.skipIf(stock === undefined)(
       await input.update('#vpisem', 7);
       await input.finishLoad(SESSIONS);
       input.close();
-      await input.runAllBatches();
+      input.runAllBatches();
       expect(input.suggestions.shown).toBe(false);
       expect(shownIds(input)).toEqual([]);
     });
@@ -197,7 +198,7 @@ describe.skipIf(stock === undefined)(
       await input.finishLoad([session('oooo1111', 'Other', 5)]);
       expect(input.suggestions.shown).toBe(false);
       input.pressEscape();
-      await input.runAllBatches();
+      input.runAllBatches();
       expect(input.suggestions.shown).toBe(false);
       expect(shownIds(input)).toEqual([]);
     });
@@ -215,7 +216,7 @@ describe.skipIf(stock === undefined)(
       await input.update('#needle', 7);
       await input.finishLoad([session('oooo1111', 'Other', 5)]);
       input.pressEscape();
-      await input.runAllBatches();
+      input.runAllBatches();
       await input.update('#needles', 8);
       await input.update('#needle', 7);
       expect(shownIds(input)).toEqual(['oooo1111']);
@@ -225,10 +226,10 @@ describe.skipIf(stock === undefined)(
       const input = withFirst({ s100: 'needle' });
       await input.update('#needle', 7);
       await input.finishLoad(many(120));
-      await input.runBatch();
+      input.runBatch();
       expect(input.transcriptsRead).toHaveLength(SCAN_BATCH);
       input.unmount();
-      await input.runAllBatches();
+      input.runAllBatches();
       expect(input.transcriptsRead).toHaveLength(SCAN_BATCH);
       expect(input.suggestions.shown).toBe(false);
     });
@@ -239,7 +240,7 @@ describe.skipIf(stock === undefined)(
       await input.finishLoad(SESSIONS);
       await input.update('#zellij', 7);
       expect(shownIds(input)).toEqual([]);
-      await input.runAllBatches();
+      input.runAllBatches();
       expect(shownIds(input)).toEqual(['bbbb2222']);
     });
 
@@ -248,7 +249,7 @@ describe.skipIf(stock === undefined)(
       await input.update('#vpisem', 7);
       await input.finishLoad(SESSIONS);
       await input.update('plain', 5);
-      await input.runAllBatches();
+      input.runAllBatches();
       expect(input.suggestions.shown).toBe(false);
       expect(shownIds(input)).toEqual([]);
     });
@@ -257,10 +258,10 @@ describe.skipIf(stock === undefined)(
       const input = withFirst({});
       await input.update('#zzz', 4);
       await input.finishLoad(many(120));
-      await input.runBatch();
+      input.runBatch();
       expect(input.transcriptsRead).toHaveLength(SCAN_BATCH);
       await input.update('plain', 5);
-      await input.runAllBatches();
+      input.runAllBatches();
       expect(input.transcriptsRead).toHaveLength(SCAN_BATCH);
     });
 
@@ -268,11 +269,11 @@ describe.skipIf(stock === undefined)(
       const input = withFirst({});
       await input.update('#zzz', 4);
       await input.finishLoad(many(60));
-      await input.runBatch();
+      input.runBatch();
       await input.update('plain', 5);
       await input.update('#zzz', 4);
       await input.finishLoad(many(60));
-      await input.runAllBatches();
+      input.runAllBatches();
       expect(input.transcriptsRead).toHaveLength(SCAN_BATCH + 60);
     });
   },
@@ -287,10 +288,9 @@ describe.skipIf(stock === undefined)(
       expect(input.warmup.loaded).toEqual([]);
     });
 
-    test('when the timer fires it reads the list for the working directory', async () => {
+    test('when the timer fires it reads the list for the working directory', () => {
       const input = driver();
       input.warmup.timers[0]?.run();
-      await Bun.sleep(1);
       expect(input.warmup.loaded).toEqual(['/work']);
     });
 

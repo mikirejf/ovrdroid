@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test';
 
 import { clockTestDecides, verdict } from '../ttl-verdict.ts';
 import { SCHEDULES } from '../ttl.ts';
-import { outcomes, read, usage, wrote } from './usage.ts';
+import { outcomes, read, usage, wrote } from './usage.test-support.ts';
 
 describe('clockTestDecides says whether a clock-start run can separate the two clocks', () => {
   const TTL = 300;

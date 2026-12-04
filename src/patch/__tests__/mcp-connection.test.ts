@@ -1,6 +1,12 @@
 import { describe, expect, test } from 'bun:test';
 
-import { HTTP_CONFIG, HubWorld, SERVER, STDIO_CONFIG, TOOLS } from './mcp-idle-harness.ts';
+import {
+  HTTP_CONFIG,
+  HubWorld,
+  SERVER,
+  STDIO_CONFIG,
+  TOOLS,
+} from './mcp-idle-harness.test-support.ts';
 
 const CONFIG = { ...STDIO_CONFIG, env: { SHARED: 'configured', EXTRA: 'server' } };
 
@@ -12,8 +18,8 @@ describe.each(['cold start', 'dormant wake'] as const)('%s', (start) => {
       if (start === 'dormant wake') {
         world.seedCache(TOOLS, SERVER, CONFIG);
         await world.hub.addServer(SERVER, CONFIG);
-        expect(world.spawned).toEqual([]);
       }
+      expect(world.spawned).toEqual([]);
       Object.assign(world.env, { SHARED: 'inherited', BASE: 'process' });
       world.hub.cwd = '/project';
       world.spawnCwd = '/sandbox/project';
@@ -24,7 +30,7 @@ describe.each(['cold start', 'dormant wake'] as const)('%s', (start) => {
           ? world.hub.callTool(SERVER, 'click')
           : world.hub.addServer(SERVER, CONFIG),
       ]);
-      await HubWorld.settle();
+      await world.reached('spawn');
 
       expect(world.prepared).toHaveLength(1);
       expect(world.prepared[0]).toMatchObject({ cwd: '/project', command: STDIO_CONFIG.command });
@@ -41,10 +47,8 @@ describe.each(['cold start', 'dormant wake'] as const)('%s', (start) => {
       finishSpawn();
       const [result] = await connection;
 
-      expect(result.status).toBe(outcome === 'failure' ? 'rejected' : 'fulfilled');
-      if (result.status === 'rejected') {
-        expect(String(result.reason)).toBe('Error: spawn failed');
-      }
+      const settled = result.status === 'rejected' ? String(result.reason) : result.status;
+      expect(settled).toBe(outcome === 'failure' ? 'Error: spawn failed' : 'fulfilled');
       expect(world.released).toEqual(world.prepared);
       expect(world.released[0]).toBe(world.prepared[0]);
     },

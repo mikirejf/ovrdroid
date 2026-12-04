@@ -5,16 +5,22 @@ import {
   CODE_COPY_GLOBAL,
   codeCopyPatches,
   COPY_PROMPT_LINE,
-  NO_BREAK_SPACE,
   UNWRAP_KEY,
   UNWRAPPED,
 } from '../code-copy-patches.ts';
 import type { Rebase } from '../rebase.ts';
 import { applies, rebaseAll } from '../rebase.ts';
-import { inlineCodeParagraph } from './code-copy-paragraph.ts';
-import { communications } from './communication-prompt.ts';
-import { sourceApp, STOCK } from './ink-frame-harness.ts';
-import { describeStrayNames, patchNamed, payloadFunction, rebasedNamed } from './payload.ts';
+import { inlineCodeParagraph } from './code-copy-paragraph.test-support.ts';
+import { communications } from './communication-prompt.test-support.ts';
+import { sourceApp, STOCK } from './ink-frame-harness.test-support.ts';
+import {
+  describeStrayNames,
+  patchNamed,
+  payloadFunction,
+  rebasedNamed,
+} from './payload.test-support.ts';
+
+const NO_BREAK_SPACE = '\u00A0';
 
 describeStrayNames(codeCopyPatches);
 

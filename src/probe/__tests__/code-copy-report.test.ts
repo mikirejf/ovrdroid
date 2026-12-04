@@ -211,11 +211,14 @@ describe('readRedraw', () => {
   });
 });
 
+function erase(rows: number): string {
+  return `${ESC}[G${ESC}[K${`${ESC}[1A${ESC}[K`.repeat(rows)}`;
+}
+
 describe('countLiveCommandRedraws', () => {
   const cols = 40;
   const clipped = COMMAND.slice(0, cols - 3);
   const spinner = ' Streaming... (Esc twice to stop)';
-  const erase = (rows: number) => `${ESC}[G${ESC}[K${`${ESC}[1A${ESC}[K`.repeat(rows)}`;
 
   test('counts a clipped command only when the next frame erases its row', () => {
     const reply = [

@@ -16,15 +16,16 @@ import {
   noticePatch,
   outcomeOf,
   runOn,
-  stamp,
+  stampLater,
   toolCall,
   trackedBy,
   useScratchFolder,
   writeResultWith,
-} from './file-tracker-harness.ts';
-import type { HookRequest } from './file-tracker-harness.ts';
-import { describeStrayNames, failureOf } from './payload.ts';
-import { stockDroid } from './stock-scanner.ts';
+} from './file-tracker-harness.test-support.ts';
+import type { HookRequest } from './file-tracker-harness.test-support.ts';
+import { describeStrayNames, failureOf } from './payload.test-support.ts';
+import { isPending } from './pending.test-support.ts';
+import { stockDroid } from './stock-scanner.test-support.ts';
 
 useScratchFolder();
 describeStrayNames(fileTrackerPatches);
@@ -43,8 +44,7 @@ describe('tracker refresh after PostToolUse hooks', () => {
       result: 'Written',
       hooks: async (request) => {
         requests.push(request);
-        await Bun.sleep(0);
-        return [];
+        return await Promise.resolve([]);
       },
     });
 
@@ -72,18 +72,29 @@ describe('tracker refresh after PostToolUse hooks', () => {
   test('the call waits until the refresh is done', async () => {
     const path = created('slow.ts');
     const tracker = trackedBy([[path, 'call-2', 'create']]);
-    tracker.delayMs = 30;
+    const { reached, release } = tracker.hold(path);
 
-    await toolCall(tracker, 'call-2', hooksRewriting([path], [{ exitCode: 0 }]));
+    const call = toolCall(tracker, 'call-2', hooksRewriting([path], [{ exitCode: 0 }]));
+    await reached;
+    expect(await isPending(call)).toBe(true);
+    expect(tracker.refreshed).toEqual([]);
+    release();
+    await call;
 
+    expect(tracker.refreshed).toEqual([path]);
     expect(tracker.hasFileChangedExternally(path)).toBe(false);
   });
 
   test('no hook ran, so the credit step is what records the change', async () => {
     const path = created('quiet.ts');
     const tracker = trackedBy([[path, 'call-3', 'create']]);
+    const { reached, release } = tracker.hold(path);
 
-    const results = await toolCall(tracker, 'call-3', hooksRewriting([path], []));
+    const call = toolCall(tracker, 'call-3', hooksRewriting([path], []));
+    await reached;
+    expect(await isPending(call)).toBe(true);
+    release();
+    const results = await call;
 
     expect(results).toEqual({ llmReminders: [] });
     expect(tracker.hasFileChangedExternally(path)).toBe(false);
@@ -99,7 +110,17 @@ describe('tracker refresh after PostToolUse hooks', () => {
       [seen, 'call-4', 'read'],
     ]);
 
-    await toolCall(tracker, 'call-4', hooksRewriting([mine, theirs, seen], [{ exitCode: 0 }]));
+    const { reached, release } = tracker.hold(theirs);
+
+    const call = toolCall(
+      tracker,
+      'call-4',
+      hooksRewriting([mine, theirs, seen], [{ exitCode: 0 }]),
+    );
+    await reached;
+    expect(await isPending(call)).toBe(true);
+    release();
+    await call;
 
     expect(tracker.hasFileChangedExternally(mine)).toBe(false);
     expect(tracker.hasFileChangedExternally(theirs)).toBe(false);
@@ -130,8 +151,7 @@ describe('tracker refresh after PostToolUse hooks', () => {
         tracker,
         id: 'quiet-call',
         hooks: async () => {
-          await Bun.sleep(0);
-          stamp(path, 'changed\n', 20);
+          await stampLater(path, 'changed\n', 20);
           bus.emit('project-notification', {
             notification: { type, hookEventName, hookToolCallId, hookResults },
           });
@@ -152,10 +172,7 @@ describe('tracker refresh after PostToolUse hooks', () => {
       runOn(bus, {
         tracker,
         id: 'failed-hook',
-        hooks: async () => {
-          await Bun.sleep(0);
-          throw new Error('hook stopped');
-        },
+        hooks: async () => await Promise.reject(new Error('hook stopped')),
       }),
     );
 

@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test';
 import path from 'node:path';
 
 import { agentBrowserPatches } from '../agent-browser-patches.ts';
-import { describeStrayNames, patchNamed, payloadFunction } from './payload.ts';
+import { describeStrayNames, patchNamed, payloadFunction } from './payload.test-support.ts';
 
 const TERMINAL = patchNamed(agentBrowserPatches, 'agent-browser-terminal-system-binary');
 const BROWSER_COMMAND = 'agent-browser --version';

@@ -2,10 +2,11 @@ import { describe, expect, test } from 'bun:test';
 import fs from 'node:fs';
 
 import { SHORT_PATH_CHARS } from '../session-mention-patches.ts';
-import { disk, DIR, HOME, repoPicker } from './session-mention-disk.ts';
-import type { Entries } from './session-mention-disk.ts';
-import type { Tree } from './session-mention-harness.ts';
-import { pickerReading, session } from './session-mention-harness.ts';
+import { disk, DIR, HOME, repoPicker } from './session-mention-disk.test-support.ts';
+import type { Entries } from './session-mention-disk.test-support.ts';
+import type { Tree } from './session-mention-harness.test-support.ts';
+import { pickerReading } from './session-mention-harness.test-support.ts';
+import { session } from './session-mention-transcript.test-support.ts';
 
 function repoOf(entries: Entries, cwd: string | undefined): string {
   return repoPicker(entries).$ODsessionPlace(cwd).label;

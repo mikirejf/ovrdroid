@@ -126,16 +126,6 @@ export function parseHeap(text: string): HeapLog {
   return { series: ordered, snapshots, failures };
 }
 
-export function mainPid(log: HeapLog): number | undefined {
-  let best: [number, number] | undefined;
-  for (const [pid, rows] of log.series) {
-    if (best === undefined || rows.length > best[1]) {
-      best = [pid, rows.length];
-    }
-  }
-  return best?.[0];
-}
-
 function pointsOf(rows: readonly HeapRow[], pick: (row: HeapRow) => number | undefined): Point[] {
   return rows.flatMap((row) => {
     const value = pick(row);

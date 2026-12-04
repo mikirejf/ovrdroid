@@ -92,6 +92,25 @@ function wire(input: readonly Json[], tools: readonly Json[] = TOOLS): JsonObjec
   };
 }
 
+function anthropic(system: string, messages: readonly Json[]): JsonObject {
+  return {
+    model: 'claude',
+    max_tokens: 1,
+    messages,
+    tools: TOOLS,
+    system: [{ type: 'text', text: system }],
+  };
+}
+
+function cachedAnthropic(messages: readonly Json[]): JsonObject {
+  return {
+    model: 'claude',
+    tools: TOOLS,
+    system: [{ type: 'text', text: 'sys' }],
+    messages,
+  };
+}
+
 describe('divergence compares in the order the cache reads, not the JSON order', () => {
   test('OpenAI: a new input item after the tools is an extension even though input comes first in the JSON', () => {
     expect(divergence(wire([REMINDER, ASK]), wire([REMINDER, ASK, ANSWER]))).toBeUndefined();
@@ -103,29 +122,22 @@ describe('divergence compares in the order the cache reads, not the JSON order',
   });
 
   test('Anthropic: tools, then system, then messages', () => {
-    const anthropic = (system: string, messages: readonly Json[]): JsonObject => ({
-      model: 'claude',
-      max_tokens: 1,
-      messages,
-      tools: TOOLS,
-      system: [{ type: 'text', text: system }],
-    });
     expect(divergence(anthropic('sys', [ASK]), anthropic('sys', [ASK, ANSWER]))).toBeUndefined();
     const found = divergence(anthropic('sys', [ASK]), anthropic('other', [ASK]));
     expect(pathText(found?.path ?? [])).toBe('system[0].text');
   });
 
   test('Anthropic: the cache breakpoint moving to the newest message is an extension', () => {
-    const anthropic = (messages: readonly Json[]): JsonObject => ({
-      model: 'claude',
-      tools: TOOLS,
-      system: [{ type: 'text', text: 'sys' }],
-      messages,
-    });
     expect(
-      divergence(anthropic([marked('two')]), anthropic([plain('two'), ANSWER, marked('three')])),
+      divergence(
+        cachedAnthropic([marked('two')]),
+        cachedAnthropic([plain('two'), ANSWER, marked('three')]),
+      ),
     ).toBeUndefined();
-    const found = divergence(anthropic([marked('two')]), anthropic([marked('twice'), ANSWER]));
+    const found = divergence(
+      cachedAnthropic([marked('two')]),
+      cachedAnthropic([marked('twice'), ANSWER]),
+    );
     expect(pathText(found?.path ?? [])).toBe('messages[0].content[0].text');
   });
 });

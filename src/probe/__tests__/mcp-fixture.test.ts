@@ -1,4 +1,4 @@
-import { afterAll, describe, expect, test } from 'bun:test';
+import { afterAll, afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
@@ -130,8 +130,11 @@ describe('the fixture timeline reader', () => {
 });
 
 describe('fixture catalogs are the persisted tool lists Droid seeds a new session from', () => {
-  const dir = makeTempDir('mcp-catalogs-test');
-  afterAll(() => {
+  let dir = '';
+  beforeEach(() => {
+    dir = makeTempDir('mcp-catalogs-test');
+  });
+  afterEach(() => {
     rmSync(dir, { recursive: true, force: true });
   });
 
@@ -148,6 +151,8 @@ describe('fixture catalogs are the persisted tool lists Droid seeds a new sessio
   });
 
   test('forgetting removes the fixture catalogs written since the mark and nothing else', () => {
+    persist('a.json', FIXTURE_NAME);
+    persist('b.json', 'chrome-devtools');
     const before = fixtureCatalogs(dir);
     persist('d.json', FIXTURE_NAME);
     persist('e.json', 'chrome-devtools');

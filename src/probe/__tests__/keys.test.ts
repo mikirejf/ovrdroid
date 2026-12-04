@@ -2,7 +2,7 @@ import { afterAll, describe, expect, test } from 'bun:test';
 import { rm } from 'node:fs/promises';
 
 import { formatKeys, measureKeys } from '../keys.ts';
-import { PAINT_OUTPUT, rejection, script, scriptDir, START_HOOK } from './scripts.ts';
+import { PAINT_OUTPUT, rejection, script, scriptDir, START_HOOK } from './scripts.test-support.ts';
 
 const dir = scriptDir('keys');
 

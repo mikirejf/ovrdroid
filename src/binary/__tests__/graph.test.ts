@@ -8,7 +8,7 @@ import {
   readModules,
   readRegion,
 } from '../graph.ts';
-import { build, chunk, entry, ripgrep, sidecars, skillText, text } from './binary.ts';
+import { build, chunk, entry, ripgrep, sidecars, skillText, text } from './binary.test-support.ts';
 
 describe('readApp', () => {
   test('returns the entry module alone when there are no chunks', () => {

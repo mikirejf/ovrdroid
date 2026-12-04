@@ -1,9 +1,15 @@
 import { describe, expect, test } from 'bun:test';
 
-import { carriedSkill, skillCarryPatches } from '../skill-carry-patches.ts';
-import { closureOf, declarationAround } from './module-closure.ts';
-import { describeStrayNames, occurrences, patchNamed, payloadFunction } from './payload.ts';
-import { shipped, stockDroid as stock, stockText } from './stock-scanner.ts';
+import { skillCarryPatches } from '../skill-carry-patches.ts';
+import { carriedSkill } from './carried-skill.test-support.ts';
+import { closureOf, declarationAround } from './module-closure.test-support.ts';
+import {
+  describeStrayNames,
+  occurrences,
+  patchNamed,
+  payloadFunction,
+} from './payload.test-support.ts';
+import { shipped, stockDroid as stock, stockText } from './stock-scanner.test-support.ts';
 
 describeStrayNames(skillCarryPatches);
 

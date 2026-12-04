@@ -1,10 +1,9 @@
 import { afterAll, describe, expect, test } from 'bun:test';
 import { rm } from 'node:fs/promises';
-import { setTimeout as delay } from 'node:timers/promises';
 
 import { plain } from '../ansi.ts';
 import { cutFrames, openSession } from '../session.ts';
-import { PAINT_OUTPUT, rejection, script, scriptDir, START_HOOK } from './scripts.ts';
+import { PAINT_OUTPUT, rejection, script, scriptDir, START_HOOK } from './scripts.test-support.ts';
 
 const dir = scriptDir('session');
 
@@ -26,22 +25,18 @@ const noRecord = await script(dir, 'no-record.sh', [
   ...ECHO,
 ]);
 
-async function echoed(bytes: () => number, timeoutMs: number): Promise<boolean> {
-  const deadline = performance.now() + timeoutMs;
-  while (bytes() === 0 && performance.now() < deadline) {
-    // oxlint-disable-next-line no-await-in-loop
-    await delay(5);
-  }
-  return bytes() > 0;
-}
-
 describe('openSession hands the session over at paint', () => {
   test('input reaches a target at paint even when its start record lands 3s later', async () => {
-    const session = await openSession(lateRecord);
-    session.mark();
+    const echo = Promise.withResolvers<number>();
+    const session = await openSession(lateRecord, {
+      onData: (text) => {
+        if (text.includes('x')) {
+          echo.resolve(performance.now());
+        }
+      },
+    });
     await session.type('x');
-    expect(await echoed(session.bytes, 2000)).toBe(true);
-    const inputMs = performance.now() - session.startedAt;
+    const inputMs = (await echo.promise) - session.startedAt;
     await session.close();
     expect(inputMs).toBeLessThan(2000);
   }, 30_000);

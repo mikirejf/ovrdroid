@@ -6,7 +6,7 @@ import { KEEP_WARM_COMMAND, keepWarmPatches } from '../keep-warm-patches.ts';
 import { patches } from '../patches.ts';
 import type { Patch } from '../patches.ts';
 import { wideTerminalPatches } from '../wide-terminal-patches.ts';
-import { describeStrayNames, payloadFunction } from './payload.ts';
+import { describeStrayNames, payloadFunction } from './payload.test-support.ts';
 
 const COMMAND_CHUNK =
   'var ob={tree:{name:"tree",description:"Navigate the session fork tree",category:"session"},' +

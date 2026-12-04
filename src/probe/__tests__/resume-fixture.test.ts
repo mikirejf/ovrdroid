@@ -76,10 +76,8 @@ describe('resumeFixture writes a transcript Droid accepts', () => {
     const messages = messagesOf(recordsOf(TURNS));
     expect(messages.map((record) => record.seq)).toEqual(messages.map((_, index) => index));
     expect(messages[0]?.parentId).toBeUndefined();
-    for (const [index, record] of messages.entries()) {
-      if (index > 0) {
-        expect(record.parentId).toBe(messages[index - 1]?.id);
-      }
+    for (const [index, record] of messages.slice(1).entries()) {
+      expect(record.parentId).toBe(messages[index]?.id);
     }
     expect(new Set(messages.map((record) => record.id)).size).toBe(messages.length);
   });

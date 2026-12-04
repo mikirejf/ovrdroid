@@ -1,7 +1,11 @@
 import { describe, expect, test } from 'bun:test';
 
-import { failureOf } from './payload.ts';
-import { GPT, launchTools, LaunchCancelledError } from './subagent-launch-tools-harness.ts';
+import { failureOf } from './payload.test-support.ts';
+import {
+  GPT,
+  launchTools,
+  LaunchCancelledError,
+} from './subagent-launch-tools-harness.test-support.ts';
 
 const UNRESOLVED = { resolved: [], errors: ['Tool Task cannot be enabled.'] };
 
@@ -64,21 +68,20 @@ describe('the launch keeps stock saved-tool validation and startup retry', () =>
 
   test('a failed startup wait throws the stock cancellation error without retrying', async () => {
     const events: string[] = [];
-    try {
-      await launchTools(undefined, undefined, {
-        selections: [UNRESOLVED],
-        events,
-        startup: async () => {
-          await Promise.resolve();
-        },
-        wait: async () => {
-          await Promise.reject(new Error('aborted'));
-        },
-      });
-      throw new Error('the cancelled wait did not fail the launch');
-    } catch (error) {
-      expect(error).toBeInstanceOf(LaunchCancelledError);
-    }
+    const launch = launchTools(undefined, undefined, {
+      selections: [UNRESOLVED],
+      events,
+      startup: async () => {
+        await Promise.resolve();
+      },
+      wait: async () => {
+        await Promise.reject(new Error('aborted'));
+      },
+    });
+    const [settled] = await Promise.allSettled([launch]);
+    expect(settled.status === 'rejected' ? settled.reason : settled).toBeInstanceOf(
+      LaunchCancelledError,
+    );
     expect(events).toEqual(['pick', 'expand:inherit']);
   });
 

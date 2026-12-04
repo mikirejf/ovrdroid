@@ -27,12 +27,12 @@ export const CACHE_CLOCK_PURE =
   'return $ODdiff.length?{text:"cache cold: "+$ODdiff.join(", ")+" changed",warn:!0}:null}';
 
 const PRUNE =
-  '$ODprune=()=>$ODfs.promises.readdir($ODenv.dir).then(($ODnames)=>{' +
+  '$ODprune=()=>$ODtrack("prune",$ODfs.promises.readdir($ODenv.dir).then(($ODnames)=>{' +
   'for(let $ODname of $ODnames)if($ODname.endsWith(".json")){let $ODsid=$ODname.slice(0,-5);' +
   '$ODqueue($ODsid,()=>$ODfs.promises.stat($ODfile($ODsid)).then(($ODstat)=>{' +
   `if(Date.now()-$ODstat.mtimeMs>${CACHE_CLOCK_KEEP_MS})return $ODfs.promises.unlink($ODfile($ODsid))})` +
   '.catch(($ODerr)=>{if($ODerr.code!=="ENOENT")throw $ODerr}))}})' +
-  '.catch(($ODcause)=>{if($ODcause?.code!=="ENOENT")$ODenv.log("[ovrdroid] cache clock prune failed",{cause:$ODcause})})';
+  '.catch(($ODcause)=>{if($ODcause?.code!=="ENOENT")$ODenv.log("[ovrdroid] cache clock prune failed",{cause:$ODcause})}))';
 
 const FINGERPRINT =
   '$ODready=()=>$ODpending??=new Promise(($ODsettle)=>$ODenv.later(()=>{$ODprune();' +
@@ -47,11 +47,11 @@ const FINGERPRINT =
 const SAVE =
   '$ODqueue=($ODsid,$ODjob)=>{' +
   'let $ODnext=($ODqueues.get($ODsid)??Promise.resolve()).then($ODjob)' +
-  '.catch(($ODcause)=>$ODenv.log("[ovrdroid] cache clock write failed",{sessionId:$ODsid,cause:$ODcause}));$ODqueues.set($ODsid,$ODnext)},' +
-  '$ODsave=($ODsid)=>$ODready().then(($ODsetup)=>$ODqueue($ODsid,async()=>{' +
+  '.catch(($ODcause)=>$ODenv.log("[ovrdroid] cache clock write failed",{sessionId:$ODsid,cause:$ODcause}));$ODqueues.set($ODsid,$ODnext),$ODtrack("job",$ODnext)},' +
+  '$ODsave=($ODsid)=>$ODtrack("save",$ODready().then(($ODsetup)=>$ODqueue($ODsid,async()=>{' +
   'let $ODentry=$ODmap().get($ODsid);if(!$ODentry)return;' +
   'await $ODfs.promises.mkdir($ODenv.dir,{recursive:!0});' +
-  'await $ODfs.promises.writeFile($ODfile($ODsid),JSON.stringify({at:$ODentry.at,setup:$ODsetup}))}))';
+  'await $ODfs.promises.writeFile($ODfile($ODsid),JSON.stringify({at:$ODentry.at,setup:$ODsetup}))})))';
 
 const HIDDEN_LINE = '"visibility":"user_only"';
 
@@ -67,7 +67,7 @@ const TRANSCRIPT =
 
 const LOAD =
   'load:($ODsid)=>{if($ODmap().has($ODsid)||$ODtried.has($ODsid))return;$ODtried.add($ODsid);' +
-  '(async()=>{let $ODrec=await $ODrecorded($ODsid);' +
+  '$ODtrack("load",(async()=>{let $ODrec=await $ODrecorded($ODsid);' +
   'if(!$ODrec){let $ODtext=await $ODtranscript($ODsid),' +
   `$ODstamp=$ODtext?.split("\\n").map(($ODline)=>$ODline.includes(${JSON.stringify(HIDDEN_LINE)})?0:$ODline.match(/"timestamp":"([^"]+)"/)?.[1]).findLast(Boolean);` +
   'for(let $ODhere=$ODtext;$ODhere&&!$ODrec;){' +
@@ -77,7 +77,7 @@ const LOAD =
   'if($ODrec.at===null||$ODmap().has($ODsid))return;' +
   '$ODmap().set($ODsid,{at:$ODrec.at,setup:$ODrec.setup??null,loaded:!0});' +
   `if(Date.now()-$ODrec.at<${CACHE_TRUSTED_MS})$ODready();$ODemit()})()` +
-  '.catch(($ODcause)=>{if($ODcause?.code!=="ENOENT")$ODenv.log("[ovrdroid] cache clock load failed",{sessionId:$ODsid,cause:$ODcause})})}';
+  '.catch(($ODcause)=>{if($ODcause?.code!=="ENOENT")$ODenv.log("[ovrdroid] cache clock load failed",{sessionId:$ODsid,cause:$ODcause})}))}';
 
 const FORGET =
   'forget:($ODsid)=>{if($ODmap().delete($ODsid)||!$ODgone.has($ODsid)){$ODgone.add($ODsid);' +
@@ -89,6 +89,7 @@ export const CACHE_CLOCK_FACTORY =
   `let $ODfs=$ODenv.fs,$ODmap=()=>${CACHE_CLOCK_GLOBAL}??=new Map,$ODmine={done:!1,setup:null},` +
   '$ODlisteners=new Set,$ODtried=new Set,$ODgone=new Set,$ODqueues=new Map,$ODpending,' +
   '$ODemit=()=>$ODenv.outside(()=>{for(let $ODlisten of $ODlisteners)$ODlisten()}),' +
+  '$ODtrack=($ODkind,$ODwork)=>($ODenv.track?.($ODkind,$ODwork),$ODwork),' +
   '$ODfile=($ODsid)=>$ODenv.dir+"/"+$ODsid+".json",' +
   `${FINGERPRINT},` +
   `${SAVE},` +

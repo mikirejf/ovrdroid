@@ -13,7 +13,7 @@ import {
   parseUtilization,
   verdict,
 } from '../quota.ts';
-import { usage } from './usage.ts';
+import { usage } from './usage.test-support.ts';
 
 const STEP_TOKENS = 30_204;
 const FIRST_CROSSING = 181_224;

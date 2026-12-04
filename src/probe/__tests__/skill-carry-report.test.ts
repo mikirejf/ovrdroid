@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 
-import { carriedSkill } from '../../patch/skill-carry-patches.ts';
+import { carriedSkill } from '../../patch/__tests__/carried-skill.test-support.ts';
 import type { CarryRun } from '../skill-carry-report.ts';
 import {
   CARRY_STEPS,

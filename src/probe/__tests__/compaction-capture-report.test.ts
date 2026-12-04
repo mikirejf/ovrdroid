@@ -2,7 +2,11 @@ import { describe, expect, test } from 'bun:test';
 
 import type { JsonObject } from '../bodies.ts';
 import { describeRow, missingReuse, reuseRows, rowsFor } from '../compaction-capture-report.ts';
-import { reuseBody, reuseMessages, stockCaptured } from './compaction-replay-harness.ts';
+import {
+  reuseBody,
+  reuseMessages,
+  stockCaptured,
+} from './compaction-replay-harness.test-support.ts';
 
 const SESSION = 'session-1';
 

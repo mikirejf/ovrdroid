@@ -2,12 +2,13 @@ import { describe, expect, test } from 'bun:test';
 
 import { describeDrift } from '../../binary/apply.ts';
 import type { App } from '../../binary/graph.ts';
-import { joinApp, readApp } from '../../binary/graph.ts';
+import { readApp } from '../../binary/graph.ts';
 import { backupPath, INSTALLED_DROID } from '../../paths.ts';
+import { STOCK_HUB_HEADER, STOCK_HUB_METHODS } from '../mcp-hub-stock.ts';
 import { CONSTRUCTOR_BINDS, findMarker, patches } from '../patches.ts';
 import { applies, rebaseAll } from '../rebase.ts';
 import { holePattern, literalParts } from '../tokens.ts';
-import { STOCK_HUB_HEADER, STOCK_HUB_METHODS } from './mcp-hub-stock.ts';
+import { joinApp } from './payload.test-support.ts';
 
 async function stockModulesOf(target: string): Promise<App | undefined> {
   let app: App;

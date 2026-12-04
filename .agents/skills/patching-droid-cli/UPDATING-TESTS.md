@@ -24,8 +24,8 @@ hand misses real changes.
 - **`rm-safety-patches.test.ts`** carries three copies, each patched by its own payload:
   `STOCK_HARD_BLOCKS` (the Execute tool's block list), `STOCK_GUARD` (the rules engine's `rm`
   safeguard, with stand-ins for the dequoting helpers) and `STOCK_SCREEN` (the shell-word screen).
-- **`mcp-hub-stock.ts`** is stock's MCP hub class in fixed names, patched and run by
-  `mcp-idle-harness.ts`. `stock-source.test.ts` checks each piece still occurs in the bundle up to
+- **`src/patch/mcp-hub-stock.ts`** is stock's MCP hub class in fixed names, patched and run by
+  `mcp-idle-harness.test-support.ts`. `stock-source.test.ts` checks each piece still occurs in the bundle up to
   minified names. When a piece fails, run `bun run probe hub $STOCK` (stock only): it diffs every
   piece, votes out the renames, and prints the new method in fixture names. Before pasting it:
   - give every new outside name it reports a stand-in in the harness's `BINDINGS` and arguments,
@@ -49,7 +49,7 @@ Every other stock-reading test finds its code by shape, so it survives renames a
   the matched code, make the new piece optional, `(?:…)?`, so the regex holds on both releases.
 - **Take stock names from the rebase, never from a letter.** Count `rebase.find` from `rebaseAll`,
   not a raw `PATCH.find`; read a captured binding with `renamed(rebase)`
-  (`session-mention-keys.ts`); slice stock text on rebased markers. Assert a patch landed by
+  (`session-mention-keys.test-support.ts`); slice stock text on rebased markers. Assert a patch landed by
   `rebasedNamed(name).replace`.
 - **A stub keyed on a name binds nothing.** `renamed(rebase)` maps only names the `replace` uses; a
   name read from a `find` or lookup that the payload never names comes back in the source build's
@@ -63,11 +63,11 @@ Every other stock-reading test finds its code by shape, so it survives renames a
 - **`Cannot find module` from a chunk written to `/tmp`.** Write its whole import closure, with
   `/$bunfs/root/` rewritten to `./` (`denylist-heredoc.test.ts`).
 - **`… is not defined` after cutting a function out of its module.** Carry the module-level
-  declarations the body uses; `module-closure.ts` collects them.
+  declarations the body uses; `module-closure.test-support.ts` collects them.
 - **A `SyntaxError` inside the evaluation.** The import stripper missed a form the minifier emits:
   namespace, default, combined, or a Node built-in that is not a record in the binary.
 - **`import.meta is only valid inside modules`** under `new Function`. Replace each `import.meta`
-  with a stand-in parameter carrying the test's own metadata and a `require` (`stock-scanner.ts`).
+  with a stand-in parameter carrying the test's own metadata and a `require` (`stock-scanner.test-support.ts`).
 - **A harness evaluating several functions breaks when one moves chunk.** Evaluate each in its own
   chunk's scope and pass the names one imports from the other as overrides, read from the
   importer's `import` header. Resolve imports by lexical scope: a short name used as a local may

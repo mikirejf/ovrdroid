@@ -4,8 +4,8 @@ import { patchSource } from '../../binary/apply.ts';
 import type { Rebase } from '../rebase.ts';
 import { applies, rebaseAll } from '../rebase.ts';
 import { todoRenderPatches } from '../todo-render-patches.ts';
-import { sourceApp, STOCK } from './ink-frame-harness.ts';
-import { patchNamed, payloadFunction, strayNames } from './payload.ts';
+import { sourceApp, STOCK } from './ink-frame-harness.test-support.ts';
+import { patchNamed, payloadFunction, strayNames } from './payload.test-support.ts';
 
 const SLOW_PATCH_MS = 120_000;
 

@@ -7,8 +7,8 @@ import {
   HERDR_INSIDE,
   HERDR_OUTSIDE,
   WAIT_SOUND,
-} from './sound-harness.ts';
-import type { Herdr } from './sound-harness.ts';
+} from './sound-harness.test-support.ts';
+import type { Herdr } from './sound-harness.test-support.ts';
 
 describe('inside herdr the wait sound goes through herdr', () => {
   test('it runs herdr notification show and does not call the player', () => {

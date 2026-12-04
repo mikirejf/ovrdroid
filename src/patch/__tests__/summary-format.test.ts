@@ -16,7 +16,7 @@ import {
   ADAPTIVE_STORED,
   STORED_REFUSAL,
   STORED_REFUSAL_WITH_HEADINGS,
-} from './summary-fixtures.ts';
+} from './summary-fixtures.test-support.ts';
 
 const TITLES = [
   'Chronological Play-by-Play',
@@ -30,6 +30,12 @@ const TITLES = [
   'Current Work',
   'Next Steps',
 ];
+
+function headings(count: number): string {
+  return TITLES.slice(0, count)
+    .map((title) => `## ${title}\n\ntext`)
+    .join('\n\n');
+}
 
 function numbered(render: (title: string, number: number) => string, titles = TITLES): string {
   return titles.map((title, index) => render(title, index + 1)).join('\n\n');
@@ -133,10 +139,6 @@ describe('isSummary needs enough stock headings', () => {
   });
 
   test('the threshold is exact', () => {
-    const headings = (count: number) =>
-      TITLES.slice(0, count)
-        .map((title) => `## ${title}\n\ntext`)
-        .join('\n\n');
     expect(isSummary(headings(MIN_SUMMARY_SECTIONS - 1))).toBe(false);
     expect(isSummary(headings(MIN_SUMMARY_SECTIONS))).toBe(true);
   });

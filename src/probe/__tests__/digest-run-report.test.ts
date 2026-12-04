@@ -4,7 +4,7 @@ import {
   ADAPTIVE_STORED,
   STORED_REFUSAL,
   STORED_REFUSAL_WITH_HEADINGS,
-} from '../../patch/__tests__/summary-fixtures.ts';
+} from '../../patch/__tests__/summary-fixtures.test-support.ts';
 import {
   describeBinary,
   describeRun,
@@ -14,7 +14,7 @@ import {
   toolCallCount,
 } from '../digest-run-report.ts';
 import type { RunEvidence, RunResult } from '../digest-run-report.ts';
-import { aRun, KEY, message, parentTranscript } from './digest-run-fixtures.ts';
+import { aRun, KEY, message, parentTranscript } from './digest-run-fixtures.test-support.ts';
 
 const RIGHT = `1. 42 of 84.
 2. Run 21, 300.

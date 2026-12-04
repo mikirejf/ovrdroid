@@ -6,8 +6,8 @@ import * as t from '@babel/types';
 
 import { compactionPatches } from '../compaction-patches.ts';
 import { PARENT_BRIEF_LEAD, PARENT_NOTE, TASK_BRIEF_HEADER } from '../summary-format.ts';
-import { patchNamed, payloadFunction } from './payload.ts';
-import { shipped, stockDroid } from './stock-scanner.ts';
+import { patchNamed, payloadFunction } from './payload.test-support.ts';
+import { shipped, stockDroid } from './stock-scanner.test-support.ts';
 
 interface Block {
   type: string;
@@ -113,7 +113,7 @@ describe('compaction-parent-brief', () => {
         throw new Error('the stock summarizer module is missing');
       }
       const ast = parse(module.text.replace(rebase.find, rebase.replace), { sourceType: 'module' });
-      let getters = 0;
+      const getterKinds: (string | undefined)[] = [];
       traverse(ast, {
         VariableDeclarator(path) {
           if (!t.isIdentifier(path.node.id, { name: '$ODsession' })) {
@@ -123,11 +123,10 @@ describe('compaction-parent-brief', () => {
           if (!t.isCallExpression(call) || !t.isIdentifier(call.callee)) {
             throw new Error('the parent brief does not call a session getter');
           }
-          expect(path.scope.getBinding(call.callee.name)?.kind).toBe('module');
-          getters += 1;
+          getterKinds.push(path.scope.getBinding(call.callee.name)?.kind);
         },
       });
-      expect(getters).toBe(1);
+      expect(getterKinds).toEqual(['module']);
     },
   );
 

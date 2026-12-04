@@ -6,7 +6,7 @@ import { withTempDir } from '../../temp.ts';
 import type { StagedEmbed } from '../embeds.ts';
 import { assertSameEmbeds, preambleFor, stageEmbeds } from '../embeds.ts';
 import type { RemovedEmbeds } from '../removed-embeds.ts';
-import { build, chunk, entry, ripgrep, sidecars, skill, skillText } from './binary.ts';
+import { build, chunk, entry, ripgrep, sidecars, skill, skillText } from './binary.test-support.ts';
 
 function files(...specifiers: string[]): StagedEmbed[] {
   return specifiers.map((specifier) => ({ specifier, kind: 'file' }));

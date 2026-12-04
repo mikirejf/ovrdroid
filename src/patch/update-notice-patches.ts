@@ -23,15 +23,15 @@ const RELEASE_CHECK_NAME = '$ODcheckRelease';
 const RELEASE_CHECK =
   `function ${RELEASE_CHECK_NAME}(){` +
   `if(${RELEASE_CHECK_NAME}.ran)return;${RELEASE_CHECK_NAME}.ran=!0;` +
-  `try{fetch(${JSON.stringify(LATEST_RELEASE_URL)},{signal:AbortSignal.timeout(15e3)}).then(($ODres)=>$ODres.ok?$ODres.text():"")` +
+  `try{return fetch(${JSON.stringify(LATEST_RELEASE_URL)},{signal:AbortSignal.timeout(15e3)}).then(($ODres)=>$ODres.ok?$ODres.text():"")` +
   `.then(($ODbody)=>{let $ODver=$ODbody.trim();if(/^[0-9]+(\\.[0-9]+){2}$/.test($ODver))${UPDATE_FILE_WRITER_NAME}($ODver)}).catch(()=>{})}catch{}}`;
 
 const RELEASE_CHECK_SCHEDULE_NAME = '$ODscheduleCheck';
 
 const RELEASE_CHECK_SCHEDULE =
   `function ${RELEASE_CHECK_SCHEDULE_NAME}($ODready){` +
-  `Promise.resolve($ODready).then(()=>{if(globalThis.$ODpainted)${RELEASE_CHECK_NAME}();` +
-  `else(globalThis.$ODafterPaint??=[]).push(${RELEASE_CHECK_NAME})}).catch(()=>{})}`;
+  `return Promise.resolve($ODready).then(()=>{if(globalThis.$ODpainted)return ${RELEASE_CHECK_NAME}();` +
+  `(globalThis.$ODafterPaint??=[]).push(${RELEASE_CHECK_NAME})}).catch(()=>{})}`;
 
 const UPDATE_FILE_READER =
   `function ${UPDATE_FILE_READER_NAME}(){` +

@@ -6,8 +6,8 @@ import {
   SONNET,
   splitAsStockValidates,
   splitOf,
-} from './subagent-model-harness.ts';
-import type { Subagent } from './subagent-model-pick-harness.ts';
+} from './subagent-model-harness.test-support.ts';
+import type { Subagent } from './subagent-model-pick-harness.test-support.ts';
 import {
   inputsOf,
   pick,
@@ -15,7 +15,7 @@ import {
   resolve,
   STOCK_MARK,
   stockOf,
-} from './subagent-model-pick-harness.ts';
+} from './subagent-model-pick-harness.test-support.ts';
 
 const UNAVAILABLE: Subagent = {
   name: 'retired',

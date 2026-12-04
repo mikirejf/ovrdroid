@@ -11,9 +11,9 @@ import {
   many,
   NOW,
   plain,
-} from './session-list-items.ts';
-import type { Item, Line } from './session-mention-picker.ts';
-import { picker } from './session-mention-picker.ts';
+} from './session-list-items.test-support.ts';
+import type { Item, Line } from './session-mention-picker.test-support.ts';
+import { picker } from './session-mention-picker.test-support.ts';
 
 const WIDTHS = [50, 80, 120];
 

@@ -9,7 +9,7 @@ import { makeTempDir } from '../../temp.ts';
 import { BUILD_FLAGS } from '../build-flags.ts';
 import { BUILD_BUN_VERSION } from '../bun.ts';
 import { stockFrom } from '../stock.ts';
-import { build, entry } from './binary.ts';
+import { build, entry } from './binary.test-support.ts';
 
 const list: readonly Patch[] = [{ name: 'timeout', find: 'wait(150)', replace: 'wait(30)' }];
 const older: readonly Patch[] = [{ name: 'timeout', find: 'wait(150)', replace: 'wait(1)' }];

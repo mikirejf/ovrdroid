@@ -7,8 +7,8 @@ import {
   occurrences,
   patchNamed,
   payloadFunction,
-} from './payload.ts';
-import { shipped, stockDroid as stock, stockText } from './stock-scanner.ts';
+} from './payload.test-support.ts';
+import { shipped, stockDroid as stock, stockText } from './stock-scanner.test-support.ts';
 
 describeStrayNames(subagentLaunchPatches);
 

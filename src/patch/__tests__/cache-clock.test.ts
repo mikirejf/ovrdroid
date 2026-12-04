@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 
-import { FooterWorld, OTHER_SESSION, SESSION } from './footer-harness.ts';
-import { MINUTE_MS } from './warmer-harness.ts';
+import { FooterWorld, OTHER_SESSION, SESSION } from './footer-harness.test-support.ts';
+import { MINUTE_MS } from './warmer-harness.test-support.ts';
 
 const SENT_AT = Date.UTC(2026, 8, 29, 12, 0, 0);
 const TRUSTED_MS = 45 * MINUTE_MS;

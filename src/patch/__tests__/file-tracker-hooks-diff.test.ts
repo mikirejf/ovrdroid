@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { rmSync } from 'node:fs';
+import { rm } from 'node:fs/promises';
 
 import {
   NOTE_LINE_CAP,
@@ -20,7 +20,7 @@ import {
   WRITE_RESULT,
   writeResultWith,
   writtenWith,
-} from './file-tracker-harness.ts';
+} from './file-tracker-harness.test-support.ts';
 
 useScratchFolder();
 
@@ -267,8 +267,7 @@ describe('the tool result after a PostToolUse hook changed the file', () => {
       tracker,
       id: 'call-14',
       hooks: async () => {
-        await Bun.sleep(0);
-        rmSync(path);
+        await rm(path);
         return OK;
       },
     });
@@ -298,9 +297,11 @@ describe('the tool result after a PostToolUse hook changed the file', () => {
 const INTRO =
   'A PostToolUse hook changed f.ts after this write. Droid recorded the new contents, so you can edit it without reading it again. Edit from these lines, not from what you wrote:';
 
-describe('the line diff note', () => {
-  const hunk = (header: string, ...body: string[]): string => [INTRO, header, ...body].join('\n');
+function hunk(header: string, ...body: string[]): string {
+  return [INTRO, header, ...body].join('\n');
+}
 
+describe('the line diff note', () => {
   test('identical texts give no note', () => {
     expect(noteOf('f.ts', 'a\nb\n', 'a\nb\n')).toBe('');
   });

@@ -16,7 +16,6 @@ export const THINKING_DELTAS = [
   THINKING_BODY.slice(0, BODY_SPLIT),
   THINKING_BODY.slice(BODY_SPLIT),
 ];
-export const THINKING_TEXT = THINKING_DELTAS.join('');
 const BODY_FRAGMENT = THINKING_BODY.slice(0, BODY_SPLIT);
 export const THINKING_ROW = `Thinking: ${THINKING_TITLE}`;
 export const LONG_START = 'Weighing the last read';

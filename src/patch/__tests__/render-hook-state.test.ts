@@ -1,11 +1,11 @@
 import { describe, expect, test } from 'bun:test';
 
 import { HOOK_CHARS, MESSAGES_HOOK, STATE_HOOK, STORE_HOOK } from '../render-profile-patches.ts';
-import { payloadFunction } from './payload.ts';
-import type { Fiber } from './render-fibers.ts';
-import { fiber, FUNCTION, named, PERFORMED_WORK, root } from './render-fibers.ts';
-import type { Explain, HookState, Walked } from './render-walker.ts';
-import { newWalker, updated } from './render-walker.ts';
+import { payloadFunction } from './payload.test-support.ts';
+import type { Fiber } from './render-fibers.test-support.ts';
+import { fiber, FUNCTION, named, PERFORMED_WORK, root } from './render-fibers.test-support.ts';
+import type { Explain, HookState, Walked } from './render-walker.test-support.ts';
+import { newWalker, updated } from './render-walker.test-support.ts';
 
 type Snapshot = number | string | readonly object[] | null;
 

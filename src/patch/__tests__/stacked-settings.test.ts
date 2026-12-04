@@ -3,8 +3,8 @@ import { describe, expect, test } from 'bun:test';
 import { patchSource } from '../../binary/apply.ts';
 import { rebaseAll } from '../rebase.ts';
 import { stackedViewPatches } from '../stacked-view-patches.ts';
-import { payloadFunction, rebasedNamed } from './payload.ts';
-import { stock } from './session-mention-harness.ts';
+import { payloadFunction, rebasedNamed } from './payload.test-support.ts';
+import { stock } from './session-mention-harness.test-support.ts';
 
 interface General {
   toolResultDisplay?: string;

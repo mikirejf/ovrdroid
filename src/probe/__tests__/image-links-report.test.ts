@@ -31,14 +31,16 @@ describe('imageLinksVerdicts', () => {
   test('the screenshot fixture is a PNG with intact chunk checksums', () => {
     const png = Buffer.from(IMAGE_LINKS_PNG, 'base64');
     expect(png.subarray(0, 8).toString('hex')).toBe('89504e470d0a1a0a');
+    const pixels: number[] = [];
     for (let offset = 8; offset < png.length;) {
       const end = offset + 8 + png.readUInt32BE(offset);
       expect(Bun.hash.crc32(png.subarray(offset + 4, end))).toBe(png.readUInt32BE(end));
       if (png.toString('ascii', offset + 4, offset + 8) === 'IDAT') {
-        expect(inflateSync(png.subarray(offset + 8, end))).toHaveLength(3);
+        pixels.push(inflateSync(png.subarray(offset + 8, end)).length);
       }
       offset = end + 4;
     }
+    expect(pixels).toEqual([3]);
   });
 
   test('the real prompt and encoded OSC8 link pass', () => {

@@ -2,8 +2,8 @@ import { afterEach, beforeEach, expect, mock, test } from 'bun:test';
 
 import { applies, rebasePatch } from '../rebase.ts';
 import { usagePatches } from '../usage-patches.ts';
-import { describeStrayNames, patchNamed, payloadFunction } from './payload.ts';
-import { requireStock } from './stock-scanner.ts';
+import { describeStrayNames, patchNamed, payloadFunction } from './payload.test-support.ts';
+import { requireStock } from './stock-scanner.test-support.ts';
 
 const patch = patchNamed(usagePatches, 'cache-miss-usage-log');
 const AT = 1_700_000_000_000;

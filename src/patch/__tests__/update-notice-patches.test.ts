@@ -4,12 +4,17 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 
 import { LATEST_RELEASE_URL, updateNoticePatches } from '../update-notice-patches.ts';
-import { describeStrayNames, occurrences, patchNamed, payloadFunction } from './payload.ts';
-import { shipped, stockDroid as stock, stockText } from './stock-scanner.ts';
+import {
+  describeStrayNames,
+  occurrences,
+  patchNamed,
+  payloadFunction,
+} from './payload.test-support.ts';
+import { shipped, stockDroid as stock, stockText } from './stock-scanner.test-support.ts';
 
 interface World {
   $ODpainted?: boolean;
-  $ODafterPaint?: (() => void)[];
+  $ODafterPaint?: (() => Promise<void> | undefined)[];
 }
 
 interface Answer {
@@ -19,7 +24,12 @@ interface Answer {
 
 type Fetch = (url: string, init: { signal: AbortSignal }) => Promise<Answer>;
 
-type Schedule = (ready: Promise<null>) => Promise<string>;
+type Check = (ready: Promise<null>) => Promise<void>;
+
+interface Scheduler {
+  classify: (ready: Promise<null>) => Promise<string>;
+  check: Check;
+}
 
 const OFF = patchNamed(updateNoticePatches, 'auto-update-off');
 const CHECK = patchNamed(updateNoticePatches, 'release-check-after-paint');
@@ -51,6 +61,7 @@ describe.skipIf(stock === undefined)('the shipped update code', () => {
 let scratch = '';
 let world: World = {};
 let calls: string[] = [];
+let fetched = Promise.withResolvers<null>();
 
 function updateFile(): string {
   return path.join(scratch, UPDATE_FILE_UNDER_HOME);
@@ -73,13 +84,14 @@ function fakeRequire(name: string): object | undefined {
   ]).get(name);
 }
 
-function schedulerWith(answer: Fetch): Schedule {
-  const source = `var D=null;const LI=()=>Promise.resolve("classified");${CHECK.replace}${STOCK_SCHEDULER_TAIL}return gde`;
+function schedulerWith(answer: Fetch): Scheduler {
+  const source = `var D=null;const LI=()=>Promise.resolve("classified");${CHECK.replace}${STOCK_SCHEDULER_TAIL}return{classify:gde,check:$ODscheduleCheck}`;
   const recording: Fetch = async (url, init) => {
     calls.push(url);
+    fetched.resolve(null);
     return await answer(url, init);
   };
-  return payloadFunction<[World, typeof fakeRequire, Fetch], Schedule>(
+  return payloadFunction<[World, typeof fakeRequire, Fetch], Scheduler>(
     ['globalThis', 'require', 'fetch'],
     source,
   )(world, fakeRequire, recording);
@@ -90,14 +102,11 @@ function body(text: string): Fetch {
     await Promise.resolve({ ok: true, text: async () => await Promise.resolve(text) });
 }
 
-async function settle(): Promise<void> {
-  await Bun.sleep(5);
-}
-
 beforeEach(() => {
   scratch = fs.realpathSync(fs.mkdtempSync(path.join(tmpdir(), 'update-notice-')));
   world = {};
   calls = [];
+  fetched = Promise.withResolvers<null>();
 });
 
 afterEach(() => {
@@ -107,8 +116,7 @@ afterEach(() => {
 describe('the release check writes the newest release to the update file', () => {
   test('a version answer is written as {version}', async () => {
     world.$ODpainted = true;
-    await schedulerWith(body('1.5.0\n'))(Promise.resolve(null));
-    await settle();
+    await schedulerWith(body('1.5.0\n')).check(Promise.resolve(null));
     expect(calls).toEqual([LATEST_RELEASE_URL]);
     expect(readVersion()).toBe('1.5.0');
   });
@@ -117,8 +125,7 @@ describe('the release check writes the newest release to the update file', () =>
     fs.mkdirSync(path.dirname(updateFile()), { recursive: true });
     fs.writeFileSync(updateFile(), JSON.stringify({ version: '1.4.2' }));
     world.$ODpainted = true;
-    await schedulerWith(body('1.5.0'))(Promise.resolve(null));
-    await settle();
+    await schedulerWith(body('1.5.0')).check(Promise.resolve(null));
     expect(readVersion()).toBe('1.5.0');
   });
 
@@ -149,18 +156,16 @@ describe('the release check writes the newest release to the update file', () =>
     fs.mkdirSync(path.dirname(updateFile()), { recursive: true });
     fs.writeFileSync(updateFile(), JSON.stringify({ version: '1.4.2' }));
     world.$ODpainted = true;
-    await schedulerWith(answer)(Promise.resolve(null));
-    await settle();
+    await schedulerWith(answer).check(Promise.resolve(null));
     expect(calls).toEqual([LATEST_RELEASE_URL]);
     expect(readVersion()).toBe('1.4.2');
   });
 
   test('a failed fetch creates no file', async () => {
     world.$ODpainted = true;
-    await schedulerWith(async () => await Promise.reject(new Error('offline')))(
+    await schedulerWith(async () => await Promise.reject(new Error('offline'))).check(
       Promise.resolve(null),
     );
-    await settle();
     expect(readVersion()).toBeUndefined();
   });
 });
@@ -168,24 +173,19 @@ describe('the release check writes the newest release to the update file', () =>
 describe('the release check runs once per process, after the input is ready and painted', () => {
   test('a second call in the same process does not fetch again', async () => {
     world.$ODpainted = true;
-    const schedule = schedulerWith(body('1.5.0'));
-    await schedule(Promise.resolve(null));
-    await schedule(Promise.resolve(null));
-    await settle();
+    const { check } = schedulerWith(body('1.5.0'));
+    await check(Promise.resolve(null));
+    await check(Promise.resolve(null));
     expect(calls).toHaveLength(1);
   });
 
   test('two calls before paint still fetch once when the paint arrives', async () => {
-    const schedule = schedulerWith(body('1.5.0'));
-    await schedule(Promise.resolve(null));
-    await schedule(Promise.resolve(null));
-    await settle();
+    const { check } = schedulerWith(body('1.5.0'));
+    await check(Promise.resolve(null));
+    await check(Promise.resolve(null));
     expect(calls).toEqual([]);
     expect(world.$ODafterPaint).toHaveLength(2);
-    for (const go of world.$ODafterPaint ?? []) {
-      go();
-    }
-    await settle();
+    await Promise.all((world.$ODafterPaint ?? []).map(async (go) => await go()));
     expect(calls).toHaveLength(1);
     expect(readVersion()).toBe('1.5.0');
   });
@@ -193,27 +193,28 @@ describe('the release check runs once per process, after the input is ready and 
   test('nothing is fetched before the input is ready', async () => {
     world.$ODpainted = true;
     const ready = Promise.withResolvers<null>();
-    await schedulerWith(body('1.5.0'))(ready.promise);
-    await settle();
+    const scheduled = schedulerWith(body('1.5.0')).check(ready.promise);
     expect(calls).toEqual([]);
     ready.resolve(null);
-    await settle();
+    await scheduled;
     expect(calls).toHaveLength(1);
   });
 
   test('the scheduler returns the classification at once while the fetch hangs', async () => {
     world.$ODpainted = true;
     const hung = Promise.withResolvers<Answer>();
-    const outcome = await schedulerWith(async () => await hung.promise)(Promise.resolve(null));
+    const outcome = await schedulerWith(async () => await hung.promise).classify(
+      Promise.resolve(null),
+    );
     expect(outcome).toBe('classified');
-    await settle();
+    await fetched.promise;
     expect(calls).toHaveLength(1);
     expect(readVersion()).toBeUndefined();
   });
 
   test('the scheduler returns even when the input never becomes ready', async () => {
     const never = Promise.withResolvers<null>();
-    const outcome = await schedulerWith(body('1.5.0'))(never.promise);
+    const outcome = await schedulerWith(body('1.5.0')).classify(never.promise);
     expect(outcome).toBe('classified');
     expect(calls).toEqual([]);
   });

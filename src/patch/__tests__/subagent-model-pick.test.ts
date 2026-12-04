@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 
-import { HAIKU, OPUS, SONNET, splitOf } from './subagent-model-harness.ts';
+import { HAIKU, OPUS, SONNET, splitOf } from './subagent-model-harness.test-support.ts';
 import {
   CODER_MEDIUM,
   HIGH_ONLY,
@@ -12,8 +12,8 @@ import {
   STOCK_MARK,
   stockOf,
   WORKER,
-} from './subagent-model-pick-harness.ts';
-import type { Subagent } from './subagent-model-pick-harness.ts';
+} from './subagent-model-pick-harness.test-support.ts';
+import type { Subagent } from './subagent-model-pick-harness.test-support.ts';
 
 describe('an inherit droid picks its model in the spec order', () => {
   test('a launch model beats the parent model and is the tool model', () => {

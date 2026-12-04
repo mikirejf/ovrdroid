@@ -2,7 +2,7 @@ import { afterEach, describe, expect, test } from 'bun:test';
 
 import { startCompactionRelay } from '../compaction-relay.ts';
 import { fieldsOf, fieldsOfJson, worded } from '../fields.ts';
-import { reuseBody, stockCaptured } from './compaction-replay-harness.ts';
+import { reuseBody, stockCaptured } from './compaction-replay-harness.test-support.ts';
 
 const REPLY = 'No summary today.';
 const UPSTREAM_REPLY = 'data: upstream\n\n';

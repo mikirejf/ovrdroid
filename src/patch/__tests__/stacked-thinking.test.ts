@@ -14,7 +14,7 @@ import {
   THINKING_ROW,
   THINKING_ROWS,
 } from '../stacked-view-patches.ts';
-import { patchNamed, payloadFunction } from './payload.ts';
+import { patchNamed, payloadFunction } from './payload.test-support.ts';
 
 interface Message {
   id: string;

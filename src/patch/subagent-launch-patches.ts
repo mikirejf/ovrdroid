@@ -50,11 +50,6 @@ const TOOL_SELECTION =
   'if($ODselection.errors.length>0){let $ODerrors=$ODselection.errors.join(" ");' +
   `return{llmError:\`Droid \${l} cannot run because its saved tools selection does not resolve: \${$ODerrors}\`,userError:\`Droid "\${l}" cannot run: \${$ODerrors}\`}}}`;
 
-export const STOCK_MCP_ENTRY_PARSER =
-  'function lr(e){let[t,...o]=e.trim().slice(pc.length).split("/"),r=o[0];if(!t||o.length>1||r==="")return;' +
-  'try{let a=decodeURIComponent(t);if(!a.trim())return;if(r===void 0)return{serverName:a};' +
-  'let l=decodeURIComponent(r);return l?{serverName:a,toolName:l}:void 0}catch{return}}';
-
 export const MCP_ENTRY_PARSER =
   '($ODentry)=>{let[$ODhead,...$ODtail]=$ODentry.trim().slice(4).split("/"),$ODtoolPart=$ODtail[0];' +
   'if(!$ODhead||$ODtail.length>1||$ODtoolPart==="")return;' +

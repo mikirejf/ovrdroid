@@ -230,9 +230,7 @@ test('stopping aborts the delayed launch without arming flags', async () => {
     expect(signal.aborted).toBe(true);
     expect(stub.timing.armedMs).toBe(0);
     const response = await launch;
-    if (response !== null) {
-      expect(response.status).toBe(503);
-    }
+    expect([null, 503]).toContain(response?.status ?? null);
   } finally {
     await stub.stop();
   }

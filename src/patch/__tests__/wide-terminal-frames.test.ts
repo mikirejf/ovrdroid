@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'bun:test';
 
 import { wideTerminalPatches } from '../wide-terminal-patches.ts';
-import { patchNamed, payloadFunction, strayNames } from './payload.ts';
-import { helpersWith, patched } from './wide-terminal-harness.ts';
+import { patchNamed, payloadFunction, strayNames } from './payload.test-support.ts';
+import { helpersWith, patched } from './wide-terminal-harness.test-support.ts';
 
 interface InkFrame {
   output: string;

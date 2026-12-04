@@ -137,13 +137,14 @@ describe('a bust joins to the usage lines that bracket it in its own session', (
   });
 });
 
-describe('the verdict says what the pair of usage lines can prove', () => {
-  const verdictFor = (warm: Warm, readAfter: number): string =>
-    onlyJoined(
-      [usageOf(BEFORE, warm), usageOf(CLOSER_AFTER, { read: readAfter, written: 0 })],
-      bustOf(AT),
-    ).verdict;
+function verdictFor(warm: Warm, readAfter: number): string {
+  return onlyJoined(
+    [usageOf(BEFORE, warm), usageOf(CLOSER_AFTER, { read: readAfter, written: 0 })],
+    bustOf(AT),
+  ).verdict;
+}
 
+describe('the verdict says what the pair of usage lines can prove', () => {
   test('nothing warm before the bust is unmeasured, not a zero loss', () => {
     expect(verdictFor({ read: 0, written: 0 }, 5000)).toBe('unmeasured');
   });
@@ -176,16 +177,14 @@ describe('the verdict says what the pair of usage lines can prove', () => {
   });
 });
 
-describe('the event kind comes only from fields the log really carries', () => {
-  const eventFor = (extra: Partial<BustLine>): string =>
-    onlyJoined(
-      [
-        usageOf(BEFORE, { read: 1000, written: 0 }),
-        usageOf(CLOSER_AFTER, { read: 500, written: 0 }),
-      ],
-      bustOf(AT, extra),
-    ).event;
+function eventFor(extra: Partial<BustLine>): string {
+  return onlyJoined(
+    [usageOf(BEFORE, { read: 1000, written: 0 }), usageOf(CLOSER_AFTER, { read: 500, written: 0 })],
+    bustOf(AT, extra),
+  ).event;
+}
 
+describe('the event kind comes only from fields the log really carries', () => {
   test('a label ending in the tools array names the tool list', () => {
     expect(eventFor({ currentSegmentLabel: TOOLS_LABEL })).toBe('tools');
   });
@@ -205,16 +204,17 @@ describe('the event kind comes only from fields the log really carries', () => {
   });
 });
 
-describe('the cause says whether the session had only just started', () => {
-  const causeAt = (at: string): string =>
-    onlyJoined(
-      [
-        usageOf(BEFORE, { read: 1000, written: 0 }),
-        usageOf('2026-09-17T10:00:50.000Z', { read: 500, written: 0 }),
-      ],
-      bustOf(at),
-    ).cause;
+function causeAt(at: string): string {
+  return onlyJoined(
+    [
+      usageOf(BEFORE, { read: 1000, written: 0 }),
+      usageOf('2026-09-17T10:00:50.000Z', { read: 500, written: 0 }),
+    ],
+    bustOf(at),
+  ).cause;
+}
 
+describe('the cause says whether the session had only just started', () => {
   test('a bust 5 seconds after the first request of the session is session-start', () => {
     expect(causeAt('2026-09-17T10:00:05.000Z')).toBe('session-start');
   });

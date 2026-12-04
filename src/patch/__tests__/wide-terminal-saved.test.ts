@@ -9,9 +9,15 @@ import {
   WIDTH_COMMAND,
   WIDTH_USAGE,
 } from '../wide-terminal-patches.ts';
-import { payloadFunction } from './payload.ts';
-import type { FailingStep, Helpers } from './wide-terminal-harness.ts';
-import { DISK_FAILURE, FAKE_HOME, UNSET, helpersWith, patched } from './wide-terminal-harness.ts';
+import { payloadFunction } from './payload.test-support.ts';
+import type { FailingStep, Helpers } from './wide-terminal-harness.test-support.ts';
+import {
+  DISK_FAILURE,
+  FAKE_HOME,
+  UNSET,
+  helpersWith,
+  patched,
+} from './wide-terminal-harness.test-support.ts';
 
 interface SavedFile {
   maxWidth?: number | string;

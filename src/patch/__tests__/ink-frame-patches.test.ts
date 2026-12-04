@@ -2,11 +2,18 @@ import { describe, expect, test } from 'bun:test';
 
 import { inkFramePatches, SHARED_CACHE_LINES, WRAP_CACHE_ENTRIES } from '../ink-frame-patches.ts';
 import { applies } from '../rebase.ts';
-import { moduleHolding, rebased, renamed, sourceApp, STOCK, textOf } from './ink-frame-harness.ts';
-import { FRAMES, wrappers } from './ink-frame-wrap.ts';
-import { closureOf } from './module-closure.ts';
-import type { Stand } from './session-mention-harness.ts';
-import { evaluateProgram } from './stream-render-harness.ts';
+import {
+  moduleHolding,
+  rebased,
+  renamed,
+  sourceApp,
+  STOCK,
+  textOf,
+} from './ink-frame-harness.test-support.ts';
+import { FRAMES, wrappers } from './ink-frame-wrap.test-support.ts';
+import { closureOf } from './module-closure.test-support.ts';
+import type { Stand } from './session-mention-harness.test-support.ts';
+import { evaluateProgram } from './stream-render-harness.test-support.ts';
 
 interface Caches {
   styledChars: Map<string, Stand>;

@@ -9,7 +9,7 @@ import {
   responsesBody,
   reuseBody,
   stockCaptured,
-} from './compaction-replay-harness.ts';
+} from './compaction-replay-harness.test-support.ts';
 
 const PLAIN: JsonObject = { model: 'm', system: [], messages: [] };
 

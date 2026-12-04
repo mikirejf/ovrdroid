@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 
 import { resumeCachePatches } from '../resume-cache-patches.ts';
-import { patchNamed, payloadFunction } from './payload.ts';
+import { patchNamed, payloadFunction } from './payload.test-support.ts';
 
 interface ToolResultBlock {
   type: string;

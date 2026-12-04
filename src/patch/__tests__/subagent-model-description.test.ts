@@ -2,8 +2,8 @@ import { describe, expect, test } from 'bun:test';
 
 import { rebaseAll } from '../rebase.ts';
 import { subagentModelPatches, TASK_HELPERS } from '../subagent-model-patches.ts';
-import { patchNamed, payloadFunction, rebasedNamed } from './payload.ts';
-import { requireStock, stockDroid } from './stock-scanner.ts';
+import { patchNamed, payloadFunction, rebasedNamed } from './payload.test-support.ts';
+import { requireStock, stockDroid } from './stock-scanner.test-support.ts';
 
 const STOCK_TOOL = Object.freeze({
   id: 'task-cli',

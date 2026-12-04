@@ -27,21 +27,18 @@ describe('chain', () => {
   test('is 31 files that lead from start.txt to a code', () => {
     const { files, grade } = taskOf('chain');
     expect(Object.keys(files)).toHaveLength(31);
-    let current = 'start.txt';
     const visited = new Set<string>();
-    for (;;) {
-      visited.add(current);
-      const text = files[current] ?? '';
-      const next = /^next: (?<file>.+)$/mu.exec(text)?.groups?.['file'];
-      if (next === undefined) {
-        const code = /^code: (?<code>\d{4})$/mu.exec(text)?.groups?.['code'] ?? '';
-        expect(visited.size).toBe(31);
-        expect(grade({ reply: `It is ${code}`, files: {}, testExit: undefined }).pass).toBe(true);
-        expect(grade({ reply: 'It is 0000', files: {}, testExit: undefined }).pass).toBe(false);
-        return;
-      }
-      current = next;
+    let next: string | undefined = 'start.txt';
+    let text = '';
+    while (next !== undefined) {
+      visited.add(next);
+      text = files[next] ?? '';
+      next = /^next: (?<file>.+)$/mu.exec(text)?.groups?.['file'];
     }
+    const code = /^code: (?<code>\d{4})$/mu.exec(text)?.groups?.['code'] ?? '';
+    expect(visited.size).toBe(31);
+    expect(grade({ reply: `It is ${code}`, files: {}, testExit: undefined }).pass).toBe(true);
+    expect(grade({ reply: 'It is 0000', files: {}, testExit: undefined }).pass).toBe(false);
   });
 });
 

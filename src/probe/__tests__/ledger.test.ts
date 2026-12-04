@@ -14,7 +14,7 @@ import {
   sessionFiles,
   sessionFolderName,
 } from '../ledger.ts';
-import { scriptDir } from './scripts.ts';
+import { scriptDir } from './scripts.test-support.ts';
 
 const ROOT = '/home/me/.factory/sessions';
 const ID = '18adae9e-b1a8-4d8f-a1c3-439dfd6be68d';

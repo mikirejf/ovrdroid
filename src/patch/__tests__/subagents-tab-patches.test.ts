@@ -2,9 +2,9 @@ import { describe, expect, test } from 'bun:test';
 
 import { applies } from '../rebase.ts';
 import { SUBAGENT_ROWS, SUBAGENT_TAB_ID, subagentsTabPatches } from '../subagents-tab-patches.ts';
-import { closureOf } from './module-closure.ts';
-import { describeStrayNames, patchNamed, payloadFunction } from './payload.ts';
-import { shipped, stockDroid } from './stock-scanner.ts';
+import { closureOf } from './module-closure.test-support.ts';
+import { describeStrayNames, patchNamed, payloadFunction } from './payload.test-support.ts';
+import { shipped, stockDroid } from './stock-scanner.test-support.ts';
 
 describeStrayNames(subagentsTabPatches);
 

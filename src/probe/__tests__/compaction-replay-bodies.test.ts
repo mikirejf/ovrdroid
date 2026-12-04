@@ -24,7 +24,7 @@ import {
   stockCaptured,
   SUMMARIZER,
   textAt,
-} from './compaction-replay-harness.ts';
+} from './compaction-replay-harness.test-support.ts';
 
 describe('compactionKind tells the two compaction paths apart', () => {
   test('a last user text block holding the summarize line is a reuse compaction', () => {
