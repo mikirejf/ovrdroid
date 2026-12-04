@@ -13,7 +13,7 @@ import {
   readPinnedVersion,
 } from './binary/droid-release.ts';
 import { describeTarget } from './binary/stock.ts';
-import { guard, kilobytes, quitOnBrokenPipe, say } from './cli.ts';
+import { guard, kilobytes, muteBrokenStdout, say } from './cli.ts';
 import { doctorTargets, runDoctor, runDoctorFix } from './doctor/doctor.ts';
 import { assertGatedNow, gate } from './gate/command.ts';
 import { installHooks } from './hooks/hooks.ts';
@@ -160,5 +160,5 @@ program
   )
   .action(guard(doctor));
 
-quitOnBrokenPipe();
+muteBrokenStdout();
 await program.parseAsync();

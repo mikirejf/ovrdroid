@@ -24,7 +24,6 @@ const FACTORY_BIN = path.join(FACTORY, 'bin');
 const SESSION_INDEX = path.join(FACTORY, 'cache', 'session-index', 'index.db');
 const BUSY_TIMEOUT_MS = 5000;
 const EXIT_GRACE_MS = 10_000;
-const INTERRUPTED_EXIT_CODE = 130;
 export const START_HOOK_BOUND_MS = 30_000;
 const START_HOOK_POLL_MS = 50;
 
@@ -155,7 +154,7 @@ const live = new Set<Ledger>();
 let interrupted = false;
 const interruptExit = Promise.withResolvers<never>();
 
-async function releaseAllAndExit(): Promise<void> {
+async function releaseAllAndExit(signal: NodeJS.Signals): Promise<void> {
   const results = await Promise.allSettled(
     [...live].map(async (ledger) => {
       await ledger.cleanup();
@@ -166,17 +165,18 @@ async function releaseAllAndExit(): Promise<void> {
       warn(messageOf(result.reason));
     }
   }
-  process.exit(INTERRUPTED_EXIT_CODE);
+  stopListening();
+  process.kill(process.pid, signal);
 }
 
-function onInterrupt(): void {
+function onInterrupt(signal: NodeJS.Signals): void {
   if (interrupted) {
     warn('still cleaning up: waiting for Droid to exit so its sessions can be deleted');
     return;
   }
   interrupted = true;
   warn('interrupted: stopping Droid and deleting the sessions it created');
-  void releaseAllAndExit();
+  void releaseAllAndExit(signal);
 }
 
 function stopListening(): void {
@@ -249,7 +249,6 @@ export class Ledger {
       if (verdict !== 'waiting') {
         return verdict === 'registered';
       }
-      // oxlint-disable-next-line no-await-in-loop
       await delay(START_HOOK_POLL_MS);
     }
   }

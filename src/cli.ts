@@ -4,21 +4,26 @@ export function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
-export function fail(message: string): never {
+function reportFailure(message: string): void {
   process.stderr.write(`${message}\n`);
-  process.exit(1);
+  process.exitCode = 1;
 }
 
 export function hasErrorCode(error: unknown, code: string): boolean {
   return error instanceof Error && 'code' in error && error.code === code;
 }
 
-export function quitOnBrokenPipe(): void {
+let stdoutFailed = false;
+
+export function muteBrokenStdout(): void {
   process.stdout.on('error', (error: unknown) => {
-    if (hasErrorCode(error, 'EPIPE')) {
-      process.exit(0);
+    if (stdoutFailed) {
+      return;
     }
-    fail(messageOf(error));
+    stdoutFailed = true;
+    if (!hasErrorCode(error, 'EPIPE')) {
+      reportFailure(messageOf(error));
+    }
   });
 }
 
@@ -93,7 +98,7 @@ export function guard<T extends unknown[]>(action: (...args: T) => void | Promis
     try {
       await action(...args);
     } catch (error) {
-      fail(messageOf(error));
+      reportFailure(messageOf(error));
     }
   };
 }

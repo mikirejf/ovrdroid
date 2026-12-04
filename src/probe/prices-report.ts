@@ -1,4 +1,4 @@
-import { fail, isoDate, say } from '../cli.ts';
+import { isoDate, say } from '../cli.ts';
 import { cacheDir } from '../paths.ts';
 import type { Catalog, ModelPrice } from './prices.ts';
 import { formatPrices, parseCatalog, resolvePrices } from './prices.ts';
@@ -83,6 +83,6 @@ export async function prices(ids: string[], options: PricesOptions): Promise<voi
   say(formatPrices(priced));
 
   if (unmapped.length > 0) {
-    fail(`unmapped, no price known: ${unmapped.join(', ')}`);
+    throw new Error(`unmapped, no price known: ${unmapped.join(', ')}`);
   }
 }
