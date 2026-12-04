@@ -133,7 +133,6 @@ export async function inBatches<T, R>(
   const results: R[] = [];
   for (let start = 0; start < items.length; start += size) {
     const batch = items.slice(start, start + size);
-    // oxlint-disable-next-line no-await-in-loop
     const done = await Promise.all(batch.map(async (item, at) => await work(item, start + at)));
     results.push(...done);
   }

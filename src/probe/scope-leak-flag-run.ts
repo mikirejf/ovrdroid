@@ -63,7 +63,6 @@ async function observeFlags(
     ) {
       break;
     }
-    // oxlint-disable-next-line no-await-in-loop
     await delay(50);
   }
   evidence.exited = !alive(session.pid);
@@ -107,8 +106,6 @@ export async function runFlagRefresh(
   };
   let result: ScopeLeakRun;
   let terminal = '';
-  let screen: string[] = [];
-  let processLog = '';
   const deadline = Date.now() + Math.min(options.timeout * 1000, 240_000);
   try {
     mkdirSync(path.dirname(cache), { recursive: true });
@@ -150,8 +147,8 @@ export async function runFlagRefresh(
     evidence.exited = session !== undefined && !alive(session.pid);
   } finally {
     const pid = session?.pid ?? 0;
-    screen = session?.screen() ?? [];
-    processLog = readText(logFile);
+    const screen = session?.screen() ?? [];
+    const processLog = readText(logFile);
     Object.assign(evidence, flagLifecycle(processLog, pid), stub.timing);
     evidence.flagRequests = stub.requests
       .filter((row) => row.pathname === '/api/feature-flags')

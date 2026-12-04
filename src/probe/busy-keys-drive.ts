@@ -45,7 +45,6 @@ async function waitForEcho(chunks: readonly Chunk[], from: number, trial: Trial)
     performance.now() - trial.sentAt < ECHO_TIMEOUT_MS &&
     echoOf(chunks.slice(from), trial, ECHO_TIMEOUT_MS) === MISSED
   ) {
-    // oxlint-disable-next-line no-await-in-loop
     await delay(ECHO_POLL_MS);
   }
 }
@@ -57,10 +56,8 @@ async function typeMarkers({ session, chunks }: Rig, trials: number): Promise<Ty
     const trial = { marker: markerAt(index), sentAt: performance.now() };
     sent.push(trial);
     session.press(trial.marker);
-    // oxlint-disable-next-line no-await-in-loop
     await waitForEcho(chunks, from, trial);
     session.press(BACKSPACE);
-    // oxlint-disable-next-line no-await-in-loop
     await delay(TRIAL_GAP_MS);
   }
   return {

@@ -78,7 +78,6 @@ class RawScreen {
   async quiet(quietMs: number, timeoutMs: number): Promise<void> {
     const deadline = performance.now() + timeoutMs;
     while (performance.now() - this.lastAt < quietMs && performance.now() < deadline) {
-      // oxlint-disable-next-line no-await-in-loop
       await Bun.sleep(50);
     }
   }

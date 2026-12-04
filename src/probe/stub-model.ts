@@ -285,7 +285,6 @@ export function startStubModel(
         const startedAt = performance.now();
         for (const [index, text] of events.entries()) {
           if (index > 0) {
-            // oxlint-disable-next-line no-await-in-loop
             await delay(plan.gapMs);
           }
           controller.enqueue(encoder.encode(text));

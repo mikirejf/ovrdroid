@@ -76,6 +76,10 @@ export function interfaceOf(code: string, jsx: boolean, retarget: Retarget): Int
 
 const SHOWN_NAMES = 5;
 
+function shownNames(entries: readonly string[]): string {
+  return entries.slice(0, SHOWN_NAMES).join(', ') + (entries.length > SHOWN_NAMES ? ', …' : '');
+}
+
 function differences(
   label: string,
   expected: readonly string[],
@@ -88,9 +92,7 @@ function differences(
   if (missing.length === 0 && extra.length === 0) {
     return [];
   }
-  const list = (entries: readonly string[]): string =>
-    entries.slice(0, SHOWN_NAMES).join(', ') + (entries.length > SHOWN_NAMES ? ', …' : '');
-  return [`${label} differ: missing [${list(missing)}], unexpected [${list(extra)}]`];
+  return [`${label} differ: missing [${shownNames(missing)}], unexpected [${shownNames(extra)}]`];
 }
 
 export function compareInterfaces(original: Interface, output: Interface): string[] {

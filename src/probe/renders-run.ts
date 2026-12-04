@@ -90,7 +90,6 @@ export async function renders(binary: string, options: RendersOptions): Promise<
   for (const scenario of scenarios) {
     for (let run = 1; run <= options.runs; run++) {
       say(`${scenario} run ${run} of ${options.runs}`);
-      // oxlint-disable-next-line no-await-in-loop
       const rendered = await SCENARIOS[scenario].measure(binary);
       for (const [name, window] of Object.entries(rendered.windows)) {
         windows.set(name, [...(windows.get(name) ?? []), window]);

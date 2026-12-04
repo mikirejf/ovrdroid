@@ -114,7 +114,6 @@ async function sendAll(run: Run): Promise<Crossing[]> {
 
   for (let index = 1; index <= MAX_SENDS; index += 1) {
     const text = primed ?? freshFiller(options.promptTokens);
-    // oxlint-disable-next-line no-await-in-loop
     const result = await sendOne(run, arm, text);
     const failed = checkArm(arm, result.usage);
     if (failed !== undefined) {
@@ -125,7 +124,6 @@ async function sendAll(run: Run): Promise<Crossing[]> {
     cumulative += tokens;
     seen.push({ tokens, h5: result.used.h5 });
     say(quotaSendLine({ index, tokens, cumulative, used: result.used }));
-    // oxlint-disable-next-line no-await-in-loop
     await run.append(recordOf({ arm, model: options.model, tokens, result }));
 
     if (crossings(seen).crossings.length >= options.steps) {

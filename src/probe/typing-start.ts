@@ -99,6 +99,37 @@ async function checkStartupBorders(binary: string): Promise<void> {
     }
   };
 
+  const feedChar = (char: string): void => {
+    if (resizeSent && !synced) {
+      resizeOutput += char;
+    }
+    syncTail = (syncTail + char).slice(-SYNC_START.length);
+    if (!synced && syncTail === SYNC_START) {
+      sampleShell();
+      synced = true;
+      if (!resizedSeen) {
+        throw new Error('app handoff arrived before first shell, typing and resize were captured');
+      }
+    }
+    screen.feed(char);
+    syncEnded ||= synced && syncTail === SYNC_END;
+    if (!synced && char === '\n') {
+      sampleShell();
+    }
+  };
+  const confirmHandoff = (): void => {
+    snapshot('app handoff');
+    const box = findInputBox(screen.lines());
+    if (
+      box?.bottomLine.length !== BORDER_RESIZE_COLS ||
+      !box.rows.join('\n').includes(BORDER_DRAFT)
+    ) {
+      throw new Error('app handoff lost the early draft or resized input width');
+    }
+    appSeen = true;
+    app.resolve(null);
+  };
+
   await using terminal = new Bun.Terminal({
     ...TERMINAL_SIZE,
     data(self, chunk) {
@@ -106,39 +137,13 @@ async function checkStartupBorders(binary: string): Promise<void> {
       answerProbes(self, text);
       try {
         for (const char of text) {
-          if (resizeSent && !synced) {
-            resizeOutput += char;
-          }
-          syncTail = (syncTail + char).slice(-SYNC_START.length);
-          if (!synced && syncTail === SYNC_START) {
-            sampleShell();
-            synced = true;
-            if (!resizedSeen) {
-              throw new Error(
-                'app handoff arrived before first shell, typing and resize were captured',
-              );
-            }
-          }
-          screen.feed(char);
-          syncEnded ||= synced && syncTail === SYNC_END;
-          if (!synced && char === '\n') {
-            sampleShell();
-          }
+          feedChar(char);
         }
         timeline.feed(text, performance.now());
         if (!synced) {
           sampleShell();
         } else if (!appSeen && timeline.appAt !== undefined && syncEnded) {
-          snapshot('app handoff');
-          const box = findInputBox(screen.lines());
-          if (
-            box?.bottomLine.length !== BORDER_RESIZE_COLS ||
-            !box.rows.join('\n').includes(BORDER_DRAFT)
-          ) {
-            throw new Error('app handoff lost the early draft or resized input width');
-          }
-          appSeen = true;
-          app.resolve(null);
+          confirmHandoff();
         }
       } catch (error) {
         failure.reject(error);
@@ -207,7 +212,6 @@ async function typeThroughStartup(binary: string, gapMs: number): Promise<Typing
       while (timeline.appAt === undefined) {
         terminal.write(KEY_PAIR);
         pairs += 1;
-        // oxlint-disable-next-line no-await-in-loop
         await delay(gapMs);
       }
     })();
@@ -275,13 +279,11 @@ export async function typingStart(
       return copy;
     };
     for (const binary of copies.keys()) {
-      // oxlint-disable-next-line no-await-in-loop
       await warmWithLaunch(copyOf(binary));
     }
 
     const measures: Measure[] = [];
     for (const gapMs of options.gaps) {
-      // oxlint-disable-next-line no-await-in-loop
       const series = await interleaveWith(
         [stock, target],
         {

@@ -39,11 +39,11 @@ export function rewriteImports(app: App): App {
   const [entry, ...chunks] = app.map((module) => ({
     name: module.name,
     text: module.text
-      .replace(EMBED_LITERAL, (literal, name: string) => {
+      .replaceAll(EMBED_LITERAL, (literal, name: string) => {
         const staged = names.get(name);
         return staged === undefined ? literal : `"./${staged}"`;
       })
-      .replace(LAZY_REQUIRE, 'require("./'),
+      .replaceAll(LAZY_REQUIRE, 'require("./'),
   }));
 
   if (entry === undefined) {

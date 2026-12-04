@@ -35,9 +35,7 @@ async function startupChurn(options: ChurnOptions): Promise<void> {
   const spawned: Session[] = [];
   try {
     for (let round = 0; round < options.rounds; round += 1) {
-      // oxlint-disable-next-line no-await-in-loop
       spawned.push(await openSession(options.binary));
-      // oxlint-disable-next-line no-await-in-loop
       await delay(options.gapMs);
     }
   } finally {
@@ -71,7 +69,6 @@ async function chmodChurn(options: ChurnOptions): Promise<void> {
         `none of the config files exist, so a chmod churns nothing: ${CONFIG_FILES.join(', ')}`,
       );
     }
-    // oxlint-disable-next-line no-await-in-loop
     await delay(options.gapMs);
   }
 }

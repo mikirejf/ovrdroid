@@ -72,9 +72,7 @@ async function pressUntil(session: Session, to: string): Promise<Labels> {
   let label: string | null = start;
   for (let press = 0; press < MAX_PRESSES; press += 1) {
     session.mark();
-    // oxlint-disable-next-line no-await-in-loop
     await session.type(CYCLE_EFFORT);
-    // oxlint-disable-next-line no-await-in-loop
     await session.quiet(PRESS_QUIET_MS, PRESS_TIMEOUT_MS);
     const shown = lastShownEffort(session.frames());
     if (shown !== undefined) {

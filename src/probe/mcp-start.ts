@@ -19,13 +19,11 @@ export async function readMcpStart(
   }
   const deadline = performance.now() + timeoutMs;
   for (;;) {
-    // oxlint-disable-next-line no-await-in-loop
     const readings = await read();
     const remaining = deadline - performance.now();
     if (readings.every((reading) => reading.pid !== undefined) || remaining <= 0) {
       return readings;
     }
-    // oxlint-disable-next-line no-await-in-loop
     await delay(Math.min(POLL_MS, remaining));
   }
 }

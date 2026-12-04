@@ -5,6 +5,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 
 import { MS_PER_SECOND, say } from '../cli.ts';
 import { startSampler } from './sample-report.ts';
+import type { Session } from './session.ts';
 import { ENTER, openSettledSession } from './session.ts';
 import type { RunRecord } from './subagents-read.ts';
 import {
@@ -41,6 +42,25 @@ export interface SubagentsOptions {
   heap: boolean;
   lag: boolean;
   out: string;
+}
+
+async function finalReplyAt(
+  session: Session,
+  { sendMs, sleep, waitS }: { sendMs: number; sleep: number; waitS: number },
+): Promise<number> {
+  const deadline = performance.now() + waitS * MS_PER_SECOND;
+  for (;;) {
+    if (performance.now() > deadline) {
+      throw new Error('no final reply on screen: did the model launch the subagents?');
+    }
+    if (
+      session.frames().some((frame) => isFinished(frame.text)) &&
+      Date.now() - sendMs >= sleep * MS_PER_SECOND
+    ) {
+      return Date.now();
+    }
+    await delay(POLL_MS);
+  }
 }
 
 export async function subagents(binary: string, options: SubagentsOptions): Promise<void> {
@@ -104,22 +124,7 @@ export async function subagents(binary: string, options: SubagentsOptions): Prom
     );
 
     const waitS = reads ? READ_WAIT_S : sleep + REPLY_SLACK_S;
-    const deadline = performance.now() + waitS * MS_PER_SECOND;
-    let doneMs: number | undefined;
-    while (doneMs === undefined) {
-      if (performance.now() > deadline) {
-        throw new Error('no final reply on screen: did the model launch the subagents?');
-      }
-      if (
-        session.frames().some((frame) => isFinished(frame.text)) &&
-        Date.now() - sendMs >= sleep * MS_PER_SECOND
-      ) {
-        doneMs = Date.now();
-      } else {
-        // oxlint-disable-next-line no-await-in-loop
-        await delay(POLL_MS);
-      }
-    }
+    const doneMs = await finalReplyAt(session, { sendMs, sleep, waitS });
     say(`final reply seen ${((doneMs - sendMs) / MS_PER_SECOND).toFixed(0)}s after sending`);
 
     await delay(Math.max(0, doneMs + AFTER_LAST_MS + END_MARGIN_MS - Date.now()));

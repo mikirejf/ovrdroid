@@ -101,11 +101,9 @@ async function run(context: RunContext, steps: readonly Step[]): Promise<SendOut
   for (const step of steps) {
     if (step.kind === 'wait') {
       gapSeconds += step.seconds;
-      // oxlint-disable-next-line no-await-in-loop
       await Bun.sleep(step.seconds * MS_PER_SECOND);
       continue;
     }
-    // oxlint-disable-next-line no-await-in-loop
     const outcome = await sendOne(context, step);
     results.push(outcome);
     say(
@@ -116,7 +114,6 @@ async function run(context: RunContext, steps: readonly Step[]): Promise<SendOut
         elapsedSeconds: outcome.elapsedSeconds,
       }),
     );
-    // oxlint-disable-next-line no-await-in-loop
     await context.append({
       t: new Date().toISOString(),
       schedule,

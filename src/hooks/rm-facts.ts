@@ -1,3 +1,4 @@
+import type { Stats } from 'node:fs';
 import { lstatSync, readFileSync, statSync } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
@@ -121,22 +122,25 @@ function zoneOf(resolved: string, environment: Environment): Zone | undefined {
   return hidesGit ? undefined : 'repo';
 }
 
+function lstatOrUndefined(file: string): Stats | undefined {
+  try {
+    return lstatSync(file);
+  } catch {
+    return undefined;
+  }
+}
+
 export function inspect(token: string, environment: Environment): PathFacts {
   const absolute = path.resolve(environment.cwd, token);
   const parent = path.dirname(absolute);
   const resolved = path.join(realOrUndefined(parent) ?? parent, path.basename(absolute));
 
-  let exists = false;
-  let directory = false;
-  let symlink = false;
-  try {
-    const stats = lstatSync(resolved);
-    directory = stats.isDirectory();
-    symlink = stats.isSymbolicLink();
-    exists = true;
-  } catch {
-    exists = false;
-  }
-
-  return { resolved, zone: zoneOf(resolved, environment), exists, directory, symlink };
+  const stats = lstatOrUndefined(resolved);
+  return {
+    resolved,
+    zone: zoneOf(resolved, environment),
+    exists: stats !== undefined,
+    directory: stats?.isDirectory() ?? false,
+    symlink: stats?.isSymbolicLink() ?? false,
+  };
 }

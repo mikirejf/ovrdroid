@@ -165,7 +165,6 @@ export async function openSession(binary: string, options: SessionOptions = {}):
     async type(text: string): Promise<void> {
       for (const key of text) {
         terminal.write(key);
-        // oxlint-disable-next-line no-await-in-loop
         await delay(KEY_GAP_MS);
       }
     },
@@ -178,7 +177,6 @@ export async function openSession(binary: string, options: SessionOptions = {}):
     async quiet(quietMs: number, timeoutMs: number): Promise<void> {
       const deadline = performance.now() + timeoutMs;
       while (performance.now() - lastOutputAt < quietMs && performance.now() < deadline) {
-        // oxlint-disable-next-line no-await-in-loop
         await delay(QUIET_POLL_MS);
       }
     },
@@ -254,7 +252,6 @@ export async function sendAndRead<T>(session: Session, options: ReplyOptions<T>)
 
     const deadline = performance.now() + options.timeoutMs;
     while (!options.done(options.read(session.frames())) && performance.now() < deadline) {
-      // oxlint-disable-next-line no-await-in-loop
       await delay(REPLY_POLL_MS);
     }
     await session.quiet(options.quietMs, options.timeoutMs);

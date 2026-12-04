@@ -59,7 +59,7 @@ export function splitItems(reply: string): Map<number, string> {
 }
 
 function numbersIn(text: string): number[] {
-  const bare = text.replace(QUOTED, ' ').replace(TOTAL_PHRASE, ' ').replace(THOUSANDS, '');
+  const bare = text.replaceAll(QUOTED, ' ').replaceAll(TOTAL_PHRASE, ' ').replaceAll(THOUSANDS, '');
   return [...bare.matchAll(NUMBER)].map((found) => Number(found[0]));
 }
 
@@ -72,7 +72,7 @@ function sorted(values: Iterable<number>): number[] {
 }
 
 function normalized(text: string): string {
-  return text.replace(BOLD, '').replace(QUOTE_MARKS, '').replace(SPACES, ' ').trim();
+  return text.replaceAll(BOLD, '').replaceAll(QUOTE_MARKS, '').replaceAll(SPACES, ' ').trim();
 }
 
 function missing(item: number): ItemScore {

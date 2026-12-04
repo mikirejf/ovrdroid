@@ -95,7 +95,6 @@ class Session implements AsyncDisposable {
 
   async quiet(windowMs: number): Promise<void> {
     do {
-      // oxlint-disable-next-line no-await-in-loop
       await delay(QUIET_POLL_MS);
     } while (performance.now() - this.lastOutputAt <= windowMs);
   }
@@ -143,13 +142,9 @@ async function echoTrials(session: Session, trials: number): Promise<number[]> {
   const echoMs: number[] = [];
   for (let index = 0; index < trials; index++) {
     const windowMs = index === 0 ? STARTUP_QUIET_MS : KEY_QUIET_MS;
-    // oxlint-disable-next-line no-await-in-loop
     echoMs.push(await session.respondsTo(letterAt(index)));
-    // oxlint-disable-next-line no-await-in-loop
     await session.quiet(windowMs);
-    // oxlint-disable-next-line no-await-in-loop
     await session.respondsTo(BACKSPACE);
-    // oxlint-disable-next-line no-await-in-loop
     await session.quiet(windowMs);
   }
   return echoMs;
@@ -186,9 +181,7 @@ async function pressAndSettle(session: Session, key: PressKey, text: string): Pr
 async function pressTrials(session: Session, trials: number): Promise<Press[]> {
   const presses: Press[] = [];
   for (let index = 0; index < trials; index++) {
-    // oxlint-disable-next-line no-await-in-loop
     const echo = await pressAndSettle(session, 'echo', letterAt(index));
-    // oxlint-disable-next-line no-await-in-loop
     const backspace = await pressAndSettle(session, 'backspace', BACKSPACE);
     presses.push(echo, backspace);
   }

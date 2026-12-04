@@ -186,7 +186,6 @@ export async function watchUntil(pid: number, ms: number): Promise<boolean> {
     if (!alive(pid)) {
       return true;
     }
-    // oxlint-disable-next-line no-await-in-loop
     await delay(EXIT_POLL_MS);
   }
   return !alive(pid);

@@ -174,7 +174,6 @@ async function outputOnceWritten(file: string): Promise<string | undefined> {
     if (existsSync(file) && readFileSync(file, 'utf-8').includes(SKILLS_LINE)) {
       break;
     }
-    // oxlint-disable-next-line no-await-in-loop
     await delay(OUTPUT_POLL_MS);
   }
   return existsSync(file) ? readFileSync(file, 'utf-8') : undefined;

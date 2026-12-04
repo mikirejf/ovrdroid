@@ -209,6 +209,28 @@ function summaryOf(rows: readonly BlankRow[], unreadable: number): string {
   );
 }
 
+function trackCompaction(row: BlankRow, open: Compaction[]): Ended | undefined {
+  const path = field(row, 'path');
+  if (row.detail.get('phase') === 'start') {
+    open.push({ at: row.at, path, target: textAt(row.detail, 'target') });
+    return undefined;
+  }
+  const index = open.findLastIndex((entry) => entry.path === path);
+  open.splice(index === -1 ? open.length - 1 : index, 1);
+  return { at: row.at, path, outcome: field(row, 'outcome') };
+}
+
+function focusLine(row: BlankRow, compaction: string, context: readonly BlankRow[]): string {
+  const pieces = [
+    `${clock(row.at)} pid ${row.pid}: ${whatHappened(row)}`,
+    scopeOf(row),
+    compaction,
+  ];
+  const near = contextOf(row, context);
+  const top = stackTop(row);
+  return `${pieces.join(', ')}${near === undefined ? '' : `; ${near}`}${top === undefined ? '' : `; stack top: ${top}`}`;
+}
+
 export function describeBlankLog(log: ParsedLog): string[] {
   const lines = [summaryOf(log.rows, log.unreadable)];
   const open: Compaction[] = [];
@@ -216,27 +238,11 @@ export function describeBlankLog(log: ParsedLog): string[] {
   let ended: Ended | undefined;
   for (const row of log.rows) {
     if (row.event === 'compaction') {
-      const path = field(row, 'path');
-      if (row.detail.get('phase') === 'start') {
-        open.push({ at: row.at, path, target: textAt(row.detail, 'target') });
-      } else {
-        const index = open.findLastIndex((entry) => entry.path === path);
-        open.splice(index === -1 ? open.length - 1 : index, 1);
-        ended = { at: row.at, path, outcome: field(row, 'outcome') };
-      }
+      ended = trackCompaction(row, open) ?? ended;
     } else if (CONTEXT.has(row.event)) {
       context.push(row);
     } else if (FOCUS.has(row.event)) {
-      const pieces = [
-        `${clock(row.at)} pid ${row.pid}: ${whatHappened(row)}`,
-        scopeOf(row),
-        compactionOf(row, open, ended),
-      ];
-      const near = contextOf(row, context);
-      const top = stackTop(row);
-      lines.push(
-        `${pieces.join(', ')}${near === undefined ? '' : `; ${near}`}${top === undefined ? '' : `; stack top: ${top}`}`,
-      );
+      lines.push(focusLine(row, compactionOf(row, open, ended), context));
     }
   }
   if (lines.length === 1) {

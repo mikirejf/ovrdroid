@@ -80,7 +80,6 @@ export async function taskAb(binaries: string[], options: TaskAbOptions): Promis
   };
   const rows: RunRow[] = [];
   for (const set of sets) {
-    // oxlint-disable-next-line no-await-in-loop
     rows.push(...(await inPool(set, options.parallel, async (job) => await runJob(job, context))));
   }
   say('');

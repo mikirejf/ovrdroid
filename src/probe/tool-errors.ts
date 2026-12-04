@@ -1,6 +1,7 @@
 import { InvalidArgumentError } from 'commander';
 
 import { MS_PER_DAY } from '../cli.ts';
+import type { Fields } from './fields.ts';
 import { entriesOf, fieldsOf, fieldsOfJson, resultText, worded } from './fields.ts';
 import { HIDDEN_FROM_MODEL, ofKind } from './live-transcript.ts';
 import { STALE_REFUSAL } from './stale-edit-cases.ts';
@@ -202,28 +203,24 @@ export function readToolErrors(lines: readonly string[], filters: Filters): Read
     reading.failures.push({ level, cause, tool, base: baseName(tool), day, detail });
   };
 
-  for (const line of lines) {
-    const parsed = fieldsOfJson(line);
-    const at = Date.parse(worded(parsed, 'timestamp'));
-    const message = fieldsOf(parsed.get('message'));
-    const blocks = entriesOf(message, 'content');
-    if (worded(message, 'role') === 'assistant') {
-      const level: Level = worded(message, 'visibility') === HIDDEN_FROM_MODEL ? 'nested' : 'top';
-      let asked = false;
-      for (const block of ofKind(blocks, 'tool_use')) {
-        const tool = worded(block, 'name');
-        const counted = inWindow(at, filters) && asksFor(tool, filters);
-        calls.set(worded(block, 'id'), { level, tool, day: counted ? dayOf(at) : '', counted });
-        if (counted) {
-          reading.calls[level] += 1;
-          asked = true;
-        }
+  const readToolCalls = (message: Fields, blocks: Fields[], at: number): void => {
+    const level: Level = worded(message, 'visibility') === HIDDEN_FROM_MODEL ? 'nested' : 'top';
+    let asked = false;
+    for (const block of ofKind(blocks, 'tool_use')) {
+      const tool = worded(block, 'name');
+      const counted = inWindow(at, filters) && asksFor(tool, filters);
+      calls.set(worded(block, 'id'), { level, tool, day: counted ? dayOf(at) : '', counted });
+      if (counted) {
+        reading.calls[level] += 1;
+        asked = true;
       }
-      if (asked && level === 'top') {
-        reading.requests += 1;
-      }
-      continue;
     }
+    if (asked && level === 'top') {
+      reading.requests += 1;
+    }
+  };
+
+  const readToolResults = (blocks: Fields[], at: number): void => {
     for (const block of ofKind(blocks, 'tool_result')) {
       if (block.get('is_error') !== true) {
         continue;
@@ -234,6 +231,18 @@ export function readToolErrors(lines: readonly string[], filters: Filters): Read
       } else if (call?.counted === true) {
         fail(call, resultText(block));
       }
+    }
+  };
+
+  for (const line of lines) {
+    const parsed = fieldsOfJson(line);
+    const at = Date.parse(worded(parsed, 'timestamp'));
+    const message = fieldsOf(parsed.get('message'));
+    const blocks = entriesOf(message, 'content');
+    if (worded(message, 'role') === 'assistant') {
+      readToolCalls(message, blocks, at);
+    } else {
+      readToolResults(blocks, at);
     }
   }
   return reading;

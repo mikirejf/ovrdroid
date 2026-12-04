@@ -162,12 +162,9 @@ async function captureArm(binary: string, arm: ToolImageArm): Promise<ToolImages
         }
         const boundary = output.length;
         session.paste(`Inspect the screenshot with ${name}, then give its file link.`);
-        // oxlint-disable-next-line no-await-in-loop
         await Bun.sleep(PASTE_MS);
         session.press(ENTER);
-        // oxlint-disable-next-line no-await-in-loop
         await race(reply, TIMEOUT_MS, `${arm}: Droid did not finish the local ${name} image turn`);
-        // oxlint-disable-next-line no-await-in-loop
         await session.quiet(QUIET_MS, TIMEOUT_MS);
         toolOutput[name] = output.slice(boundary);
       }
@@ -190,7 +187,6 @@ async function captureArm(binary: string, arm: ToolImageArm): Promise<ToolImages
 export async function captureToolImages(binary: string): Promise<ToolImagesEvidence[]> {
   const evidence: ToolImagesEvidence[] = [];
   for (const arm of TOOL_IMAGE_ARMS) {
-    // oxlint-disable-next-line no-await-in-loop
     evidence.push(await captureArm(path.resolve(binary), arm));
   }
   return evidence;

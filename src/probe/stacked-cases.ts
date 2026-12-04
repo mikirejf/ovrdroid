@@ -181,7 +181,6 @@ async function cycleSetting(session: Session, presses: number): Promise<string[]
   await frame(session);
   for (let press = 0; press < presses; press += 1) {
     session.press(ENTER);
-    // oxlint-disable-next-line no-await-in-loop
     await frame(session);
   }
   session.press(ESC);

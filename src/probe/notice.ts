@@ -229,7 +229,6 @@ async function observeNotice(
         const lines = childLines(notice.taskId);
         return { notice, child: lines === undefined ? undefined : readChildTurn(lines) };
       }
-      // oxlint-disable-next-line no-await-in-loop
       await delay(POLL_MS);
     }
     throw new Error(`no completion notice within ${NOTICE_TIMEOUT_MS / MS_PER_SECOND}s`);

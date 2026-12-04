@@ -86,7 +86,6 @@ export async function measureTyping(
     while (performance.now() < stopAt) {
       terminal.write(TYPED_KEY);
       sentAt.push(performance.now() - spawnedAt);
-      // oxlint-disable-next-line no-await-in-loop
       await Bun.sleep(options.gapMs);
     }
     await Bun.sleep(SETTLE_MS);

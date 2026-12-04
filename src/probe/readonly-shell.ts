@@ -114,7 +114,6 @@ async function driveChildren(drive: Drive): Promise<Record<string, string>> {
   let notices = 0;
   for (const child of CHILDREN) {
     notices += 1;
-    // oxlint-disable-next-line no-await-in-loop
     await runLeg(drive, {
       prompt: launchPrompt(child),
       notices,
@@ -125,12 +124,10 @@ async function driveChildren(drive: Drive): Promise<Record<string, string>> {
       throw new Error(`Droid started no sub-agent for ${child.droid}`);
     }
     settings[legKey(child, 'launch')] = settingsOf(drive.folder, session);
-    // oxlint-disable-next-line no-await-in-loop
     if (!(await resumeLeg(drive, child, session))) {
       continue;
     }
     notices += 1;
-    // oxlint-disable-next-line no-await-in-loop
     await finishLeg(drive, { notices, what: `the resume of ${child.droid}` });
     settings[legKey(child, 'resume')] = settingsOf(drive.folder, session);
   }

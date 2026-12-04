@@ -76,6 +76,38 @@ export function parsePackageSpec(raw: string): PackageSpec {
   return { name, version };
 }
 
+function flagValue(argv: readonly string[], at: number): string {
+  const value = argv[at + 1];
+  if (value === undefined) {
+    throw new Error('a -p/--package flag has no value; pin this server by hand');
+  }
+  return value;
+}
+
+interface SpecCut {
+  spec: string;
+  cut: number;
+}
+
+function packageSpec(argv: readonly string[], from: number): SpecCut {
+  for (let i = from; i < argv.length; i += 1) {
+    const token = argv[i] ?? '';
+    if (token === '--') {
+      return { spec: '', cut: i + 1 };
+    }
+    if (VALUE_FLAGS.has(token)) {
+      return { spec: flagValue(argv, i), cut: i + 2 };
+    }
+    if (token.startsWith('--package=')) {
+      return { spec: token.slice('--package='.length), cut: i + 1 };
+    }
+    if (!token.startsWith('-')) {
+      return { spec: token, cut: argv[i + 1] === '--' ? i + 2 : i + 1 };
+    }
+  }
+  return { spec: '', cut: argv.length };
+}
+
 export function splitWrapperArgs(args: readonly unknown[]): WrapperInvocation {
   const argv = args.map((arg) => {
     if (typeof arg !== 'string') {
@@ -89,44 +121,7 @@ export function splitWrapperArgs(args: readonly unknown[]): WrapperInvocation {
     at += 1;
     head = argv[at];
   }
-  let spec = '';
-  let cut = argv.length;
-  for (let i = at; i < argv.length; i += 1) {
-    const token = argv[i];
-    if (token === undefined) {
-      break;
-    }
-    if (spec !== '') {
-      cut = i;
-      break;
-    }
-    if (token === '--') {
-      cut = i + 1;
-      break;
-    }
-    if (VALUE_FLAGS.has(token)) {
-      const value = argv[i + 1];
-      if (value === undefined) {
-        throw new Error('a -p/--package flag has no value; pin this server by hand');
-      }
-      spec = value;
-      i += 1;
-      continue;
-    }
-    if (token.startsWith('--package=')) {
-      spec = token.slice('--package='.length);
-      continue;
-    }
-    if (token.startsWith('-')) {
-      continue;
-    }
-    spec = token;
-    cut = i + 1;
-    if (argv[cut] === '--') {
-      cut += 1;
-    }
-    break;
-  }
+  const { spec, cut } = packageSpec(argv, at);
   if (spec === '') {
     throw new Error('no package name found in args; pin this server by hand');
   }
@@ -172,7 +167,7 @@ function cachedCopies(cacheRoot: string, name: string): CachedCopy[] {
   for (const hash of hashes) {
     const manifestPath = path.join(cacheRoot, hash, 'node_modules', name, 'package.json');
     let manifest: PackageManifest;
-    let mtimeMs = 0;
+    let mtimeMs: number;
     try {
       manifest = readManifest(manifestPath);
       mtimeMs = statSync(manifestPath).mtimeMs;

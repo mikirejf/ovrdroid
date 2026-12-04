@@ -22,7 +22,6 @@ export function waitMs(raw: string): number {
 export async function sessions(binary: string, options: SessionsReportOptions): Promise<void> {
   const runs: SessionsReading[][] = [];
   for (let run = 0; run < options.runs; run += 1) {
-    // oxlint-disable-next-line no-await-in-loop
     runs.push(await timeSessionsList(binary, { ...options, waitMs: options.wait }));
   }
   say(describeSessions(runs));

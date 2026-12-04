@@ -142,7 +142,6 @@ export async function historyPreview(
   await withScenario(binary, { ...options, sharedProcessAgents: true }, async (run) => {
     const helpers: string[] = [];
     for (let index = 0; index < options.count; index++) {
-      // oxlint-disable-next-line no-await-in-loop
       helpers.push(await launchCompleted(run, index));
     }
     const result = await inspectPreviews(run, helpers);

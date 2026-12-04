@@ -54,7 +54,6 @@ export function startSampler(root: number, options: SamplerOptions): Sampler {
   const run = async (): Promise<void> => {
     const begun = performance.now();
     for (let n = 0; !cancel.signal.aborted; n += 1) {
-      // oxlint-disable-next-line no-await-in-loop
       const taken = await takeTick(root);
       if (taken === undefined) {
         return;
@@ -69,7 +68,6 @@ export function startSampler(root: number, options: SamplerOptions): Sampler {
       ticks.push(tick);
       const wait = begun + (n + 1) * options.intervalMs - performance.now();
       try {
-        // oxlint-disable-next-line no-await-in-loop
         await delay(Math.max(0, wait), undefined, { signal: cancel.signal });
       } catch {
         return;

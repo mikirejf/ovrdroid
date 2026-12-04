@@ -103,9 +103,7 @@ function down(drive: Drive, times: number): void {
 
 async function sendTurns(drive: Drive): Promise<void> {
   for (const topic of drive.topics) {
-    // oxlint-disable-next-line no-await-in-loop
     await send(drive.session, promptFor(topic, drive.run));
-    // oxlint-disable-next-line no-await-in-loop
     await waitFor(
       `the ${topic} answer never finished`,
       () =>
@@ -114,7 +112,6 @@ async function sendTurns(drive: Drive): Promise<void> {
           : undefined,
       drive.timeoutMs,
     );
-    // oxlint-disable-next-line no-await-in-loop
     await settle(drive.session);
   }
 }

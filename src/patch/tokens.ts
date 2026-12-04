@@ -24,7 +24,7 @@ const DIGIT = /\d/u;
 const REGEX_SPECIAL = /[.*+?^${}()|[\]\\]/gu;
 
 export function escapeRegex(text: string): string {
-  return text.replace(REGEX_SPECIAL, '\\$&');
+  return text.replaceAll(REGEX_SPECIAL, '\\$&');
 }
 
 function endOfString(text: string, at: number): number {
@@ -95,6 +95,13 @@ function isHole(text: string, start: number, word: string): boolean {
   return !((before === '{' || before === ',') && text[start + word.length] === ':');
 }
 
+function braceStep(ch: string): number {
+  if (ch === '{') {
+    return 1;
+  }
+  return ch === '}' ? -1 : 0;
+}
+
 class Scanner {
   readonly tokens: Token[] = [];
   private other = '';
@@ -137,28 +144,29 @@ class Scanner {
       } else if (DIGIT.test(ch)) {
         i = this.verbatim(i, endOfWord(text, i + 1));
       } else if (IDENT_START.test(ch)) {
-        const end = endOfWord(text, i + 1);
-        const word = text.slice(i, end);
-        if (isHole(text, i, word)) {
-          this.name(word);
-        } else {
-          this.keep(word);
-        }
-        i = end;
+        i = this.word(i);
       } else {
         if (ch === '}' && closesOnBrace && depth === 0) {
           return i;
         }
-        if (ch === '{') {
-          depth += 1;
-        } else if (ch === '}') {
-          depth -= 1;
-        }
+        depth += braceStep(ch);
         this.keep(ch);
         i += 1;
       }
     }
     return i;
+  }
+
+  private word(from: number): number {
+    const { text } = this;
+    const end = endOfWord(text, from + 1);
+    const word = text.slice(from, end);
+    if (isHole(text, from, word)) {
+      this.name(word);
+    } else {
+      this.keep(word);
+    }
+    return end;
   }
 
   private quoted(from: number, to: number): number {

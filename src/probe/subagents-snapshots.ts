@@ -35,7 +35,6 @@ export async function takeSnapshot(pid: number, heapFile: string, label: string)
     if (performance.now() > deadline) {
       throw new Error(`no ${label} heap snapshot after ${SNAPSHOT_TIMEOUT_MS / MS_PER_SECOND}s`);
     }
-    // oxlint-disable-next-line no-await-in-loop
     await delay(POLL_MS);
   }
   return { fromMs, toMs: Date.now() };
@@ -52,7 +51,6 @@ export async function settleAfterSnapshot(
   const deadline = performance.now() + SETTLE_CAP_MS;
   let settled = false;
   while (!settled && performance.now() < deadline) {
-    // oxlint-disable-next-line no-await-in-loop
     await delay(POLL_MS);
     settled = hasSettled(
       rssSeries(sampler.ticks())

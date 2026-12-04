@@ -49,7 +49,6 @@ async function measureRun(
   const run: Run = {};
   for (const scenario of scenarios) {
     try {
-      // oxlint-disable-next-line no-await-in-loop
       run[scenario] = await runScenario(binary, scenario, options);
     } catch (error) {
       throw new Error(`${binary} (${scenario}): ${messageOf(error)}`, { cause: error });

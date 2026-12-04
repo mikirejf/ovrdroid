@@ -67,7 +67,6 @@ async function labelOnScreen(session: Session): Promise<string> {
     if (label !== undefined) {
       return label;
     }
-    // oxlint-disable-next-line no-await-in-loop
     await Bun.sleep(POLL_MS);
   }
   throw new Error(`no effort label on screen after ${LABEL_TIMEOUT_MS}ms`);
@@ -149,7 +148,6 @@ async function settledEffort(session: Session): Promise<ShownEffort> {
     if (performance.now() > deadline) {
       throw new Error(`no status line on screen after ${TIMEOUT_MS}ms`);
     }
-    // oxlint-disable-next-line no-await-in-loop
     await Bun.sleep(POLL_MS);
   }
   await session.quiet(QUIET_MS, TIMEOUT_MS);
@@ -166,12 +164,9 @@ export async function effortAcrossClears(binary: string, clears: number): Promis
     const startup = await settledEffort(session);
     const afterClears: ShownEffort[] = [];
     for (let clear = 0; clear < clears; clear += 1) {
-      // oxlint-disable-next-line no-await-in-loop
       await openClearMenu(session);
       session.mark();
-      // oxlint-disable-next-line no-await-in-loop
       await session.type(ENTER);
-      // oxlint-disable-next-line no-await-in-loop
       afterClears.push(await settledEffort(session));
     }
     return { startup, afterClears };

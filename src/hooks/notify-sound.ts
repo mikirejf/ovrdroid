@@ -52,12 +52,13 @@ export function playSound(sound: string, surroundings: Surroundings): void {
 }
 
 function launchDetached(command: string, args: string[]): void {
-  try {
-    Bun.spawn([command, ...args], {
-      stdio: ['ignore', 'ignore', 'ignore'],
-      detached: true,
-    }).unref();
-  } catch {}
+  if (Bun.which(command) === null) {
+    return;
+  }
+  Bun.spawn([command, ...args], {
+    stdio: ['ignore', 'ignore', 'ignore'],
+    detached: true,
+  }).unref();
 }
 
 function ringTerminalBell(): void {

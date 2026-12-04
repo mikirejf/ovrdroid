@@ -64,7 +64,6 @@ export function startWaitStub(
           timing.firstWriteMs = Date.now();
           for (const event of events) {
             controller.enqueue(new TextEncoder().encode(event));
-            // oxlint-disable-next-line no-await-in-loop
             await pause(responsesFollowup && timing.child === FOLLOWUP_CHILD ? 250 : 40);
           }
           controller.close();
@@ -118,6 +117,27 @@ export function startWaitStub(
         })
       : toolBatchEvents([batch.call]);
   };
+  const holdChatChild = async (child: number): Promise<Response> => {
+    held.add(child);
+    phases.push({ atMs: Date.now(), phase: 'held-child', child });
+    await pause(2_147_483_647);
+    return new Response(chatEventsFor('text', run), {
+      headers: { 'content-type': 'text/event-stream' },
+    });
+  };
+  const quickReply = async (child: number, responses: boolean): Promise<string[]> => {
+    phases.push({ atMs: Date.now(), phase: 'quick-held', child });
+    await release.promise;
+    await pause(responsesFollowup && child === FOLLOWUP_CHILD ? 0 : lingerMs + child * 500);
+    if (!replied) {
+      replied = true;
+      beforeFirstReply?.();
+    }
+    phases.push({ atMs: Date.now(), phase: 'quick-replied', child });
+    return responses
+      ? responsesEvents(`${run}_${child}_text`, ['h', 'i', '\n'])
+      : streamEvents([`scope child ${child} complete`]);
+  };
   const server = Bun.serve({
     hostname: '127.0.0.1',
     port: 0,
@@ -147,37 +167,20 @@ export function startWaitStub(
       if (model === RESPONSES_MODEL && !responses) {
         throw new Error('Responses child did not use the HTTP Responses endpoint');
       }
+      if (tag !== undefined && model === CHAT_MODEL) {
+        return await holdChatChild(child);
+      }
       let events: string[];
       if (model === WAIT_MAIN_MODEL) {
         events = mainEvents(body);
       } else if (tag === undefined) {
         phases.push({ atMs: Date.now(), phase: 'title' });
         events = streamEvents(['Scope probe']);
+      } else if (final) {
+        events = await quickReply(child, responses);
       } else {
-        if (model === CHAT_MODEL) {
-          held.add(child);
-          phases.push({ atMs: Date.now(), phase: 'held-child', child });
-          await pause(2_147_483_647);
-          return new Response(chatEventsFor('text', run), {
-            headers: { 'content-type': 'text/event-stream' },
-          });
-        }
-        if (final) {
-          phases.push({ atMs: Date.now(), phase: 'quick-held', child });
-          await release.promise;
-          await pause(responsesFollowup && child === FOLLOWUP_CHILD ? 0 : lingerMs + child * 500);
-          if (!replied) {
-            replied = true;
-            beforeFirstReply?.();
-          }
-          phases.push({ atMs: Date.now(), phase: 'quick-replied', child });
-          events = responses
-            ? responsesEvents(`${run}_${child}_text`, ['h', 'i', '\n'])
-            : streamEvents([`scope child ${child} complete`]);
-        } else {
-          phases.push({ atMs: Date.now(), phase: 'child-work', child });
-          events = workEvents(body, child, responses);
-        }
+        phases.push({ atMs: Date.now(), phase: 'child-work', child });
+        events = workEvents(body, child, responses);
       }
       return responses
         ? streamed(events, timing, final)

@@ -24,7 +24,7 @@ const WHOLE_IMPORT = /import(?:\*as | )(?<local>[\w$]+) ?from"(?<from>[^"]+)"/gu
 const ESCAPE = /[.*+?^${}()|[\]\\]/gu;
 
 function definitionPattern(name: string): RegExp {
-  const escaped = name.replace(ESCAPE, '\\$&');
+  const escaped = name.replaceAll(ESCAPE, '\\$&');
   return new RegExp(
     String.raw`(?:(?:function|class|var|let|const) ${escaped}[\s({=]|[,;{}] ?${escaped}=)`,
     'gu',

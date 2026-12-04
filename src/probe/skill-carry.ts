@@ -111,9 +111,7 @@ async function driveCarry(live: Live, turns: readonly CarryTurn[]): Promise<void
       if (after === 'compaction') {
         compactions += 1;
         const nth = compactions;
-        // oxlint-disable-next-line no-await-in-loop
         await compress(session);
-        // oxlint-disable-next-line no-await-in-loop
         await transcriptWhen(
           live,
           `compaction ${nth} stored no summary`,
@@ -121,16 +119,13 @@ async function driveCarry(live: Live, turns: readonly CarryTurn[]): Promise<void
         );
       }
       if (after === 'restart') {
-        // oxlint-disable-next-line no-await-in-loop
         session = await restart(live, session);
       }
       const message =
         after === 'typing'
           ? `Say ok and follow /${SKILL_NAME} for it (${word})`
           : `Say ok again (${word})`;
-      // oxlint-disable-next-line no-await-in-loop
       await submit(session, message);
-      // oxlint-disable-next-line no-await-in-loop
       await transcriptWhen(
         live,
         `the turn for "${word}" did not end`,

@@ -15,7 +15,6 @@ export function serveReply(text: string, chunk: number, gapMs: number): ReplySer
       async start(controller) {
         for (const event of events) {
           controller.enqueue(encoder.encode(event));
-          // oxlint-disable-next-line no-await-in-loop
           await Bun.sleep(gapMs);
         }
         controller.close();

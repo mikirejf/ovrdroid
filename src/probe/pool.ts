@@ -7,7 +7,6 @@ export async function inPool<T, R>(
   const queue = items.entries();
   const lane = async (): Promise<void> => {
     for (const [at, item] of queue) {
-      // oxlint-disable-next-line no-await-in-loop
       results[at] = await work(item);
     }
   };

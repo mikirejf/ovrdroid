@@ -22,6 +22,49 @@ export function startFlagStub(run: string, wait = waitUntil) {
     responseChanged: false,
     aborted: false,
   };
+  type Row = (typeof requests)[number];
+  const answerFlags = async (request: Request, row: Row): Promise<Response> => {
+    if (timing.firstFlagMs === 0) {
+      timing.firstFlagMs = row.atMs;
+    }
+    if (!armed) {
+      row.status = 503;
+      return Response.json({ error: 'flag refresh not armed' }, { status: 503 });
+    }
+    if (timing.requestMs === 0) {
+      timing.requestMs = row.atMs;
+      request.signal.addEventListener(
+        'abort',
+        () => {
+          timing.aborted = true;
+        },
+        { once: true },
+      );
+    }
+    requested.resolve(true);
+    const changed = await held.promise;
+    timing.responseChanged = changed;
+    return Response.json(flagReply(changed));
+  };
+  const armAfterDelay = async (row: Row): Promise<Response | undefined> => {
+    if (timing.firstFlagMs === 0) {
+      throw new Error('launch arrived before first flag request');
+    }
+    try {
+      await wait(timing.firstFlagMs + FLAG_ARM_DELAY_MS, stopping.signal);
+    } catch (error) {
+      if (!stopping.signal.aborted) {
+        throw error;
+      }
+    }
+    if (stopping.signal.aborted) {
+      row.status = 503;
+      return new Response('stopping', { status: 503 });
+    }
+    timing.armedMs = Date.now();
+    armed = true;
+    return undefined;
+  };
   const server = Bun.serve({
     hostname: '127.0.0.1',
     port: 0,
@@ -34,47 +77,15 @@ export function startFlagStub(run: string, wait = waitUntil) {
         return Response.json(FLAG_PRINCIPAL);
       }
       if (pathname === '/api/feature-flags') {
-        if (timing.firstFlagMs === 0) {
-          timing.firstFlagMs = row.atMs;
-        }
-        if (!armed) {
-          row.status = 503;
-          return Response.json({ error: 'flag refresh not armed' }, { status: 503 });
-        }
-        if (timing.requestMs === 0) {
-          timing.requestMs = row.atMs;
-          request.signal.addEventListener(
-            'abort',
-            () => {
-              timing.aborted = true;
-            },
-            { once: true },
-          );
-        }
-        requested.resolve(true);
-        const changed = await held.promise;
-        timing.responseChanged = changed;
-        return Response.json(flagReply(changed));
+        return await answerFlags(request, row);
       }
       if (request.method === 'POST' && pathname.endsWith('/chat/completions')) {
         const turn = mainTurnFor(await request.json());
         if (turn === 'launch') {
-          if (timing.firstFlagMs === 0) {
-            throw new Error('launch arrived before first flag request');
+          const refused = await armAfterDelay(row);
+          if (refused !== undefined) {
+            return refused;
           }
-          try {
-            await wait(timing.firstFlagMs + FLAG_ARM_DELAY_MS, stopping.signal);
-          } catch (error) {
-            if (!stopping.signal.aborted) {
-              throw error;
-            }
-          }
-          if (stopping.signal.aborted) {
-            row.status = 503;
-            return new Response('stopping', { status: 503 });
-          }
-          timing.armedMs = Date.now();
-          armed = true;
         } else {
           await delay(15_000, undefined, { signal: stopping.signal }).catch(() => null);
         }

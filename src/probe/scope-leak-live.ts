@@ -242,7 +242,6 @@ export async function scopeLive(binary: string, options: { out: string }): Promi
   };
   let session: Session | undefined;
   let terminalTail = '';
-  let screen: readonly string[] = [];
   try {
     writeFileSync(path.join(project.dir, 'notes.txt'), 'A marker for the live scope probe.\n');
     writeFileSync(
@@ -285,7 +284,7 @@ export async function scopeLive(binary: string, options: { out: string }): Promi
         ? /exited with|Agent runtime scope is disposed/u.test(evidence.failure)
         : !alive(session.pid);
   } finally {
-    screen = session?.screen() ?? [terminalTail];
+    const screen = session?.screen() ?? [terminalTail];
     evidence.quitAtMs = Date.now();
     try {
       await session?.close();

@@ -12,7 +12,6 @@ export async function poll<T>(
     if (value !== undefined || performance.now() > deadline) {
       return value;
     }
-    // oxlint-disable-next-line no-await-in-loop
     await delay(POLL_MS);
   }
 }

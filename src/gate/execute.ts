@@ -44,7 +44,6 @@ export async function executeGate(phases: readonly GatePhase[], logDir: string):
   const results: CheckResult[] = [];
   for (const phase of phases) {
     say(`phase ${phase.name}: ${phase.lanes.length} lanes, ${phase.lanesAtOnce} at a time`);
-    // oxlint-disable-next-line no-await-in-loop
     const phaseResults = await runPhase(phase, async (check) => {
       const result = await runCheck(check, logDir);
       say(describeResult(result));

@@ -148,9 +148,7 @@ async function goneBefore(
 ): Promise<number | undefined> {
   let gone: number | undefined;
   while (gone === undefined && Date.now() < deadline) {
-    // oxlint-disable-next-line no-await-in-loop
     if (await isAwake(root)) {
-      // oxlint-disable-next-line no-await-in-loop
       await delay(STOP_POLL_MS);
     } else {
       gone = Date.now();

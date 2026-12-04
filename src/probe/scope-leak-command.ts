@@ -20,18 +20,7 @@ interface ScopeLeakCommand extends ScopeLeakOptions {
   runs: number;
 }
 
-async function scopeLeak(
-  binaries: string[],
-  options: ScopeLeakCommand,
-  command: Command,
-): Promise<void> {
-  const runOptions = {
-    ...options,
-    timeout:
-      options.flagRefresh === true && command.getOptionValueSource('timeout') === 'default'
-        ? DEFAULT_FLAG_TIMEOUT_S
-        : options.timeout,
-  };
+function rejectLoneFlags(options: ScopeLeakOptions): void {
   if (options.toolMix === true && options.waitReports !== true) {
     throw new Error('--tool-mix requires --wait-reports');
   }
@@ -44,14 +33,32 @@ async function scopeLeak(
   if (options.churnDroids === true && options.waitReports !== true) {
     throw new Error('--churn-droids requires --wait-reports');
   }
+}
+
+function scenarioFor(options: ScopeLeakOptions) {
+  if (options.flagRefresh === true) {
+    return runFlagRefresh;
+  }
+  return options.waitReports === true ? runWaitReports : runScopeLeak;
+}
+
+async function scopeLeak(
+  binaries: string[],
+  options: ScopeLeakCommand,
+  command: Command,
+): Promise<void> {
+  const runOptions = {
+    ...options,
+    timeout:
+      options.flagRefresh === true && command.getOptionValueSource('timeout') === 'default'
+        ? DEFAULT_FLAG_TIMEOUT_S
+        : options.timeout,
+  };
+  rejectLoneFlags(options);
+  const runScenario = scenarioFor(options);
   const runs: ScopeLeakRun[] = [];
   for (let round = 1; round <= options.runs; round++) {
     for (const binary of binaries) {
-      let runScenario = options.waitReports === true ? runWaitReports : runScopeLeak;
-      if (options.flagRefresh === true) {
-        runScenario = runFlagRefresh;
-      }
-      // oxlint-disable-next-line no-await-in-loop
       const run = await runScenario(binary, runOptions);
       runs.push(run);
       say(`run ${round} ${binary}: ${describeRun(run)}`);

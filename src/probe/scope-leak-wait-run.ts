@@ -86,7 +86,6 @@ export async function runWaitReports(
       const deadline = Math.min(performance.now() + timeout, runDeadline - holdMs);
       let reading = waitLogReading('', session.pid, { main, children: quick });
       while (alive(session.pid) && performance.now() < deadline) {
-        // oxlint-disable-next-line no-await-in-loop
         processLog = await logSince(start);
         reading = waitLogReading(processLog, session.pid, { main, children: quick });
         churn.advance(reading.tornDown);
@@ -96,7 +95,6 @@ export async function runWaitReports(
         ) {
           break;
         }
-        // oxlint-disable-next-line no-await-in-loop
         await delay(EXIT_POLL_MS);
       }
       if (alive(session.pid) && reading.tornDown !== QUICK_CHILDREN) {

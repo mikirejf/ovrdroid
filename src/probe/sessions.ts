@@ -71,7 +71,6 @@ async function openList(session: Session): Promise<SessionsReading> {
   const deadline = performance.now() + LIST_TIMEOUT_MS;
   let reading = readSessionsList(session.frames());
   while (reading.shownMs === undefined && performance.now() < deadline) {
-    // oxlint-disable-next-line no-await-in-loop
     await delay(POLL_MS);
     reading = readSessionsList(session.frames());
   }
@@ -89,7 +88,6 @@ export async function timeSessionsList(
     await delay(options.waitMs);
     const readings: SessionsReading[] = [];
     for (let open = 0; open < options.opens; open += 1) {
-      // oxlint-disable-next-line no-await-in-loop
       readings.push(await openList(session));
     }
     return readings;

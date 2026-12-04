@@ -22,7 +22,6 @@ export async function runPhase<T, R>(phase: Phase<T>, run: (item: T) => Promise<
       }
       const results: R[] = [];
       for (const item of lane.items) {
-        // oxlint-disable-next-line no-await-in-loop
         results.push(await run(item));
       }
       perLane[index] = results;

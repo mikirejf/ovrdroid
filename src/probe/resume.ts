@@ -64,7 +64,6 @@ async function treeCpuMs(root: number): Promise<number> {
 async function until(done: () => boolean, timeoutMs: number): Promise<boolean> {
   const deadline = performance.now() + timeoutMs;
   while (!done() && performance.now() < deadline) {
-    // oxlint-disable-next-line no-await-in-loop
     await delay(POLL_MS);
   }
   return done();
