@@ -5,24 +5,25 @@ import type { IdleResult } from '../idle-report.ts';
 import { idleMeasures } from '../idle-report.ts';
 import type { KeysResult } from '../keys.ts';
 import { keysMeasures } from '../keys.ts';
-import { regressionsOf } from '../regressions.ts';
+import type { Measure } from '../regressions.ts';
 import type { ResumeRun } from '../resume-report.ts';
 import { resumeMeasures } from '../resume-report.ts';
 import type { StreamReading } from '../stream-report.ts';
 import { streamMeasures } from '../stream-report.ts';
+import { verdictOf } from './regression-verdict.test-support.ts';
 
 const STEADY = [100, 102, 98, 101];
 const SLOWER = [150, 149, 152, 151];
 const FASTER = [60, 61, 59, 60];
 const NOISY = [60, 160, 90, 150];
 
-function labels(measures: Parameters<typeof regressionsOf>[0]): string[] {
-  return regressionsOf(measures).map(({ label }) => label);
+function labels(measures: readonly Measure[]): string[] {
+  return verdictOf(measures).regressions;
 }
 
-describe('regressionsOf', () => {
+describe('failOnRegressions', () => {
   test('a patched series worse with the whole interval above zero is a regression', () => {
-    const found = regressionsOf([
+    const verdict = verdictOf([
       {
         label: 'paint',
         floor: 0,
@@ -32,16 +33,17 @@ describe('regressionsOf', () => {
         ],
       },
     ]);
-    expect(found.map(({ label, stock, patched }) => [label, stock, patched])).toEqual([
-      ['paint', 'stock', 'patched'],
-    ]);
-    expect(found[0]?.meanDiff).toBeGreaterThan(40);
-    expect(found[0]?.confidence).toBeCloseTo(0.95, 10);
+    expect(verdict.failed).toBe(true);
+    expect(verdict.regressions).toEqual(['paint']);
+    expect(verdict.reports).toHaveLength(1);
+    expect(verdict.reports[0]).toStartWith(
+      'REGRESSION paint: patched is worse than stock by 50.3 (95% CI',
+    );
   });
 
   test('a patched series better than stock passes', () => {
     expect(
-      labels([
+      verdictOf([
         {
           label: 'paint',
           floor: 0,
@@ -51,7 +53,7 @@ describe('regressionsOf', () => {
           ],
         },
       ]),
-    ).toEqual([]);
+    ).toEqual({ failed: false, reports: [], regressions: [] });
   });
 
   test('an interval that straddles zero passes, even with a worse mean', () => {

@@ -98,10 +98,6 @@ function exceedsFloor(regression: Regression): boolean {
   return regression.meanDiff - regression.margin > regression.floor;
 }
 
-export function regressionsOf(measures: readonly Measure[]): Regression[] {
-  return resolvedWorseOf(measures).filter((regression) => exceedsFloor(regression));
-}
-
 function percent(confidence: number): string {
   return String(Number((confidence * PERCENT).toFixed(2)));
 }

@@ -2,13 +2,8 @@ import { describe, expect, test } from 'bun:test';
 
 import { pairedStats } from '../ab.ts';
 import type { Measure } from '../regressions.ts';
-import {
-  confidenceFor,
-  correctedMargin,
-  describeRegression,
-  regressionsOf,
-  tCritical,
-} from '../regressions.ts';
+import { confidenceFor, correctedMargin, tCritical } from '../regressions.ts';
+import { verdictOf } from './regression-verdict.test-support.ts';
 
 const STEADY = [100, 102, 98, 101];
 const SLOWER = [150, 149, 152, 151];
@@ -26,9 +21,8 @@ function measureOf(label: string, stock: number[], patched: number[]): Measure {
 }
 
 function failing(count: number, stock: number[], patched: number[]): string[] {
-  return regressionsOf(LABELS.slice(0, count).map((label) => measureOf(label, stock, patched))).map(
-    ({ label }) => label,
-  );
+  return verdictOf(LABELS.slice(0, count).map((label) => measureOf(label, stock, patched)))
+    .regressions;
 }
 
 describe('tCritical', () => {
@@ -88,18 +82,21 @@ describe('Bonferroni correction', () => {
   });
 
   test('the corrected interval is the one the verdict used', () => {
-    const [found] = regressionsOf([measureOf('a', STEADY, SLOWER), measureOf('b', STEADY, SLOWER)]);
-    expect(found?.tests).toBe(2);
-    expect(found?.confidence).toBeCloseTo(0.975, 10);
-    expect(found?.margin).toBeCloseTo(correctedMargin(pairedStats(STEADY, SLOWER), 2), 10);
+    const [text = ''] = verdictOf([
+      measureOf('a', STEADY, SLOWER),
+      measureOf('b', STEADY, SLOWER),
+    ]).reports;
+    const margin = correctedMargin(pairedStats(STEADY, SLOWER), 2);
+    expect(text).toContain(
+      `(97.5% CI ${(50.25 - margin).toFixed(1)} to ${(50.25 + margin).toFixed(1)}, n=4;`,
+    );
+    expect(text).toContain('Bonferroni over 2 measures: each tested at 1 - 0.05/2');
   });
 });
 
 describe('describeRegression states which interval decided', () => {
   test('one measure is the plain 95% interval', () => {
-    const [text = ''] = regressionsOf([measureOf('echo', STEADY, SLOWER)]).map((found) =>
-      describeRegression(found),
-    );
+    const [text = ''] = verdictOf([measureOf('echo', STEADY, SLOWER)]).reports;
     expect(text).toStartWith(
       'REGRESSION echo: patched is worse than stock by 50.3 (95% CI 45.7 to 54.8',
     );
@@ -109,9 +106,9 @@ describe('describeRegression states which interval decided', () => {
   });
 
   test('several measures name the corrected confidence and the count', () => {
-    const [text = ''] = regressionsOf(
+    const [text = ''] = verdictOf(
       LABELS.slice(0, 4).map((l) => measureOf(l, STEADY, SLOWER)),
-    ).map((found) => describeRegression(found));
+    ).reports;
     expect(text).toContain('REGRESSION a: patched is worse than stock');
     expect(text).toContain('98.75% CI');
     expect(text).toContain('Bonferroni over 4 measures: each tested at 1 - 0.05/4');

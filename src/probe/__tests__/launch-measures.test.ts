@@ -2,8 +2,8 @@ import { describe, expect, test } from 'bun:test';
 
 import type { Series } from '../ab.ts';
 import type { LaunchResult } from '../launch.ts';
-import { regressionsOf } from '../regressions.ts';
 import { launchMeasures } from '../speed-report.ts';
+import { verdictOf } from './regression-verdict.test-support.ts';
 
 function runs(paint: readonly number[], quit: readonly number[]): LaunchResult[] {
   return paint.map((paintMs, index) => ({ paintMs, exitMs: quit[index] ?? 0, pid: 1 }));
@@ -35,14 +35,18 @@ describe('launchMeasures', () => {
   test('flags a slower quit alone, tested at the two-measure confidence', () => {
     const slowQuit = STEADY.map((value) => value + 80);
     const measures = launchMeasures(pair(runs(STEADY, STEADY), runs(STEADY, slowQuit)));
-    const found = regressionsOf(measures);
-    expect(found.map((regression) => regression.label)).toEqual(['quit']);
-    expect(found[0]?.tests).toBe(2);
+    const verdict = verdictOf(measures);
+    expect(verdict.failed).toBe(true);
+    expect(verdict.regressions).toEqual(['quit']);
+    expect(verdict.reports).toHaveLength(1);
+    expect(verdict.reports[0]).toContain('Bonferroni over 2 measures');
   });
 
   test('flags nothing when the patched build quits as fast', () => {
-    expect(regressionsOf(launchMeasures(pair(runs(STEADY, STEADY), runs(STEADY, STEADY))))).toEqual(
-      [],
-    );
+    expect(verdictOf(launchMeasures(pair(runs(STEADY, STEADY), runs(STEADY, STEADY))))).toEqual({
+      failed: false,
+      reports: [],
+      regressions: [],
+    });
   });
 });
