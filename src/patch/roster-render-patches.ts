@@ -31,7 +31,7 @@ const ROSTER_HELPERS = `${ROSTER_FACTS}${ROSTER_STORE}${ROSTER_LIVE}${ROSTER_LIN
 const STORE_HOOK =
   'function gQ(g){let y=k(()=>new fQ(g),[g]);return Na(y.subscribe,y.getSnapshot)}';
 
-const ROOT_STORE = 'ay=Np1(S3),M9=bm1(S3,b9,ay),eR=M9??ay;';
+const ROOT_STORE = 'rv=KRe(dt),jn=Mke(dt,zl,rv),eY=jn??rv,';
 
 const CONTROLLER_ARGS = 'lu=SZ({model:qoe,currentSessionId:Fo,';
 
@@ -59,9 +59,9 @@ export const rosterRenderPatches: readonly Patch[] = [
   {
     name: 'roster-render-split-root',
     find: ROOT_STORE,
-    lookups: ['v9=vn(b9??void 0),'],
+    lookups: ['ps=On(zl??void 0),'],
     replace:
-      '$ODrs=$ODrosterStore(S3,v9),ay=$ODrs.getSnapshot(),M9=bm1(S3,b9,ay),eR=M9??ay,$ODrl=M9?void 0:$ODrs;',
+      '$ODrs=$ODrosterStore(dt,ps),rv=$ODrs.getSnapshot(),jn=Mke(dt,zl,rv),eY=jn??rv,$ODrl=jn?void 0:$ODrs,',
   },
   {
     name: 'roster-render-split-controller',

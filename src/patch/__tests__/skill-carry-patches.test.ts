@@ -253,14 +253,13 @@ type KeptBindings = [
   b: number,
   L: Lists,
   ee: string,
-  se: (text: string) => string,
   Xe: () => string,
   c: undefined,
   du: (text: string) => number,
 ];
 
 const runKept = payloadFunction<KeptBindings, Lists>(
-  ['p', 'b', 'L', 'ee', 'se', 'Xe', 'c', 'du'],
+  ['p', 'b', 'L', 'ee', 'Xe', 'c', 'du'],
   `${patchNamed(skillCarryPatches, 'compaction-leaves-out-skills-typed-in-kept-messages').replace};return L`,
 );
 
@@ -270,7 +269,6 @@ function stored(messages: readonly Message[], keptFrom: number, list: readonly s
     keptFrom,
     { retainedSkills: list, retainedImages: ['image'] },
     'summary',
-    (text) => text,
     () => '',
     undefined,
     () => 0,

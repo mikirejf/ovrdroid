@@ -225,8 +225,8 @@ export function rootSelection(
     [Helpers['$ODrosterStore'], MissionModel, string, string[], boolean],
     RootSelection
   >(
-    ['$ODrosterStore', 'bm1', 'S3', 'b9', 'v9'],
-    `let ${replace}return{store:$ODrs,live:$ODrl,model:eR}`,
+    ['$ODrosterStore', 'Mke', 'dt', 'zl', 'ps'],
+    `let ${replace.replace(/,$/u, ';')}return{store:$ODrs,live:$ODrl,model:eY}`,
   )(lib.$ODrosterStore, mission, sessionId, tags, isMission);
 }
 

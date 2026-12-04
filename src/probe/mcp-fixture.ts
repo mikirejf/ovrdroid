@@ -17,7 +17,7 @@ import path from 'node:path';
 import type { McpConfig, McpServerEntry } from '../doctor/checks.ts';
 import { MCP_TOOLS_KEY_LENGTH, MCP_TOOLS_UNDER_HOME } from '../patch/mcp-idle-patches.ts';
 import { FACTORY_SESSIONS } from '../paths.ts';
-import { fieldsOfJson, worded } from './fields.ts';
+import { fieldsOf, fieldsOfJson, numberAt, parseJsonLines, worded } from './fields.ts';
 import { sessionFolderName } from './ledger.ts';
 
 const MCP_TOOLS = path.join(homedir(), ...MCP_TOOLS_UNDER_HOME.split('/'));
@@ -28,8 +28,19 @@ export const FIXTURE_SCRIPT = 'ovrdroid-mcp-fixture.js';
 export const FIXTURE_TOOL = 'ping';
 export const FIXTURE_REPLY = 'pong';
 export const FIXTURE_TOOL_NAME = `${FIXTURE_NAME}___${FIXTURE_TOOL}`;
+export const FIXTURE_TIMELINE = 'ovrdroid-mcp-fixture-timeline.jsonl';
 
-const FIXTURE_SOURCE = `const tools = [{ name: '${FIXTURE_TOOL}', description: 'ovrdroid probe fixture', inputSchema: { type: 'object', properties: {} } }];
+export type FixtureEvent = 'answered' | 'stopped';
+
+export interface FixtureMark {
+  event: FixtureEvent;
+  pid: number;
+  at: number;
+}
+
+const FIXTURE_SOURCE = `const timeline = require('path').join(require('path').dirname(process.argv[1]), '${FIXTURE_TIMELINE}');
+const mark = (event) => require('fs').appendFileSync(timeline, JSON.stringify({ event, pid: process.pid, at: Date.now() }) + '\\n');
+const tools = [{ name: '${FIXTURE_TOOL}', description: 'ovrdroid probe fixture', inputSchema: { type: 'object', properties: {} } }];
 const send = (message) => process.stdout.write(JSON.stringify({ jsonrpc: '2.0', ...message }) + '\\n');
 const answer = (message) => {
   switch (message.method) {
@@ -60,10 +71,16 @@ process.stdin.on('data', (chunk) => {
     }
     if (message.id !== undefined && typeof message.method === 'string') {
       send({ id: message.id, ...answer(message) });
+      if (message.method === 'tools/call') {
+        mark('answered');
+      }
     }
   }
 });
-process.stdin.on('end', () => process.exit(0));
+process.stdin.on('end', () => {
+  mark('stopped');
+  process.exit(0);
+});
 `;
 
 export function fixtureConfig(dir: string, runtime: string): McpConfig {
@@ -78,6 +95,25 @@ export function writeFixture(dir: string, runtime: string): McpConfig {
   mkdirSync(path.join(dir, '.factory'), { recursive: true });
   writeFileSync(path.join(dir, '.factory', 'mcp.json'), JSON.stringify(config, null, 2));
   return config;
+}
+
+function isFixtureMark(value: unknown): value is FixtureMark {
+  const fields = fieldsOf(value);
+  const event = worded(fields, 'event');
+  return (
+    (event === 'answered' || event === 'stopped') &&
+    numberAt(fields, 'pid') !== undefined &&
+    numberAt(fields, 'at') !== undefined
+  );
+}
+
+export function parseFixtureTimeline(text: string): FixtureMark[] {
+  return parseJsonLines(text, isFixtureMark);
+}
+
+export function readFixtureTimeline(dir: string): FixtureMark[] {
+  const file = path.join(dir, FIXTURE_TIMELINE);
+  return existsSync(file) ? parseFixtureTimeline(readFileSync(file, 'utf-8')) : [];
 }
 
 export function toolsCacheName(name: string, entry: McpServerEntry): string {

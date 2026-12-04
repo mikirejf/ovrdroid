@@ -24,7 +24,7 @@ export const rmSafetyPatches: readonly Patch[] = [
   },
   {
     name: 'rm-protected-target-braced-home-parses',
-    find: String.raw`let s=e[i];if(s==="\\")return!1;if(t){if(s===t)t=""}else if(s==="'"||s==='"')t=s,n=!0;else if(/[(){}<>\r]/.test(s)`,
-    replace: String.raw`let s=e[i];if(s==="\\")return!1;if(t){if(s===t)t=""}else if(s==="'"||s==='"')t=s,n=!0;else if(s==="$"&&e.startsWith("{HOME}",i+1))i+=6,n=!0;else if(/[(){}<>\r]/.test(s)`,
+    find: String.raw`{let n=e.join(" "),t="";for(let i=0;i<n.length;i++){let o=n[i];if(o==="\\")return!1;if(t){if(o===t)t=""}else if(o==="'"||o==='"')t=o;`,
+    replace: String.raw`{let n=e.join(" "),t="";for(let i=0;i<n.length;i++){let o=n[i];if(o==="\\")return!1;if(t){if(o===t)t=""}else if(o==="'"||o==='"')t=o;else if(o==="$"&&n.startsWith("{HOME}",i+1))i+=6;`,
   },
 ];

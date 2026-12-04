@@ -110,25 +110,26 @@ export const STACK_VIEW =
   '$ODfailed>0?t(o,{color:a.error,children:" ("+$ODfailed+" failed)"}):null,$ODsep]},$ODi)})}),' +
   '$ODsub?t(c,{marginLeft:1,children:t(o,{color:a.text.muted,wrap:"truncate-end",children:"\\u21B3 "+zW($ODsub,$ODw-tbe)})}):null]})}';
 
-const SESSION_STATIC_KEY = `B===void 0||B===R1?P:\`\${P}@\${B}\``;
+const SESSION_STATIC_KEY = `B===void 0||B===Fe?O:\`\${O}@\${B}\``;
 const MODE_FIND =
-  'L1=Be($k,()=>f().getToolOutputDisplay()),x1=Be($k,()=>f().getShowHookOutput()),M1=L1!=="expanded",' +
-  `k1=S(void 0),R1=k1.current?.staticKey===P?k1.current.drawnSessionId??B:B,A1=${SESSION_STATIC_KEY},` +
-  'T1=k(()=>_a1(k1.current?.state.baseStaticKey===A1?k1.current.cuts:new Map,d1.filter((G1)=>!(("toolName"in G1)&&("status"in G1)))),[d1,A1]),';
+  'Ee=ge(ad,()=>f().getToolOutputDisplay()),we=ge(ad,()=>f().getShowHookOutput()),De=Ee!=="expanded",' +
+  `Pe=S(void 0),Fe=Pe.current?.staticKey===O?Pe.current.drawnSessionId??B:B,He=${SESSION_STATIC_KEY},`;
 
 export const MODE = MODE_FIND.replace(
-  'M1=L1!=="expanded",',
-  `$ODstacked=L1==="${STACKED_MODE}",M1=L1!=="expanded"&&!$ODstacked,`,
-)
-  .replace(
-    `A1=${SESSION_STATIC_KEY}`,
-    `$ODsessionStaticKey=${SESSION_STATIC_KEY},A1=$ODstacked?$ODsessionStaticKey+":stacked":$ODsessionStaticKey`,
-  )
-  .replace(
-    'd1.filter((G1)=>!(("toolName"in G1)&&("status"in G1)))',
-    'd1.filter((G1)=>!(("toolName"in G1)&&("status"in G1))&&!($ODstacked&&G1.messageType==="thinking"))',
-  )
-  .replace('[d1,A1]', '[d1,A1,$ODstacked]');
+  'De=Ee!=="expanded",',
+  `$ODstacked=Ee==="${STACKED_MODE}",De=Ee!=="expanded"&&!$ODstacked,`,
+).replace(
+  `He=${SESSION_STATIC_KEY}`,
+  `$ODsessionStaticKey=${SESSION_STATIC_KEY},He=$ODstacked?$ODsessionStaticKey+":stacked":$ODsessionStaticKey`,
+);
+
+const CUTS_FIND =
+  's1=y(()=>ND(Pe.current?.state.baseStaticKey===He?Pe.current.cuts:new Map,pe.filter((c2)=>!(("toolName"in c2)&&("status"in c2)))),[pe,He]),';
+
+export const CUTS = CUTS_FIND.replace(
+  'pe.filter((c2)=>!(("toolName"in c2)&&("status"in c2)))',
+  'pe.filter((c2)=>!(("toolName"in c2)&&("status"in c2))&&!($ODstacked&&c2.messageType==="thinking"))',
+).replace('[pe,He]', '[pe,He,$ODstacked]');
 
 const UNITS_OPTIONS =
   '{includeHeader:!0,reskin:!0,staticToolIds:c1,view:{kind:"chat",showThinking:q},images:_1,' +
@@ -145,19 +146,20 @@ const LIVE_FIND =
   'function Wr1(C){return Xhe(C)||(C.kind==="item"||C.kind==="proposal-body"||C.kind==="ask-user-context")&&C.item.awaitsEarlierRows===!0}';
 
 const REPRINT_FIND =
-  'vn(()=>{let G1=k1.current?.state;if(k1.current={state:q1,cuts:T1,staticKey:P,drawnSessionId:R1},' +
-  'G1?.baseStaticKey===q1.baseStaticKey&&q1.epoch>G1.epoch)r1?.();ie?.(q1.committedUnits,T1)},[q1,T1,r1,ie,P,R1]);';
+  'ln(()=>{let c2=Pe.current?.state;if(Pe.current={state:E1,cuts:s1,staticKey:O,drawnSessionId:Fe},' +
+  'c2?.baseStaticKey===E1.baseStaticKey&&E1.epoch>c2.epoch){let{resetReason:h2}=E1;oe?.(h2===void 0||h2==="initial"?"base-key":h2)}' +
+  'ie?.(E1.committedUnits,s1)},[E1,s1,oe,ie,O,Fe]);';
 
 export const REPRINT = REPRINT_FIND.replace(
-  'let G1=k1.current?.state;',
-  'let $ODprevious=k1.current,G1=$ODprevious?.state;',
+  'let c2=Pe.current?.state;',
+  'let $ODprevious=Pe.current,c2=$ODprevious?.state;',
 )
-  .replace('drawnSessionId:R1}', 'drawnSessionId:R1,$ODstacked:$ODstacked}')
+  .replace('drawnSessionId:Fe}', 'drawnSessionId:Fe,$ODstacked:$ODstacked}')
   .replace(
-    '&&q1.epoch>G1.epoch)',
-    '&&q1.epoch>G1.epoch||$ODprevious&&$ODprevious.$ODstacked!==$ODstacked)',
+    '&&E1.epoch>c2.epoch)',
+    '&&E1.epoch>c2.epoch||$ODprevious&&$ODprevious.$ODstacked!==$ODstacked)',
   )
-  .replace('[q1,T1,r1,ie,P,R1]', '[q1,T1,r1,ie,P,R1,$ODstacked]');
+  .replace('[E1,s1,oe,ie,O,Fe]', '[E1,s1,oe,ie,O,Fe,$ODstacked]');
 
 const HISTORY_SEGMENT_HEAD =
   'hookRowsShown:B,showThinking:H=!1,images:V,onPageHeight:q})=>{let K=S(null),Q=S(new Map),Z=sY(V),e1=t2(),';
@@ -283,6 +285,11 @@ export const stackedViewPatches: readonly Patch[] = [
     name: 'stacked-view-mode',
     find: MODE_FIND,
     replace: MODE,
+  },
+  {
+    name: 'stacked-view-mode-cuts',
+    find: CUTS_FIND,
+    replace: CUTS,
   },
   {
     name: 'stacked-view-units',

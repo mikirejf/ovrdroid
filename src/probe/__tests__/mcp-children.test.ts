@@ -146,6 +146,7 @@ function turn(
     mode,
     reading: { requests: 3, offered: 'deferred', ponged: true, ...overrides },
     awake: true,
+    spans: undefined,
   };
 }
 
@@ -229,8 +230,10 @@ function wakeReading(overrides: Partial<WakeReading> = {}): WakeReading {
     childSawRunning: false,
     quietBeforeFirst: true,
     first: ponged,
+    firstSpans: undefined,
     stoppedAfterMs: 2400,
     wake: ponged,
+    wakeSpans: undefined,
     ...overrides,
   };
 }
@@ -246,7 +249,7 @@ describe('judgeMcpChildren with the sleep-wake session', () => {
     const verdict = judgeMcpChildren(launches, true, { turns, wake: wakeReading() });
     expect(verdict.pass).toBe(true);
     expect(verdict.reason).toContain(
-      "in a third session a sub-agent was offered ovrdroid-fixture's tools and got pong from a dormant server, the main agent's call then woke the server, the idle stop took it down 2.4s after that call",
+      "in a third session a sub-agent was offered ovrdroid-fixture's tools and got pong from a dormant server, the main agent's call then woke the server, the idle stop took it down 2.4s after it answered that call",
     );
   });
 
@@ -272,25 +275,29 @@ describe('judgeMcpChildren with the sleep-wake session', () => {
 });
 
 describe('describeToolTurns says what each mode saw', () => {
-  test('one line per mode with the offer, the answer and whether the server woke', () => {
+  test('two lines per mode: the offer, the answer and whether the server woke, then the call timing', () => {
     expect(
       describeToolTurns([
         {
           mode: 'interactive',
-          reading: { requests: 3, offered: 'deferred', ponged: true },
+          reading: { requests: 3, offered: 'script', ponged: true },
           awake: true,
+          spans: { path: 'script', toAnswerMs: 82, toResultMs: 571 },
         },
         {
           mode: 'exec',
           reading: { requests: 1, offered: undefined, ponged: false },
           awake: undefined,
+          spans: undefined,
         },
       ]),
     ).toBe(
       [
         'one model turn per mode, against the cached tools:',
-        '  interactive: ping listed in the deferred tools, pong came back, server running when the result came back (woke)',
+        '  interactive: ping listed as a deferred Script path, pong came back, server running when the result came back (woke)',
+        "    ping called inside a Script: the server answered 82ms after the model's call, and the model got the result 571ms after that",
         '  exec: ping not offered, no pong, no tool result reached the model',
+        "    no call timing: the fixture recorded no answer between the model's ping call and its result",
       ].join('\n'),
     );
   });
@@ -298,7 +305,12 @@ describe('describeToolTurns says what each mode saw', () => {
   test('a top-level tool and a server still asleep when the result came back', () => {
     expect(
       describeToolTurns([
-        { mode: 'exec', reading: { requests: 3, offered: 'tool', ponged: true }, awake: false },
+        {
+          mode: 'exec',
+          reading: { requests: 3, offered: 'tool', ponged: true },
+          awake: false,
+          spans: undefined,
+        },
       ]),
     ).toContain(
       'exec: ping offered as a tool, pong came back, server not running when the result came back',

@@ -161,14 +161,14 @@ describe('switching display modes', () => {
         (run: () => void, deps: unknown[]) => void,
         LayoutState,
         LayoutCommit['cuts'],
-        () => void,
+        (reason: string) => void,
         (units: LayoutState['committedUnits'], cuts: LayoutCommit['cuts']) => void,
         number,
         string,
         boolean,
       ],
       undefined
-    >(['k1', 'vn', 'q1', 'T1', 'r1', 'ie', 'P', 'R1', '$ODstacked'], REPRINT);
+    >(['Pe', 'ln', 'E1', 's1', 'oe', 'ie', 'O', 'Fe', '$ODstacked'], REPRINT);
     const render = (
       mode: string,
       epoch = 0,
@@ -182,7 +182,8 @@ describe('switching display modes', () => {
       };
       const cuts = new Map([['thought', [4]]]);
       let committed = false;
-      const reset = () => {
+      const reset = (reason: string) => {
+        expect(reason).toBe('base-key');
         expect(committed).toBe(false);
         expect(ref.current?.state).toBe(state);
         resets += 1;

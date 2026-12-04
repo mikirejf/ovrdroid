@@ -20,7 +20,7 @@ const ROLES = {
   admit: String.raw`=await (?<admit>${ID})\(${ID},${ID},${ID},${ID}\),\{toolInput:`,
   sandbox: String.raw`return (?<sandbox>${ID})\(${ID},${ID},${ID},${ID}\),`,
   run: String.raw`return (?<run>${ID})\(\{toolName:`,
-  control: String.raw`=await (?<control>${ID})\(${ID},${ID},${ID},${ID},${ID},async\(\)=>`,
+  control: String.raw`=await (?<control>${ID})\(${ID},${ID},${ID},${ID},${ID},${ID}\.${ID},async\(\)=>`,
   approve: String.raw`=await (?<approve>${ID})\(${ID},${ID},${ID},${ID}\);if\(${ID}\.abortSignal`,
   span: String.raw`return await (?<span>${ID})\(${ID},\{sessionId:`,
   parent: String.raw`\.\.\.(?<parent>${ID})\(${ID}\.parentToolUseId\)`,
@@ -135,7 +135,7 @@ export function nestedDispatch(
       [roles.run, run],
       [
         roles.control,
-        async (...args: [Stand, Stand, Stand, Stand, Stand, Body]) => await args[5](),
+        async (...args: [Stand, Stand, Stand, Stand, Stand, Stand, Body]) => await args[6](),
       ],
       [roles.approve, () => ({})],
       [roles.span, async (_dependencies: Stand, _call: Stand, body: Body) => await body()],

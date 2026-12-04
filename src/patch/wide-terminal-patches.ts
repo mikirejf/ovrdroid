@@ -95,7 +95,12 @@ export const wideTerminalPatches: readonly Patch[] = [
   },
   {
     name: 'wide-terminal-command-busy',
-    find: ',vim:"immediate"};',
-    replace: `,${WIDTH_COMMAND}:"immediate",vim:"immediate"};`,
+    find: ',vim:"immediate"}',
+    replace: `,${WIDTH_COMMAND}:"immediate",vim:"immediate"}`,
+  },
+  {
+    name: 'wide-terminal-command-scope',
+    find: 'handoff:"main-chat",',
+    replace: `handoff:"main-chat",${WIDTH_COMMAND}:"main-chat",`,
   },
 ];

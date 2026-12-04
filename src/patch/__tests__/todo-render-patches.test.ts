@@ -47,25 +47,27 @@ describe.skipIf(STOCK === undefined)(
           .map((module) => module.text)
           .join('\n');
         const memo = rebased('todo-panel-memo');
-        const panel = memo.renames['eG'] ?? 'eG';
-        const memoName = memo.renames['Bg'] ?? 'Bg';
+        const panel = memo.renames['zI'] ?? 'zI';
+        const memoName = memo.renames['Qc'] ?? 'Qc';
         expect(text).toContain(`${panel}=${memoName}(${panel});function ${panel}({todos:`);
       },
       SLOW_PATCH_MS,
     );
 
-    test('the panel gets only bare identifiers, so a shallow compare can hold', () => {
-      const panel = rebased('todo-panel-memo').renames['eG'] ?? 'eG';
+    test('both mounts give the panel only names, property reads and booleans, so a shallow compare can hold', () => {
+      const panel = rebased('todo-panel-memo').renames['zI'] ?? 'zI';
       const text = sourceApp()
         .map((module) => module.text)
         .join('\n');
       const sites = text.match(
         new RegExp(`[\\w$]+\\(${panel.replace('$', '\\$')},\\{[^{}]*\\}\\)`, 'gu'),
       );
-      expect(sites).toHaveLength(1);
-      expect(sites?.[0]).toMatch(
-        /^[\w$]+\([\w$]+,\{todos:[\w$]+,width:[\w$]+,maxVisibleRows:[\w$]+\}\)$/u,
-      );
+      expect(sites).toHaveLength(2);
+      for (const site of sites ?? []) {
+        expect(site).toMatch(
+          /^[\w$]+\([\w$]+,\{todos:[\w$]+,width:[\w$]+,maxVisibleRows:[\w$.]+(?:,viewAllShortcut:![01])?\}\)$/u,
+        );
+      }
     });
   },
 );
@@ -76,7 +78,7 @@ describe('todo-panel-memo', () => {
   const patch = patchNamed(todoRenderPatches, 'todo-panel-memo');
 
   test('wraps the panel in the plain memo, with no custom compare', () => {
-    expect(patch.replace).toBe(`eG=Bg(eG);${patch.find}`);
+    expect(patch.replace).toBe(`zI=Qc(zI);${patch.find}`);
   });
 
   test('the panel that renders is the memo, and it wraps the original', () => {
@@ -86,8 +88,8 @@ describe('todo-panel-memo', () => {
       return { memo: component };
     };
     const panel = payloadFunction<[typeof memo], unknown>(
-      ['Bg'],
-      `${patch.replace}}return eG`,
+      ['Qc'],
+      `${patch.replace}}return zI`,
     )(memo);
     expect(wrapped).toHaveLength(1);
     expect(panel).toEqual({ memo: wrapped[0] });

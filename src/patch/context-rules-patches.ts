@@ -7,28 +7,34 @@ export const ALWAYS_APPLY =
   String.raw`if(!$ODm||!/^alwaysApply:[ \t]*true[ \t]*(?:#.*)?$/m.test($ODm[1]))return;return $ODs.slice($ODm[0].length).trim()||void 0}`;
 
 export const RULES_LOADER =
-  'async function $ODrules($ODstart){let $ODhome=K.resolve(Q.homedir()),$ODproject=K.resolve(En($ODstart)||$ODstart),$ODfound=[];' +
-  'for(let[$ODroot,$ODpersonal]of[[$ODproject,!1],[$ODhome,!0]]){if(!$ODpersonal&&$ODroot===$ODhome)continue;' +
+  'async function $ODrules($ODstart){let $ODhome=K.resolve(Q.homedir()),$ODpersonal=$ODstart===void 0,' +
+  '$ODroot=$ODpersonal?$ODhome:K.resolve(En($ODstart)||$ODstart),$ODfound=[];' +
+  'if(!$ODpersonal&&$ODroot===$ODhome)return $ODfound;' +
   'let $ODdir=K.join($ODroot,".cursor","rules"),$ODnames;' +
-  'try{$ODnames=(await tt.promises.readdir($ODdir)).filter(($ODname)=>$ODname.endsWith(".mdc")).sort()}catch{continue}' +
+  'try{$ODnames=(await tt.promises.readdir($ODdir)).filter(($ODname)=>$ODname.endsWith(".mdc")).sort()}catch{return $ODfound}' +
   'for(let $ODname of $ODnames){try{let $ODfile=K.join($ODdir,$ODname),$ODbody=$ODalways(await tt.promises.readFile($ODfile,"utf8"));' +
-  'if($ODbody)$ODfound.push({filePath:$ODfile,fileName:$ODname,content:$ODbody,isPersonal:$ODpersonal,odCmd:$ODpersonal?"~/.cursor/rules/"+$ODname:void 0})}catch{}}}' +
+  'if($ODbody)$ODfound.push({filePath:$ODfile,fileName:$ODname,content:$ODbody,isPersonal:$ODpersonal,odCmd:$ODpersonal?"~/.cursor/rules/"+$ODname:void 0})}catch{}}' +
   'return $ODfound}';
 
 export const TRANSCRIPTS_LINE =
-  `(()=>{try{let $ODdir=C&&globalThis.${TRANSCRIPTS_GLOBAL}?.(C);` +
+  `(()=>{try{let $ODdir=l&&globalThis.${TRANSCRIPTS_GLOBAL}?.(l);` +
   'return $ODdir?"Agent transcripts for this project: "+$ODdir+"/ (one <session-id>.jsonl per session)":""}catch{return""}})()';
+
+const PR_URL = 'g=kt(),m=i?.find((R)=>R.name===kg)?.metadata?.prUrl';
+
+const PERSONAL_GUIDELINES =
+  '"coding_guidelines","Personal guidelines truncated due to size limit").blocks';
 
 export const contextRulesPatches: readonly Patch[] = [
   {
     name: 'cursor-rules-join-agents-md',
-    find: 'async function Y(e){let{guidelines:t,skipped:n}=await $fe({startPath:e}),{blocks:i,includedFilePaths:s}=x(t,"coding_guidelines","Guidelines truncated due to size limit");',
+    find: 'async function ce(e){let{guidelines:t,skipped:n}=await ebe({startPath:e,surface:"project"}),{blocks:i,includedFilePaths:s}=N(t,"coding_guidelines","Guidelines truncated due to size limit");',
     lookups: [
       'import tt from"fs";import Q from"os"',
       'import K from"path";import*as w from"fs"',
       'findSessionGitRoot(){let o=En(this.cwd);',
     ],
-    replace: `${ALWAYS_APPLY}${RULES_LOADER}async function Y(e){let{guidelines:$ODstock,skipped:n}=await $fe({startPath:e}),t=[...$ODstock,...await $ODrules(e)],{blocks:i,includedFilePaths:s}=x(t,"coding_guidelines","Guidelines truncated due to size limit");`,
+    replace: `${ALWAYS_APPLY}${RULES_LOADER}async function ce(e){let{guidelines:$ODstock,skipped:n}=await ebe({startPath:e,surface:"project"}),t=[...$ODstock,...await $ODrules(e)],{blocks:i,includedFilePaths:s}=N(t,"coding_guidelines","Guidelines truncated due to size limit");`,
   },
   {
     name: 'cursor-rules-show-home-path',
@@ -37,13 +43,13 @@ export const contextRulesPatches: readonly Patch[] = [
   },
   {
     name: 'cursor-rules-count-as-personal',
-    find: `function J(e){return Ite().some((t)=>e.cmd.includes(\`~/\${t}/\`))}`,
-    replace: `function J(e){return Ite().some((t)=>e.cmd.includes(\`~/\${t}/\`))||e.cmd.startsWith("cat ~/.cursor/rules/")}`,
+    find: `return[...N(t.guidelines,${PERSONAL_GUIDELINES}`,
+    replace: `return[...N([...t.guidelines,...await $ODrules()],${PERSONAL_GUIDELINES}`,
   },
   {
     name: 'transcripts-line-in-system-info',
-    find: 'C=we(e),A=C?pve(C):""',
-    replace: `C=we(e),A=[C?pve(C):"",${TRANSCRIPTS_LINE}].filter(Boolean).join("\\n")`,
+    find: `l=Re(e),h=l?f4t(l):"",${PR_URL}`,
+    replace: `l=Re(e),h=[l?f4t(l):"",${TRANSCRIPTS_LINE}].filter(Boolean).join("\\n"),${PR_URL}`,
   },
   {
     name: 'transcripts-folder-lookup',

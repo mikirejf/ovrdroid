@@ -210,9 +210,23 @@ export function methodIn(text: string, name: string): string | undefined {
   return text.slice(start, blockEnd(text, open) + 1);
 }
 
+function classOpening(text: string, member: string): RegExpMatchArray | undefined {
+  const at = text.indexOf(member);
+  return at === -1 ? undefined : [...text.slice(0, at).matchAll(/class [\w$]+\{/gu)].at(-1);
+}
+
+export function classBodyIn(text: string, member: string): string | undefined {
+  const opening = classOpening(text, member);
+  if (opening === undefined) {
+    return undefined;
+  }
+  const start = text.lastIndexOf(opening[0], text.indexOf(member));
+  return text.slice(start, blockEnd(text, start + opening[0].length - 1) + 1);
+}
+
 export function classHeaderIn(text: string, member: string): string | undefined {
   const at = text.indexOf(member);
-  const start = [...text.slice(0, at).matchAll(/class [\w$]+\{/gu)].at(-1)?.index;
+  const start = classOpening(text, member)?.index;
   const constructor = start === undefined ? -1 : text.indexOf('constructor(', start);
   if (at === -1 || start === undefined || constructor === -1 || constructor > at) {
     return undefined;

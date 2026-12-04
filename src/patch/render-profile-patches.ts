@@ -323,4 +323,9 @@ export const renderProfilePatches: readonly Patch[] = [
     find: BUSY_START,
     replace: `{${RENDERS_COMMAND}:"immediate",${BUSY_START.slice(1)}`,
   },
+  {
+    name: 'render-profile-command-scope',
+    find: 'exit:"main-chat",',
+    replace: `exit:"main-chat",${RENDERS_COMMAND}:"main-chat",`,
+  },
 ];

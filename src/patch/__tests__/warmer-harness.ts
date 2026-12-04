@@ -54,7 +54,11 @@ export interface UsageCommit {
 interface SessionService {
   name: string;
   readonly currentSessionId: string;
-  commitTurnTokenUsage: (usage: UsageCommit, model: string) => void;
+  commitTurnTokenUsage: (
+    usage: UsageCommit,
+    model: string,
+    route: { viaFactoryProxy: boolean },
+  ) => void;
   addTokenUsage: (usage: UsageCommit, streaming: boolean) => void;
   recordTimeToFirstToken: (ms: number) => void;
   whoAmI: () => string;
@@ -69,6 +73,7 @@ export interface SessionWrite {
 interface CoreDeps {
   getTools?: unknown;
   getRetryStrategy: () => string;
+  getPersonalInstructions: () => Promise<string | undefined>;
   session: SessionService;
 }
 

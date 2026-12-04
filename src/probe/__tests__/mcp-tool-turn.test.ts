@@ -1,7 +1,9 @@
 import { describe, expect, test } from 'bun:test';
 
 import { FIXTURE_TOOL_NAME } from '../mcp-fixture.ts';
-import { nextModelCall, offerOf, readToolTurn, resultOf } from '../mcp-tool-turn.ts';
+import { describeSpans } from '../mcp-tool-turn-spans.ts';
+import type { Exchange } from '../mcp-tool-turn-spans.ts';
+import { nextModelCall, offerOf, readCallSpans, readToolTurn, resultOf } from '../mcp-tool-turn.ts';
 
 const BUILT_IN = [
   'Read',
@@ -316,5 +318,61 @@ describe('the fixture on the Script-only surface', () => {
     expect(readToolTurn([after], FIXTURE_TOOL_NAME, scope).ponged).toBe(false);
     const woken = request(catalog, again, scriptUse('toolu_b', ping), pingResult('pong'));
     expect(readToolTurn([after, woken], FIXTURE_TOOL_NAME, scope).ponged).toBe(true);
+  });
+});
+
+function exchange(
+  heardAt: number,
+  body: unknown,
+  call?: { id: string; name: string; input: Record<string, string> },
+): Exchange {
+  return { heardAt, repliedAt: heardAt + 2, body, call };
+}
+
+const PING_CALL = { id: 'toolu_b', name: FIXTURE_TOOL_NAME, input: {} };
+const SEARCH_CALL = { id: 'toolu_a', name: 'ToolSearch', input: { query: 'x' } };
+
+function answered(at: number) {
+  return { event: 'answered' as const, pid: 7, at };
+}
+
+describe('readCallSpans times one call from the fixture timeline', () => {
+  const exchanges = [
+    exchange(1000, FIRST, SEARCH_CALL),
+    exchange(1100, SEARCHED, PING_CALL),
+    exchange(1700, CALLED),
+  ];
+
+  test("from the stub's reply with the call to the server's answer, and from there to the result reaching the stub", () => {
+    expect(readCallSpans(exchanges, [answered(1180)])).toEqual({
+      path: 'tool',
+      toAnswerMs: 78,
+      toResultMs: 520,
+    });
+  });
+
+  test('an answer from before the call or after the result belongs to another call', () => {
+    expect(readCallSpans(exchanges, [answered(900), answered(1800)])).toBeUndefined();
+  });
+
+  test('a call whose result never came back is not timed', () => {
+    expect(readCallSpans(exchanges.slice(0, 2), [answered(1180)])).toBeUndefined();
+  });
+
+  test('the Script path is named as such', () => {
+    const ping = 'text(await tools.mcp.ovrdroid_fixture.ping({}));';
+    const catalog = { tools: ['Script'], deferred: ['tools.mcp.ovrdroid_fixture.ping'] };
+    const replied = request(catalog, scriptUse('toolu_b', ping), pingResult('pong'));
+    const viaScript = [
+      exchange(1100, request(catalog), { id: 'toolu_b', name: 'Script', input: { script: ping } }),
+      exchange(1300, replied),
+    ];
+    expect(readCallSpans(viaScript, [answered(1150)])?.path).toBe('script');
+  });
+
+  test('says the spans in words', () => {
+    expect(describeSpans({ path: 'script', toAnswerMs: 82, toResultMs: 571 })).toBe(
+      "ping called inside a Script: the server answered 82ms after the model's call, and the model got the result 571ms after that",
+    );
   });
 });

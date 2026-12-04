@@ -87,13 +87,13 @@ export const mcpIdlePatches: readonly Patch[] = [
   },
   {
     name: 'mcp-idle-call-tool',
-    find: 'async callTool(t,r,s,o="unknown-session",l="AGENT",u=void 0,v=void 0,w=void 0){',
+    find: 'async callTool(t,r,s,o="unknown-session",l="AGENT",u=void 0,v=void 0,w=void 0,x=void 0){',
     lookups: ['if(await QH(A.resolvers.promise,u),p=this.servers[t],!p)'],
     replace:
       'async callTool(...$ODargs){let $ODpend=!this.servers[$ODargs[0]]&&this.pendingConnections.get($ODargs[0]);' +
       'if($ODpend)await QH($ODpend.resolvers.promise,$ODargs[5]);' +
       'return await this.$ODMu($ODargs[0],()=>this.$ODMcall(...$ODargs))}' +
-      'async $ODMcall(t,r,s,o="unknown-session",l="AGENT",u=void 0,v=void 0,w=void 0){',
+      'async $ODMcall(t,r,s,o="unknown-session",l="AGENT",u=void 0,v=void 0,w=void 0,x=void 0){',
   },
   {
     name: 'mcp-idle-admission-wakes-server',

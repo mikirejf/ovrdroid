@@ -173,6 +173,7 @@ export class HubWorld {
       ne: never,
       cV: listing,
       hNe: MINUTE,
+      Ts: () => false,
       a7: new AsyncLocalStorage<unknown>(),
       d4: (freshness?: { cacheable: boolean; expiresAtMonotonicMs: number }) =>
         freshness === undefined ||

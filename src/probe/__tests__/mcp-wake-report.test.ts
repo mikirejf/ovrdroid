@@ -1,10 +1,12 @@
 import { describe, expect, test } from 'bun:test';
 
 import { FIXTURE_TOOL_NAME } from '../mcp-fixture.ts';
+import type { FixtureMark } from '../mcp-fixture.ts';
 import {
   CHILD_WORD,
   describeWake,
   FIRST_WORD,
+  idleStopAfter,
   launchesSubagent,
   LAUNCH_WORD,
   readWake,
@@ -13,7 +15,7 @@ import {
   wakeFailures,
   wakePassed,
 } from '../mcp-wake-report.ts';
-import type { Role, WakeEvidence } from '../mcp-wake-report.ts';
+import type { Role, StagedRequest, WakeEvidence } from '../mcp-wake-report.ts';
 
 const WITH_TASK = ['Read', 'Execute', 'ToolSearch', 'Task'];
 const LOADED = [...WITH_TASK, FIXTURE_TOOL_NAME];
@@ -91,8 +93,16 @@ function wakeCalled(content: string) {
   ]);
 }
 
-function staged(role: Role, ...bodies: object[]) {
-  return bodies.map((one) => ({ role, body: one }));
+function staged(role: Role, ...bodies: object[]): StagedRequest[] {
+  return bodies.map((one) => ({ role, body: one, heardAt: 0, repliedAt: 0, call: undefined }));
+}
+
+function timed(role: Role, { id, at }: { id: string; at: number }, [asked, called]: object[]) {
+  const call = { id, name: FIXTURE_TOOL_NAME, input: {} };
+  return [
+    { role, body: asked, heardAt: at, repliedAt: at + 1, call },
+    { role, body: called, heardAt: at + 500, repliedAt: at + 501, call: undefined },
+  ];
 }
 
 function evidence(overrides: Partial<WakeEvidence> = {}): WakeEvidence {
@@ -100,8 +110,17 @@ function evidence(overrides: Partial<WakeEvidence> = {}): WakeEvidence {
     requests: [
       ...staged('launch', PARENT_FIRST, PARENT_AFTER_TASK),
       ...staged('child', CHILD_FIRST, CHILD_CALLED),
-      ...staged('first', FIRST_ASKED, firstCalled('pong')),
-      ...staged('wake', WAKE_ASKED, wakeCalled('pong')),
+      ...timed('first', { id: 'toolu_mcp_call_first', at: 1000 }, [
+        FIRST_ASKED,
+        firstCalled('pong'),
+      ]),
+      ...timed('wake', { id: 'toolu_mcp_call_wake', at: 5000 }, [WAKE_ASKED, wakeCalled('pong')]),
+    ],
+    marks: [
+      { event: 'answered', pid: 7, at: 300 },
+      { event: 'answered', pid: 7, at: 1100 },
+      { event: 'stopped', pid: 7, at: 3300 },
+      { event: 'answered', pid: 9, at: 5050 },
     ],
     childSawRunning: false,
     quietBeforeFirst: true,
@@ -172,7 +191,7 @@ describe('wakeFailures names what the third session did not prove', () => {
     const reading = readWake(evidence());
     expect(wakeFailures(reading)).toEqual([]);
     expect(wakePassed(reading)).toBe(
-      "a sub-agent was offered ovrdroid-fixture's tools and got pong from a dormant server, the main agent's call then woke the server, the idle stop took it down 2.2s after that call (idle time 2.0s), and the next call woke it and got pong again",
+      "a sub-agent was offered ovrdroid-fixture's tools and got pong from a dormant server, the main agent's call then woke the server, the idle stop took it down 2.2s after it answered that call (idle time 2.0s), and the next call woke it and got pong again",
     );
   });
 
@@ -182,7 +201,7 @@ describe('wakeFailures names what the third session did not prove', () => {
 
   test('a stop sooner than idle time minus the slack is something other than the idle stop', () => {
     expect(wakeFailures(readWake(evidence({ stoppedAfterMs: 1400 })))).toEqual([
-      'idle stop: the server was gone 1.4s after the call, before the 2.0s idle time: something other than the idle stop took it down',
+      'idle stop: the server was gone 1.4s after it answered the call, before the 2.0s idle time: something other than the idle stop took it down',
     ]);
   });
 
@@ -290,6 +309,60 @@ describe('wakeFailures names what the third session did not prove', () => {
   });
 });
 
+function answered(pid: number, at: number): FixtureMark {
+  return { event: 'answered', pid, at };
+}
+
+function stopped(pid: number, at: number): FixtureMark {
+  return { event: 'stopped', pid, at };
+}
+
+describe("idleStopAfter times the stop from the server's own answer, not from when the model heard it", () => {
+  test('the model hearing the result late does not shorten the idle time', () => {
+    expect(idleStopAfter([answered(7, 1000), stopped(7, 3002)], 1500)).toBe(2002);
+  });
+
+  test("the main agent's call is the last answer before the model heard it, not the sub-agent's", () => {
+    const marks = [answered(5, 100), stopped(5, 2100), answered(7, 5000), stopped(7, 7001)];
+    expect(idleStopAfter(marks, 5040)).toBe(2001);
+  });
+
+  test("an answer after the model heard the result is the next call's, not this one's", () => {
+    const marks = [answered(7, 1000), stopped(7, 3000), answered(9, 6000), stopped(9, 8000)];
+    expect(idleStopAfter(marks, 1050)).toBe(2000);
+  });
+
+  test("another server's stop is not this server's", () => {
+    expect(idleStopAfter([answered(7, 1000), stopped(8, 1200)], 1050)).toBeUndefined();
+  });
+
+  test('no answer before the model heard the result times nothing', () => {
+    expect(idleStopAfter([answered(7, 2000), stopped(7, 4000)], 1000)).toBeUndefined();
+  });
+});
+
+describe('readWake times each main-agent call from the fixture timeline', () => {
+  test("the sub-agent's answer does not count for the main agent's first call", () => {
+    expect(readWake(evidence()).firstSpans).toEqual({
+      path: 'tool',
+      toAnswerMs: 99,
+      toResultMs: 400,
+    });
+  });
+
+  test('the call after the stop is timed by its own answer, not the first one', () => {
+    expect(readWake(evidence()).wakeSpans).toEqual({
+      path: 'tool',
+      toAnswerMs: 49,
+      toResultMs: 450,
+    });
+  });
+
+  test('a call the server never answered is not timed', () => {
+    expect(readWake(evidence({ marks: [] })).firstSpans).toBeUndefined();
+  });
+});
+
 describe('describeWake says it in words', () => {
   test('one line per step', () => {
     expect(describeWake(readWake(evidence()))).toBe(
@@ -298,8 +371,10 @@ describe('describeWake says it in words', () => {
         '  sub-agent: ping listed in the deferred tools, pong came back, server dormant when it started',
         "  sub-agent finished: server gone before the main agent's first call",
         "  main agent's first call: ping listed in the deferred tools, pong came back",
-        "  idle stop: the server stopped 2.2s after the main agent's call (idle time 2.0s)",
+        "    ping called as a top-level tool: the server answered 99ms after the model's call, and the model got the result 400ms after that",
+        "  idle stop: the server stopped 2.2s after it answered the main agent's call (idle time 2.0s)",
         '  main agent after the stop: ping offered as a tool, pong came back',
+        "    ping called as a top-level tool: the server answered 49ms after the model's call, and the model got the result 450ms after that",
       ].join('\n'),
     );
   });

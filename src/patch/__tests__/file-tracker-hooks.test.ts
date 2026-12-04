@@ -22,6 +22,7 @@ import {
   useScratchFolder,
   writeResultWith,
 } from './file-tracker-harness.ts';
+import type { HookRequest } from './file-tracker-harness.ts';
 import { describeStrayNames, failureOf } from './payload.ts';
 import { stockDroid } from './stock-scanner.ts';
 
@@ -29,30 +30,32 @@ useScratchFolder();
 describeStrayNames(fileTrackerPatches);
 
 describe('tracker refresh after PostToolUse hooks', () => {
-  test('the hook receives its context before the MCP identity', async () => {
+  test('the hooks receive the call, its result, its tool and its context', async () => {
     const tracker = trackedBy([]);
     const mcpIdentity = { serverName: 'fixture', toolName: 'write' };
-    const calls: unknown[][] = [];
+    const requests: HookRequest[] = [];
 
     await outcomeOf({
       tracker,
       id: 'call-mcp',
       name: 'fixture_write',
       mcpIdentity,
-      hooks: async (...args) => {
-        calls.push(args);
+      result: 'Written',
+      hooks: async (request) => {
+        requests.push(request);
         await Bun.sleep(0);
         return [];
       },
     });
 
-    expect(calls).toEqual([
-      [
-        'PostToolUse',
-        expect.objectContaining({ tool_name: 'fixture_write', hook_event_name: 'PostToolUse' }),
-        expect.objectContaining({ sessionId: 's', toolCallId: 'call-mcp', abortSignal: {} }),
-        mcpIdentity,
-      ],
+    expect(requests).toEqual([
+      {
+        toolName: 'fixture_write',
+        toolInput: { file_path: 'written.ts' },
+        toolResponse: 'Written',
+        tool: { mcpIdentity },
+        context: { toolCallId: 'call-mcp', abortSignal: {}, updateAction: undefined },
+      },
     ]);
   });
 
@@ -82,7 +85,7 @@ describe('tracker refresh after PostToolUse hooks', () => {
 
     const results = await toolCall(tracker, 'call-3', hooksRewriting([path], []));
 
-    expect(results).toEqual({ kind: 'proceed', contexts: [], systemMessages: [], errors: [] });
+    expect(results).toEqual({ llmReminders: [] });
     expect(tracker.hasFileChangedExternally(path)).toBe(false);
   });
 

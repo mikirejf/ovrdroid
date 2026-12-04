@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test';
 
 import {
   alignTokens,
+  classBodyIn,
   classHeaderIn,
   describePiece,
   methodIn,
@@ -98,6 +99,37 @@ describe('methodIn', () => {
     const module = 'class Ft{a(){return this.b(1)}b(t){return t}}';
 
     expect(methodIn(module, 'b')).toBe('b(t){return t}');
+  });
+});
+
+describe('classBodyIn', () => {
+  const sub = 'class Sub extends Ft{callTool(s,u){return super.callTool(this.i(s,u),u)}}';
+  const hub = 'class Ft{x=1;async retryServer(t){return{a:"}"}}async callTool(t){return t}}';
+
+  test('cuts the whole class around the member, and no neighbouring class', () => {
+    const module = `var a=1;${hub}${sub}`;
+
+    expect(classBodyIn(module, 'async retryServer(')).toBe(hub);
+    expect(classBodyIn('var a=1;', 'async retryServer(')).toBeUndefined();
+  });
+
+  test('a subclass method of the same name before the hub class never wins', () => {
+    const module = `${sub}${hub}`;
+    const body = classBodyIn(module, 'async retryServer(') ?? '';
+
+    expect(methodIn(module, 'callTool')).toBe(
+      'callTool(s,u){return super.callTool(this.i(s,u),u)}',
+    );
+    expect(methodIn(body, 'callTool')).toBe('async callTool(t){return t}');
+  });
+
+  test('a method only another class has is missing from the hub class', () => {
+    const module = `${hub}class Other{extra(){}}`;
+    const body = classBodyIn(module, 'async retryServer(') ?? '';
+
+    expect(methodIn(module, 'extra')).toBe('extra(){}');
+    expect(methodIn(body, 'extra')).toBeUndefined();
+    expect(readPiece('extra(){}', methodIn(body, 'extra')).kind).toBe('missing');
   });
 });
 

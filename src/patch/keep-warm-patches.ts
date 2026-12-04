@@ -35,4 +35,9 @@ export const keepWarmPatches: readonly Patch[] = [
     find: 'tree:"idle-only",settings:"immediate",',
     replace: `tree:"idle-only",${JSON.stringify(KEEP_WARM_COMMAND)}:"immediate",settings:"immediate",`,
   },
+  {
+    name: 'keep-warm-command-scope',
+    find: '"rewind-conversation":"main-chat",',
+    replace: `"rewind-conversation":"main-chat",${JSON.stringify(KEEP_WARM_COMMAND)}:"main-chat",`,
+  },
 ];

@@ -46,11 +46,11 @@ const WARM_SESSION =
   'function $ODWm($ODsess,$ODsid){return new Proxy($ODsess,{get($ODtgt,$ODkey){let $ODval=Reflect.get($ODtgt,$ODkey,$ODtgt);' +
   'if(typeof $ODval!=="function")return $ODval;if(!$ODWw.has($ODkey))return $ODval.bind($ODtgt);' +
   'return(...$ODargs)=>{if($ODtgt.currentSessionId!==$ODsid)return;' +
-  'return $ODkey==="commitTurnTokenUsage"?$ODval.call($ODtgt,{...$ODargs[0],odWarm:!0},$ODargs[1]):$ODval.apply($ODtgt,$ODargs)}}})}';
+  'return $ODkey==="commitTurnTokenUsage"?$ODval.call($ODtgt,{...$ODargs[0],odWarm:!0},...$ODargs.slice(1)):$ODval.apply($ODtgt,$ODargs)}}})}';
 
 const CLIENT =
   '$ODmake({llmClientsRef:{current:{anthropic:null,openai:null,bedrock:null,bedrockConverse:null,bedrockOpenAI:null,openaiResponsesWs:null}},abortControllerRef:{current:null},ideToolsRef:{current:null},' +
-  'getSystemPromptOverride:()=>{},getOutputStylePrompt:()=>{},isS3LoggingEnabled:()=>!1,' +
+  'getSystemPromptOverride:()=>{},getOutputStylePrompt:()=>{},getPersonalInstructions:async()=>{},isS3LoggingEnabled:()=>!1,' +
   'session:$ODWm(p(),$ODsid),settings:C(),ide:{getIdeClient:()=>{}},getRetryStrategy:()=>"no_retry"},' +
   '{emitLlmRetryStatus:!1,platformOverrides:{useOpenAIResponsesWebSocket:()=>!1}})';
 
@@ -58,7 +58,7 @@ const KIDS = 'function $ODWk($ODsid){try{return globalThis.__odKids?.($ODsid)??0
 
 const SNAPSHOT_STORE = 'Qh.set(t.sessionId,{snapshot:t,capturedBy:new WeakRef(Dt())})';
 const CHILD_TRACKER =
-  'function ST(){let e=Se(vi);if(e)return e;return zt??=new ze,zt}class he{detachedController=';
+  'name:"BackgroundTaskCompletionInjector",lifecycle:"agent",create:()=>new ze,dispose:(t)=>t.dispose()});function ST(){let t=Se(vi);if(t)return t;return zt??=new ze,zt}';
 
 const ARM =
   `function $ODWd($ODsnap){let $ODenv=Number(process.env.${WARM_DELAY_ENV});` +
@@ -97,7 +97,7 @@ export const warmerPatches: readonly Patch[] = [
     lookups: [
       'let o=ee(t.modelId);return o.modelProvider==="anthropic"&&!o.isUnknownFallback}',
       'C().getCustomModels()){return Jye({modelPolicy:C().getModelPolicy(),',
-      'function p(){let t=Te(IX);if(t)return t;if(!kv)kv=new Oi,',
+      'function p(){let t=Te(IX);if(t)return t;if(!kv)kv=new Oi,Hq(kv);return kv}',
       'n("[LLM] Failed to parse tool input JSON",{toolName:',
       `let{createOneShotSendMessageClient:c}=${STREAMING_CORE_IMPORT}`,
       'return vo(()=>Xq(e))}catch(e){return Promise.reject(e)}}takePendingMissionMetadataSync(){',
@@ -119,7 +119,7 @@ export const warmerPatches: readonly Patch[] = [
   {
     name: 'cache-warm-child-count',
     find: CHILD_TRACKER,
-    replace: `globalThis.__odKids=($ODsid)=>+ST().hasRunningChildren($ODsid);${CHILD_TRACKER}`,
+    replace: `${CHILD_TRACKER}globalThis.__odKids=($ODsid)=>+ST().hasRunningChildren($ODsid);`,
   },
   ...keepWarmPatches,
 ];

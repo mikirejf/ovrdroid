@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 
-import { EFFORTS, MATCH_NAME, subagentModelPatches } from '../subagent-model-patches.ts';
+import { EFFORTS, MATCH_NAME, PICK_CALL, subagentModelPatches } from '../subagent-model-patches.ts';
 import { describeStrayNames, patchNamed, payloadFunction } from './payload.ts';
 import { shipped, stockDroid } from './stock-scanner.ts';
 import type { DroidFields } from './subagent-model-harness.ts';
@@ -240,6 +240,42 @@ describe('the effort clamp', () => {
   });
 });
 
+interface SelectionRequest {
+  requestedComplexity?: string;
+  ownerFusionActive?: boolean;
+}
+
+interface PickInputs {
+  stock: (complexity: string) => { modelId: string };
+}
+
+function stockSelectionThroughPick(ownerFusionActive: boolean): SelectionRequest[] {
+  const requests: SelectionRequest[] = [];
+  const resolver = {
+    resolveSubagentModelSelection: (request: SelectionRequest) => {
+      requests.push(request);
+      return { modelId: 'stock-model' };
+    },
+  };
+  const run = payloadFunction<
+    [(launch: unknown, inputs: PickInputs) => { modelId: string }, typeof resolver, boolean],
+    () => string
+  >(
+    ['$ODpick', 'Ie', 's'],
+    `return()=>{let O,W,j,$ODtoolModel,$ODl={},R={metadata:{name:"worker"}},v={type:"built_in"},F,o,lw;(${PICK_CALL});return O}`,
+  );
+  const modelId = run((_launch, inputs) => inputs.stock('heavy'), resolver, ownerFusionActive)();
+  expect(modelId).toBe('stock-model');
+  return requests;
+}
+
+describe('the stock model selection the pick falls back to', () => {
+  test.each([true, false])('passes on whether fusion is active (%p)', (active) => {
+    const requests = stockSelectionThroughPick(active);
+    expect(requests).toHaveLength(1);
+    expect(requests[0]).toMatchObject({ requestedComplexity: 'heavy', ownerFusionActive: active });
+  });
+});
 describe.skipIf(stockDroid === undefined)('the shipped Task launcher', () => {
   const { patchedText, rebasedNamed } = shipped(subagentModelPatches);
 

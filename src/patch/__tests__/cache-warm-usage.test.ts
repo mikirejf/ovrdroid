@@ -19,10 +19,16 @@ interface UsageLine {
 }
 
 interface Session {
-  commitTurnTokenUsage: (usage: TurnUsage, model: string) => string;
+  commitTurnTokenUsage: (
+    usage: TurnUsage,
+    model: string,
+    route: { viaFactoryProxy: boolean },
+  ) => string;
 }
 
 const LOG = patchNamed(usagePatches, 'cache-usage-log').replace;
+
+const VIA_PROXY = { viaFactoryProxy: true };
 
 const COUNTED = {
   inputTokens: 3,
@@ -58,13 +64,17 @@ describe('cache-usage-log', () => {
   const session = buildSession();
 
   test('logs a normal request', () => {
-    expect(session.commitTurnTokenUsage({ ...COUNTED, odWarm: false }, 'claude')).toBe('committed');
+    expect(session.commitTurnTokenUsage({ ...COUNTED, odWarm: false }, 'claude', VIA_PROXY)).toBe(
+      'committed',
+    );
     expect(logged).toHaveLength(1);
     expect(logged[0]).toMatchObject({ s: 'parent', m: 'claude', cr: 12_562 });
   });
 
   test('skips the line for a warm but still commits it', () => {
-    expect(session.commitTurnTokenUsage({ ...COUNTED, odWarm: true }, 'claude')).toBe('committed');
+    expect(session.commitTurnTokenUsage({ ...COUNTED, odWarm: true }, 'claude', VIA_PROXY)).toBe(
+      'committed',
+    );
     expect(logged).toHaveLength(0);
   });
 });

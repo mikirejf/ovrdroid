@@ -124,7 +124,7 @@ const PICKER_LOOKUP = 'class uu{workingDirectory;search;constructor(';
 const FILE_COMPLETION =
   'static completeFilePath({sent:y,cursorPosition:E,selectedSuggestion:Q,readsTags:W}){';
 
-const SUGGESTIONS_DEPS = '[Wa,Ba,Yi,Mt,qt,Zt.status,Nn,_e,Pe,Ko,Aj,cs]';
+const SUGGESTIONS_DEPS = '[Wa,Ba,Yi,Mt,qt,Zt.status,Nn,_e,Pe,Ko,Aj,On,cs]';
 
 const CLEAR_PATH_SUGGESTIONS = 'Yi(),Iq.current=null';
 
@@ -169,7 +169,7 @@ export const sessionMentionPatches: readonly Patch[] = [
       CALLBACK_START,
       PICKER_LOOKUP,
       'this.search?await this.search({query:y,maxResults:r5,showHidden:',
-      'On(!1),Aj(!Pq.closedTag),En(oi),Ro(0),Qt(oi.length>0)',
+      'Aj(!Pq.closedTag),En(oi),Ro(0),Qt(oi.length>0),On(!1)',
       PO_LOOKUP,
       'catch(E){return h(E,"Error occurred while fetching file suggestions"),[]}',
       'await p().getSessionsForSelector(I())',

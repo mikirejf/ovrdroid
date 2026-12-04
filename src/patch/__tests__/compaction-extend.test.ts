@@ -30,7 +30,7 @@ type Extension = Message[] | string;
 interface Published {
   snapshot: (sessionId: string) => Snapshot | undefined;
   send: (core: null, request: Partial<Snapshot>) => Promise<string>;
-  extend: (snapshot: Snapshot, unseen: readonly Message[], text: string) => Extension;
+  extend: (snapshot: Snapshot, unseen: readonly Message[], text: string) => Promise<Extension>;
 }
 
 const EXPORTS = patchNamed(compactionPatches, 'compaction-reuse-exports').replace;
@@ -116,9 +116,9 @@ describe('compaction-reuse-exports', () => {
     expect(published.snapshot('stale')).toBeUndefined();
   });
 
-  test('extends the snapshot history with every message the snapshot missed', () => {
+  test('extends the snapshot history with every message the snapshot missed', async () => {
     const { asks, snapshot } = rebuildingSnapshot(nextRequest);
-    const history = publish().extend(snapshot, [LAST_REPLY], INSTRUCTION);
+    const history = await publish().extend(snapshot, [LAST_REPLY], INSTRUCTION);
     expect(history).toEqual([...snapshot.preparedHistory, LAST_REPLY]);
     expect(Array.isArray(history) && history[1]).toBe(snapshot.preparedHistory[1]);
     expect(asks).toHaveLength(1);
@@ -127,42 +127,44 @@ describe('compaction-reuse-exports', () => {
     expect(asks[0]?.content).toEqual([{ type: 'text', text: INSTRUCTION }]);
   });
 
-  test('accepts a rebuilt prefix that differs from the snapshot only in cache breakpoints', () => {
+  test('accepts a rebuilt prefix that differs from the snapshot only in cache breakpoints', async () => {
     const { snapshot } = rebuildingSnapshot((ask) => [
       ...nextRequest(ask)
         .slice(0, 2)
         .map((message) => withoutBreakpoints(message)),
       ...nextRequest(ask).slice(2),
     ]);
-    expect(publish().extend(snapshot, [LAST_REPLY], INSTRUCTION)).toEqual([
+    expect(await publish().extend(snapshot, [LAST_REPLY], INSTRUCTION)).toEqual([
       ...snapshot.preparedHistory,
       LAST_REPLY,
     ]);
   });
 
-  test('refuses a rebuilt prefix whose content differs from the snapshot', () => {
+  test('refuses a rebuilt prefix whose content differs from the snapshot', async () => {
     const { snapshot } = rebuildingSnapshot((ask) => [
       cachedMessage('turn-1'),
       textMessage('turn-2', 'user', 'turn-2 with an image dropped'),
       ...nextRequest(ask).slice(2),
     ]);
-    expect(publish().extend(snapshot, [LAST_REPLY], INSTRUCTION)).toBe('prefix-mismatch');
+    expect(await publish().extend(snapshot, [LAST_REPLY], INSTRUCTION)).toBe('prefix-mismatch');
   });
 
-  test('refuses a rebuild that is not longer than the snapshot', () => {
+  test('refuses a rebuild that is not longer than the snapshot', async () => {
     const { snapshot } = rebuildingSnapshot((ask) => [cachedMessage('turn-1'), ask]);
-    expect(publish().extend(snapshot, [LAST_REPLY], INSTRUCTION)).toBe('prefix-mismatch');
+    expect(await publish().extend(snapshot, [LAST_REPLY], INSTRUCTION)).toBe('prefix-mismatch');
   });
 
-  test('refuses a rebuild that does not end with the summary request', () => {
+  test('refuses a rebuild that does not end with the summary request', async () => {
     const { snapshot } = rebuildingSnapshot((ask) => nextRequest(ask).slice(0, 3));
-    expect(publish().extend(snapshot, [LAST_REPLY], INSTRUCTION)).toBe('prefix-mismatch');
+    expect(await publish().extend(snapshot, [LAST_REPLY], INSTRUCTION)).toBe('prefix-mismatch');
   });
 
-  test('refuses a rebuild that leaves out a message the snapshot missed', () => {
+  test('refuses a rebuild that leaves out a message the snapshot missed', async () => {
     const { snapshot } = rebuildingSnapshot(nextRequest);
     const dropped = textMessage('interrupted-tool-result');
-    expect(publish().extend(snapshot, [LAST_REPLY, dropped], INSTRUCTION)).toBe('unseen-messages');
+    expect(await publish().extend(snapshot, [LAST_REPLY, dropped], INSTRUCTION)).toBe(
+      'unseen-messages',
+    );
   });
 });
 
@@ -172,7 +174,12 @@ interface Conversion {
   reminders: string[];
   keepHistoryReminders: boolean;
   includeUserMessageIds: boolean;
+  chatThreadOf: ThreadOf;
   mentionsMembers: boolean;
+}
+
+interface ThreadOf {
+  threadsOf: Message[];
 }
 
 interface Converted {
@@ -200,13 +207,13 @@ interface LoopState {
 
 interface Stored {
   sessionId: string;
-  odExtend: (ask: Message) => Prepared;
+  odExtend: (ask: Message) => Promise<Prepared>;
 }
 
 describe('compaction-reuse-extender', () => {
   test.each([true, false])(
-    'rebuilds the live history with the snapshot options (mentions members: %p)',
-    (mentionsMembers) => {
+    'rebuilds the live history and its chat threads with the snapshot options (mentions members: %p)',
+    async (mentionsMembers) => {
       const includeUserMessageIds = !mentionsMembers;
       const history = [textMessage('turn-1')];
       const loop: LoopState = {
@@ -224,7 +231,7 @@ describe('compaction-reuse-extender', () => {
         oneHourConversationCache: true,
       };
       const capture = payloadFunction<unknown[], Stored>(
-        ['Yn', 'Ot', 'jt', '_t', 'DJ', 'Yt', 'ss'],
+        ['Yn', 'Ot', 'jt', '_t', 'DJ', 'Yt', 'ss', 'Di'],
         `let jn={sessionId:"s",${EXTENDER}return jn`,
       );
       const snapshot = capture.call(
@@ -238,13 +245,17 @@ describe('compaction-reuse-extender', () => {
         },
         includeUserMessageIds,
         mentionsMembers,
+        async (raw: Message[]): Promise<ThreadOf> => {
+          await Promise.resolve();
+          return { threadsOf: raw };
+        },
       );
 
       expect(stored).toEqual([snapshot]);
       loop.lastSummaryRef = 'summary written later';
       history.push(LAST_REPLY);
       const ask = textMessage('ask');
-      const rebuilt = snapshot.odExtend(ask);
+      const rebuilt = await snapshot.odExtend(ask);
       expect(rebuilt).toEqual({
         prepared: {
           converted: {
@@ -253,13 +264,15 @@ describe('compaction-reuse-extender', () => {
             reminders: ['tool catalog', 'skills reminder', 'subagent reminder'],
             keepHistoryReminders: true,
             includeUserMessageIds,
+            chatThreadOf: { threadsOf: [textMessage('turn-1'), LAST_REPLY, ask] },
             mentionsMembers,
           },
         },
         options: cacheOptions,
       });
       expect(rebuilt.options).toBe(cacheOptions);
-      expect(snapshot.odExtend(textMessage('next-ask')).options).toBe(cacheOptions);
+      const next = await snapshot.odExtend(textMessage('next-ask'));
+      expect(next.options).toBe(cacheOptions);
     },
   );
 });

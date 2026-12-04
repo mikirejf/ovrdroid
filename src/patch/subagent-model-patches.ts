@@ -92,7 +92,7 @@ const MODEL_IDS = 'function $ODids(){return[...new Set(Cs())]}';
 export const TASK_HELPERS =
   SPLIT_MODEL + MATCH_NAME + PICK_MODEL + REFUSE_RESUME_FIELDS + MODEL_IDS;
 
-export const TASK_CONFIG_LOOKUP = 'static async buildStreamJsonRpcTaskConfig(t,o){';
+export const TASK_CONFIG_LOOKUP = 'static async buildStreamJsonRpcTaskConfig(t,o,';
 
 const LOAD_DROIDS_LOOKUP = 'y=await Do().loadAllDroids(),S=o?.sessionExecutionContext';
 
@@ -116,6 +116,13 @@ const COMPLEXITY_DESCRIPTION =
   'Only the built-ins worker and explorer take a tier; every custom agent refuses one. ' +
   "When a built-in inherits this session's model, light does not reason at all where the model allows it, heavy reasons most, and the tier never raises effort above this session; it also selects the tier model when tier models are configured in settings.";
 
+const STOCK_FUSION_COMPLEXITY =
+  "Optional complexity tier. A built-in subagent runs on this session's worker model at every tier, unless settings route that tier to its own model. Ignored for custom subagents, which run on their configured model and reasoning effort, or on this session's when they inherit.";
+
+const FUSION_COMPLEXITY_DESCRIPTION =
+  `Optional complexity tier, one of ${TIERS.join(', ')}. ` +
+  'Only the built-ins worker and explorer take a tier; every custom agent refuses one.';
+
 const STOCK_COMPLEXITY_FIELD =
   'complexity:y(tte).optional().describe("Optional complexity tier. When the subagent inherits this session\'s model, caps how hard it reasons (light does not reason at all where the model allows it, heavy reasons most) and never raises it above this session. Also selects the tier model when complexity\\u2192model routing is configured in settings. Ignored for custom subagents, which run on their configured model and reasoning effort, or on this session\'s when they inherit."),';
 
@@ -123,7 +130,7 @@ const STOCK_LOOKUP =
   'E=y.find((Q)=>Q.metadata.name===l&&Q.validationResult.valid&&ub(Q.metadata.name,S))';
 
 export const STOCK_RESOLVE =
-  '{modelId:O,reasoningEffort:W,complexity:j}=Ie.resolveSubagentModelSelection({subagent:v,requestedComplexity:t.complexity,droidModel:F,dependencies:o})';
+  '{modelId:O,reasoningEffort:W,complexity:j}=Ie.resolveSubagentModelSelection({subagent:v,requestedComplexity:t.complexity,droidModel:F,dependencies:o,ownerFusionActive:s})';
 
 export const PICK_LOOKUPS: readonly string[] = ['reasoningEffort:g.modelId?lw({modelId:g.modelId,'];
 
@@ -132,7 +139,7 @@ export const PICK_CALL =
   'name:R.metadata.name,custom:v.type==="custom",fixedModel:F&&F!=="inherit"?F:void 0,' +
   'declaredModel:typeof R.metadata.model==="string"&&R.metadata.model.trim()!==""&&R.metadata.model!=="inherit"?R.metadata.model:void 0,' +
   'effort:R.metadata.reasoningEffort,' +
-  'stock:($ODc)=>Ie.resolveSubagentModelSelection({subagent:v,requestedComplexity:$ODc,droidModel:F,dependencies:o}),' +
+  'stock:($ODc)=>Ie.resolveSubagentModelSelection({subagent:v,requestedComplexity:$ODc,droidModel:F,dependencies:o,ownerFusionActive:s}),' +
   'parent:()=>Ie.resolveSubagentModelSelection({subagent:{type:"custom",droid:R},droidModel:"inherit",dependencies:o}),' +
   'lower:($ODm,$ODc,$ODe)=>lw({modelId:$ODm,complexity:$ODc,inherited:$ODe}),' +
   'clamp:($ODm,$ODe)=>lw({modelId:$ODm,inherited:$ODe,$ODclamp:!0})})';
@@ -162,6 +169,11 @@ export const subagentModelPatches: readonly Patch[] = [
       `effort:y(${EFFORT_LIST}).optional().describe(${JSON.stringify(EFFORT_DESCRIPTION)}),`,
   },
   {
+    name: 'task-fusion-complexity-description',
+    find: `ch=${JSON.stringify(STOCK_FUSION_COMPLEXITY)}`,
+    replace: `ch=${JSON.stringify(FUSION_COMPLEXITY_DESCRIPTION)}`,
+  },
+  {
     name: 'task-description-lists-model-ids',
     find: 'tool:s3e(),executorFactory:()=>new ke',
     replace:
@@ -175,10 +187,10 @@ export const subagentModelPatches: readonly Patch[] = [
   },
   {
     name: 'task-launch-splits-model-and-matches-name',
-    find: `${TASK_CONFIG_LOOKUP}if(t.resume){let X=await Do().loadAllDroids(),`,
-    lookups: [MODEL_CATALOG_LOOKUP, BUILT_INS_LOOKUP],
+    find: 'if(t.resume){let X=await Do().loadAllDroids(),',
+    lookups: [TASK_CONFIG_LOOKUP, MODEL_CATALOG_LOOKUP, BUILT_INS_LOOKUP],
     replace:
-      `${TASK_CONFIG_LOOKUP}$ODresume(t,m());let $ODdroids=await Do().loadAllDroids();` +
+      '$ODresume(t,m());let $ODdroids=await Do().loadAllDroids();' +
       'if(typeof t.subagent_type==="string")t.subagent_type=$ODname(t.subagent_type,' +
       '[...$ODdroids.map(($ODd)=>$ODd.metadata.name),' +
       '...oO(o?.sessionExecutionContext?.sessionTags??m().getCurrentSessionTags()).map(($ODb)=>$ODb.name)]);' +

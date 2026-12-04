@@ -140,8 +140,14 @@ interface CallContext {
 
 type Launcher = (call: TaskCall, context?: CallContext) => Promise<LaunchResult>;
 
+type StockLauncher = (
+  call: TaskCall,
+  context: CallContext | undefined,
+  launch: { ownerFusionActive?: boolean },
+) => Promise<LaunchResult>;
+
 const STOCK_LAUNCHER =
-  'static async buildStreamJsonRpcTaskConfig(t,o){' +
+  'static async buildStreamJsonRpcTaskConfig(t,o,{ownerFusionActive:s,fusionWorker:c,previousInvocation:a}){' +
   'if(t.resume){let X=await Do().loadAllDroids(),re=m();return{kind:"resume",droids:X,type:t.subagent_type}}' +
   'let{subagent_type:l}=t,y=await Do().loadAllDroids(),S=o?.sessionExecutionContext;return{kind:"launch",droids:y,type:l}}';
 
@@ -183,7 +189,7 @@ function builtInsFor(tags: readonly string[] | undefined): { name: string }[] {
 
 const makeLauncher = payloadFunction<
   [() => Registry, ModelTools, () => readonly string[], typeof builtInsFor, () => typeof SESSION],
-  { buildStreamJsonRpcTaskConfig: Launcher }
+  { buildStreamJsonRpcTaskConfig: StockLauncher }
 >(['Do', 'vi', 'Cs', 'oO', 'm'], `${TASK_HELPERS}return class{${patchedSource()}}`);
 
 function launcherOf(
@@ -198,13 +204,14 @@ function launcherOf(
       return droids;
     },
   };
-  return makeLauncher(
+  const launcher = makeLauncher(
     () => registry,
     MODEL_TOOLS,
     () => models,
     builtInsFor,
     () => SESSION,
-  ).buildStreamJsonRpcTaskConfig;
+  );
+  return async (call, context) => await launcher.buildStreamJsonRpcTaskConfig(call, context, {});
 }
 
 describe('the Task launcher loads the droid registry once per call', () => {

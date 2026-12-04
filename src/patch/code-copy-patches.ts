@@ -46,7 +46,7 @@ const WRAP_LINES_WHOLE = WRAP_LINES_HEAD.replace(
 ).replace('if(c<=t)a();', 'if(c<=t||$ODwhole&&o>0)a();if($ODwhole){for(let f of l)s(f);continue}');
 
 const WRAP_ENTRY =
-  'function VH(n,t){let e=Math.max(1,Math.floor(t)),r=k(n);if(h(r)<=e)return[B(r)];return H(k(n,void 0,!0),e).map(B)}';
+  'function VH(n,t){let e=Math.max(1,Math.floor(t)),r=k(n);if(h(r)<=e)return[B(r)];return H(k(n,!0),e).map(B)}';
 
 const PARAGRAPH_LINES =
   'function dS(f,w){let v=w.config.maxWidth??Pse;return f.flatMap((k)=>FO(k,v))}';
@@ -71,8 +71,8 @@ export const codeCopyPatches: readonly Patch[] = [
     name: 'code-copy-long-word-entry',
     find: WRAP_ENTRY,
     replace: WRAP_ENTRY.replace('function VH(n,t){', 'function VH(n,t,$ODwhole){').replace(
-      'H(k(n,void 0,!0),e)',
-      'H(k(n,void 0,!0),e,$ODwhole)',
+      'H(k(n,!0),e)',
+      'H(k(n,!0),e,$ODwhole)',
     ),
   },
   {

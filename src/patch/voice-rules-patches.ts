@@ -28,13 +28,27 @@ export const CUSTOM_STYLES_GLOBAL = '$ODcustomOutputStyles';
 
 export const PLAIN_COMMUNICATION_GLOBAL = '$ODplainCommunication';
 
+export const FINAL_RESPONSE_GLOBAL = '$ODfinalResponseCommunication';
+
 const DEFINITION_SECTION = 'if(n?.kind==="definition")return n.definition.promptSection;';
 
-const PLAIN_PROSE_APPEND = `f.has("plain-prose")?\`\${A}\n\n\${wTt}\`:A`;
+const FINAL_RESPONSE_EDITS =
+  '.replace("These rules cover prose shown to the user: progress notes, questions, and final responses.","These rules cover prose shown in your final response.")' +
+  `.replace(\`\${Iue}\n\`,"")`;
 
-const SYSTEM_BLOCKS = `M=he(a??tie(),y),A=oge(c?.provider,t)?M.replace(txe,ITt):M,R=[{type:"text",text:Pi},{type:"text",text:${PLAIN_PROSE_APPEND}}]`;
+const TOOL_LINE = '- Name what a tool accomplished, not the tool.';
 
-const BASE_PROMPT_END = `- Do not download protected media from sites that require authentication unless the user explicitly requested it.\n\n\${nxe}\`}`;
+const PROGRESS_NOTE_SWAP = `u.includes(Iue)?u.replace(Iue,NUe):u.replace(que,que.replace(${JSON.stringify(TOOL_LINE)},\`\${NUe}\n${TOOL_LINE}\`))`;
+
+const PLAIN_PROSE_APPEND = `y.has("plain-prose")?\`\${C}\n\n\${skt}\`:C`;
+
+const SYSTEM_BLOCKS = `u=Ie(s??pse(),S),C=_ye(n?.provider,t)?${PROGRESS_NOTE_SWAP}:u,E=[{type:"text",text:Ui},{type:"text",text:${PLAIN_PROSE_APPEND}}]`;
+
+const PLAIN_WITH_NOTE = '$ODnote?$ODplainText.replace(Iue,NUe):$ODplainText';
+
+const PLAIN_FINAL_WITH_NOTE = `globalThis.${FINAL_RESPONSE_GLOBAL}($ODnote?$ODplainText.replace(Iue,\`\${NUe}\n\${Iue}\`):$ODplainText)`;
+
+const INTERACTIVE_PROMPT_COMMUNICATION = `\${DUe}\n\${GBe}\n\n# Rich terminal output`;
 
 function stockUnlessPlain(text: string): string {
   return `\${$ODplain?"":${JSON.stringify(text)}}`;
@@ -44,7 +58,7 @@ export const voiceRulesPatches: readonly Patch[] = [
   {
     name: 'voice-rules-communication-variants',
     find: COMMUNICATION_START,
-    replace: '$ODcommunication=($ODplain)=>`# Communication\n',
+    replace: `nxe=(($ODcommunication)=>(globalThis.${PLAIN_COMMUNICATION_GLOBAL}=$ODcommunication(!0),$ODcommunication(!1)))(($ODplain)=>\`# Communication\n`,
   },
   {
     name: 'voice-rules-strip-around-progress-note',
@@ -59,8 +73,12 @@ export const voiceRulesPatches: readonly Patch[] = [
   {
     name: 'voice-rules-trim-validation',
     find: `${VALIDATION_RULE}\``,
-    lookups: [COMMUNICATION_START],
-    replace: `\${$ODplain?${JSON.stringify(OBSERVED_RESULT_RULE)}:${JSON.stringify(VALIDATION_RULE)}}\`,nxe=(globalThis.${PLAIN_COMMUNICATION_GLOBAL}=$ODcommunication(!0),$ODcommunication(!1))`,
+    replace: `\${$ODplain?${JSON.stringify(OBSERVED_RESULT_RULE)}:${JSON.stringify(VALIDATION_RULE)}}\`)`,
+  },
+  {
+    name: 'voice-rules-final-response-variant',
+    find: `que=DUe${FINAL_RESPONSE_EDITS}`,
+    replace: `$ODfinal=globalThis.${FINAL_RESPONSE_GLOBAL}=($ODtext)=>$ODtext${FINAL_RESPONSE_EDITS},que=$ODfinal(DUe)`,
   },
   {
     name: 'voice-rules-mark-custom-style',
@@ -70,11 +88,11 @@ export const voiceRulesPatches: readonly Patch[] = [
   {
     name: 'voice-rules-custom-style-prompt',
     find: SYSTEM_BLOCKS,
-    lookups: ['outputStylePrompt:s}){', BASE_PROMPT_END],
+    lookups: ['outputStylePrompt:i,personalInstructions:', INTERACTIVE_PROMPT_COMMUNICATION],
     replace:
-      `$ODcustom=!!(s&&globalThis.${CUSTOM_STYLES_GLOBAL}?.has(s)),` +
-      `M=he(a??tie(),y),$ODbase=$ODcustom?M.replace(nxe,()=>globalThis.${PLAIN_COMMUNICATION_GLOBAL}):M,` +
-      'A=oge(c?.provider,t)?$ODbase.replace(txe,ITt):$ODbase,' +
-      `R=[{type:"text",text:Pi},{type:"text",text:!$ODcustom&&${PLAIN_PROSE_APPEND}}]`,
+      `$ODcustom=!!(i&&globalThis.${CUSTOM_STYLES_GLOBAL}?.has(i)),u=Ie(s??pse(),S),` +
+      `$ODnote=_ye(n?.provider,t),$ODplainText=globalThis.${PLAIN_COMMUNICATION_GLOBAL},` +
+      `C=$ODcustom?u.replace(DUe,()=>${PLAIN_WITH_NOTE}).replace(que,()=>${PLAIN_FINAL_WITH_NOTE}):$ODnote?${PROGRESS_NOTE_SWAP}:u,` +
+      `E=[{type:"text",text:Ui},{type:"text",text:!$ODcustom&&${PLAIN_PROSE_APPEND}}]`,
   },
 ];

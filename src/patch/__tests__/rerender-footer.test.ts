@@ -41,11 +41,11 @@ interface Memoed {
 }
 
 interface Footer {
-  EB: Memoed;
-  ZG: Memoed;
-  pme: Memoed;
-  ZK: Memoed;
-  footKey: (usage: number | null | undefined) => string;
+  wge: Memoed;
+  iu1: Memoed;
+  q71: Memoed;
+  USe: Memoed;
+  footKey: (usage: number | null | undefined, ratio?: number | null) => string;
 }
 
 interface Settings {
@@ -62,18 +62,23 @@ function memo(render: () => string, compare?: Compare): Memoed {
   return { render, compare };
 }
 
-function footerWith(settings: Settings, percentCalls: number[]): Footer {
+type PercentCall = [number | null, number | null];
+
+function footerWith(settings: Settings, percentCalls: PercentCall[]): Footer {
   const reader = (): SettingsReader => ({
     getShowTokenUsageIndicator: () => settings.tokenUsage,
     getNerdFont: () => settings.nerdFont,
   });
-  const percent = (usage: number): string => {
-    percentCalls.push(usage);
-    return `${usage}%`;
+  const percent = (usage: number | null, ratio: number | null): string | null => {
+    percentCalls.push([usage, ratio]);
+    if (usage !== null && usage > 0) {
+      return `${usage}%`;
+    }
+    return ratio === null ? null : `${ratio * 100}%`;
   };
   return payloadFunction<[object, typeof memo, typeof reader, typeof percent], Footer>(
-    ['cP', 'dp', 'C', 'Mhe'],
-    `let EB=()=>"footer",ZG=()=>"status line",pme=()=>"tasks",ZK=()=>"migration";${patchNamed(rerenderPatches, 'footer-memo').replace};return{EB,ZG,pme,ZK,footKey:$ODfootKey}`,
+    ['sG', 'Qc', 'f', 'N81'],
+    `let wge=()=>"footer",iu1=()=>"status line",q71=()=>"tasks",USe=()=>"migration";${patchNamed(rerenderPatches, 'footer-memo').replace};return{wge,iu1,q71,USe,footKey:$ODfootKey}`,
   )({}, memo, reader, percent);
 }
 
@@ -103,17 +108,17 @@ function propsOf(extra: FooterProps = {}): FooterProps {
 
 describe('footer-memo', () => {
   const footer = footerWith({ tokenUsage: false, nerdFont: false }, []);
-  const same = compareOf(footer.EB);
+  const same = compareOf(footer.wge);
 
   test('the footer is wrapped with a compare, and the three labels with plain memo', () => {
-    expect(footer.EB.render()).toBe('footer');
-    expect(footer.EB.compare).toBeDefined();
-    for (const label of [footer.ZG, footer.pme, footer.ZK]) {
+    expect(footer.wge.render()).toBe('footer');
+    expect(footer.wge.compare).toBeDefined();
+    for (const label of [footer.iu1, footer.q71, footer.USe]) {
       expect(label.compare).toBeUndefined();
     }
-    expect(footer.ZG.render()).toBe('status line');
-    expect(footer.pme.render()).toBe('tasks');
-    expect(footer.ZK.render()).toBe('migration');
+    expect(footer.iu1.render()).toBe('status line');
+    expect(footer.q71.render()).toBe('tasks');
+    expect(footer.USe.render()).toBe('migration');
   });
 
   test('the same props are equal', () => {
@@ -189,10 +194,21 @@ describe('footer-memo', () => {
 
 describe('footer-memo reads what the footer reads outside its props', () => {
   test('the key follows the percentage the footer would show, so a model switch rerenders it', () => {
-    const calls: number[] = [];
+    const calls: PercentCall[] = [];
     const { footKey } = footerWith({ tokenUsage: true, nerdFont: false }, calls);
-    expect(footKey(5000)).toBe('5000%|false');
-    expect(calls).toEqual([5000]);
+    expect(footKey(5000, 0.2)).toBe('5000%|false');
+    expect(calls).toEqual([[5000, 0.2]]);
+  });
+
+  test('without usage the key follows the context ratio, as the footer does', () => {
+    const calls: PercentCall[] = [];
+    const { footKey } = footerWith({ tokenUsage: true, nerdFont: false }, calls);
+    expect(footKey(null, 0.5)).toBe('50%|false');
+    expect(footKey(null)).toBe('|false');
+    expect(calls).toEqual([
+      [null, 0.5],
+      [null, null],
+    ]);
   });
 
   test('the key follows the nerd font setting and the token usage setting', () => {
@@ -206,14 +222,10 @@ describe('footer-memo reads what the footer reads outside its props', () => {
     expect(new Set([before, withFont, withoutUsage]).size).toBe(3);
   });
 
-  test('without the indicator, or without usage, the percentage is not computed', () => {
-    const calls: number[] = [];
-    const settings = { tokenUsage: false, nerdFont: false };
-    const { footKey } = footerWith(settings, calls);
-    footKey(100);
-    settings.tokenUsage = true;
-    footKey(null);
-    footKey(0);
+  test('without the indicator the percentage is not computed', () => {
+    const calls: PercentCall[] = [];
+    const { footKey } = footerWith({ tokenUsage: false, nerdFont: false }, calls);
+    expect(footKey(100, 0.5)).toBe('|false');
     expect(calls).toEqual([]);
   });
 });
@@ -222,6 +234,6 @@ describe('footer-memo-key', () => {
   test('adds the key to the footer props and nothing else', () => {
     const patch = patchNamed(rerenderPatches, 'footer-memo-key');
     expect(patch.replace.startsWith(patch.find)).toBe(true);
-    expect(patch.replace.slice(patch.find.length)).toBe('$ODfresh:$ODfootKey(qD),');
+    expect(patch.replace.slice(patch.find.length)).toBe('$ODfresh:$ODfootKey(uv,dv),');
   });
 });

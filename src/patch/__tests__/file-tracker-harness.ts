@@ -41,13 +41,18 @@ export class FakeTracker {
   }
 }
 
-export type Hooks = (event: string, ...args: unknown[]) => Promise<object[]>;
+export interface HookRequest {
+  toolName: string;
+  toolInput: unknown;
+  toolResponse: Content;
+  tool: { mcpIdentity: object | undefined };
+  context: object;
+}
+
+export type Hooks = (request: HookRequest) => Promise<object[]>;
 
 export interface HookVerdict {
-  kind: 'proceed';
-  contexts: string[];
-  systemMessages: string[];
-  errors: string[];
+  llmReminders: string[];
 }
 
 export type Content = string | object;
@@ -82,20 +87,20 @@ const install = payloadFunction<[() => FakeTracker, EventEmitter, typeof fsPromi
 
 const afterTool = payloadFunction<
   [
-    (event: string, ...args: unknown[]) => Promise<HookVerdict>,
+    (request: HookRequest) => Promise<HookVerdict>,
     EventEmitter,
-    { id: string; name: string; tool: { mcpIdentity: object | undefined } },
+    { id: string; name: string; input: unknown; tool: { mcpIdentity: object | undefined } },
     Content,
     string | undefined,
     Tool,
   ],
   Promise<ToolOutcome>
 >(
-  ['_o', 'process', 'd', 'result', 'transformed', 'tool'],
-  'const AZ=process,I=()=>"/",JR=()=>"default",q="s",C="",w=0,o={abortController:{signal:{}}};' +
+  ['Vae', 'process', 'd', 'result', 'transformed', 'tool'],
+  'const AZ=process,o={abortController:{signal:{}}};' +
     'return(async function(){let{content:z,modelContent:re}={content:result,modelContent:transformed};' +
     `try{${beforeCall('d.id', 'd.name')}await tool();` +
-    `let x=0,${noticePatch.replace};return{results:ie,result:z,modelContent:re}}finally{${callEnd('d.id')}}}).call({context:{},updateAction:undefined})`,
+    `${noticePatch.replace}return{results:ie,result:z,modelContent:re}}finally{${callEnd('d.id')}}}).call({context:{},updateAction:undefined})`,
 );
 
 export const noteOf = payloadFunction<[], (path: string, before: string, after: string) => string>(
@@ -199,8 +204,8 @@ export function busWithListeners(tracker: FakeTracker, reads: string[] = []): Ev
 
 export async function runOn(bus: EventEmitter, call: ToolCall): Promise<ToolOutcome> {
   return await afterTool(
-    async (...args) => {
-      const results = await call.hooks(...args);
+    async (request) => {
+      const results = await call.hooks(request);
       if (results.length > 0) {
         bus.emit('project-notification', {
           notification: {
@@ -211,10 +216,15 @@ export async function runOn(bus: EventEmitter, call: ToolCall): Promise<ToolOutc
           },
         });
       }
-      return { kind: 'proceed', contexts: [], systemMessages: [], errors: [] };
+      return { llmReminders: [] };
     },
     bus,
-    { id: call.id, name: call.name ?? 'Execute', tool: { mcpIdentity: call.mcpIdentity } },
+    {
+      id: call.id,
+      name: call.name ?? 'Execute',
+      input: { file_path: 'written.ts' },
+      tool: { mcpIdentity: call.mcpIdentity },
+    },
     call.result ?? WRITE_RESULT,
     call.modelContent,
     call.tool ?? (() => {}),

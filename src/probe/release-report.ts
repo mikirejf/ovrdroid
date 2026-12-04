@@ -8,7 +8,7 @@ import { STOCK_HUB_HEADER, STOCK_HUB_METHODS } from '../patch/__tests__/mcp-hub-
 import { findMarker, patches } from '../patch/patches.ts';
 import { rebaseAll } from '../patch/rebase.ts';
 import type { PieceReading } from './align.ts';
-import { classHeaderIn, describePiece, methodIn, readPiece } from './align.ts';
+import { classBodyIn, classHeaderIn, describePiece, methodIn, readPiece } from './align.ts';
 import { formatRebases, stuckRebases, summariseRebases } from './anchors.ts';
 import { judgeBuild } from './builds.ts';
 import {
@@ -141,11 +141,18 @@ export function hub(binary: string): void {
     throw new Error(`no module defines the MCP hub (${HUB_MEMBER}); the hub moved or was renamed`);
   }
 
+  const hubClass = classBodyIn(module, HUB_MEMBER);
+  if (hubClass === undefined) {
+    throw new Error(
+      `the module with ${HUB_MEMBER} has no \`class X{\` before it; the hub class changed shape`,
+    );
+  }
+
   const readings: [string, PieceReading][] = [
     ['class header', readPiece(STOCK_HUB_HEADER, classHeaderIn(module, HUB_MEMBER))],
     ...Object.entries(STOCK_HUB_METHODS).map(([name, text]): [string, PieceReading] => [
       name,
-      readPiece(text, methodIn(module, name)),
+      readPiece(text, methodIn(hubClass, name)),
     ]),
   ];
 

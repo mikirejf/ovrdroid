@@ -8,7 +8,6 @@ const BRACED_HOME = ['$', '{HOME}'].join('');
 const HOME_DIRECTORY = '/Users/me';
 const BACKTICK = '`';
 const TEMPLATE_HOME_GLOB = [BACKTICK, '$', '{o}/*', BACKTICK].join('');
-const NEWLINE_LITERAL = [BACKTICK, '\n', BACKTICK].join('');
 
 function patched(stock: string, patch: Patch): string {
   expect(occurrences(stock, patch.find)).toBe(1);
@@ -194,13 +193,11 @@ describe('rm-protected-target asks for every spelling of home', () => {
   });
 });
 
-const STOCK_SCREEN = String.raw`function Ve(e){let t="",n=!1,r=!1;for(let i=0;i<e.length;i++){let s=e[i];if(s==="\\")return!1;if(t){if(s===t)t=""}else if(s==="'"||s==='"')t=s,n=!0;else if(/[(){}<>\r]/.test(s)||s==="#"&&(i===0||/[ \t\n;&|]/.test(e[i-1]))||/\s/.test(s)&&![" ","\t",${NEWLINE_LITERAL}].includes(s))return!1;else if(/[;&|]/.test(s)){if(!n)return!1;let o=e[i+1]===s;if(s==="&"&&!o)return!1;if(s!==";"&&o)i++;n=!1,r=s!==";"}else if(s===${NEWLINE_LITERAL}){if(n)r=!1;n=!1}else if(s!==" "&&s!=="\t")n=!0}if(t||r&&!n)return!1;return cd(e,!1).every((i)=>{let s=lT(i)[0]??"";return!no(s)&&!Qe.has(Zt(s))&&!/^[A-Za-z_][A-Za-z0-9_]*=/.test(s)})}`;
+const STOCK_SCREEN = String.raw`function V(e){let n=e.join(" "),t="";for(let i=0;i<n.length;i++){let o=n[i];if(o==="\\")return!1;if(t){if(o===t)t=""}else if(o==="'"||o==='"')t=o;else if(/[(){}<>${BACKTICK}\r]/.test(o)||o==="#"&&(i===0||/[ \t\n;&|]/.test(n[i-1])))return!1}return!t}`;
 
 function screenOf(source: string): (command: string) => boolean {
-  return payloadFunction<[], (command: string) => boolean>(
-    [],
-    `const cd=(text)=>text.split(/[;&|]+/),lT=(text)=>text.trim().split(/\\s+/),no=(word)=>word.includes("$"),Qe=new Set(["eval"]),Zt=(word)=>word;${source}return Ve`,
-  )();
+  const screen = payloadFunction<[], (words: string[]) => boolean>([], `${source}return V`)();
+  return (command) => screen(command.split(' '));
 }
 
 const stockScreen = screenOf(STOCK_SCREEN);
@@ -223,6 +220,8 @@ describe('a braced home reaches the runtime safeguards', () => {
     'rm -rf {a,b}',
     `rm -rf ${['$', '{HOME'].join('')}`,
     `rm -rf ${['$', '{HOME:-/}'].join('')}`,
+    `rm -rf ${['$', '{HOMEDIR}'].join('')}`,
+    `rm -rf ${BRACED_HOME} ${BACKTICK}x${BACKTICK}`,
     'rm -rf $(echo x)',
     'rm -rf <(x)',
   ])('%s stays out', (command) => {

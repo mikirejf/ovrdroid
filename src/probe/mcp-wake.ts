@@ -5,7 +5,12 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { MS_PER_SECOND } from '../cli.ts';
 import { MCP_IDLE_ENV } from '../patch/mcp-idle-patches.ts';
 import type { LaunchEnv } from './launch.ts';
-import { FIXTURE_TOOL_NAME } from './mcp-fixture.ts';
+import {
+  FIXTURE_NAME,
+  FIXTURE_TIMELINE,
+  FIXTURE_TOOL_NAME,
+  readFixtureTimeline,
+} from './mcp-fixture.ts';
 import { nextModelCall, writeStubSettings } from './mcp-tool-turn.ts';
 import type { AwakeCheck } from './mcp-tool-turn.ts';
 import {
@@ -13,6 +18,7 @@ import {
   CHILD_WORD,
   FIRST_SCOPE,
   FIRST_WORD,
+  idleStopAfter,
   LAUNCH_WORD,
   launchesSubagent,
   roleOf,
@@ -81,26 +87,30 @@ function serveWakeTurns(toolName: string, isAwake: AwakeCheck, root: Promise<num
         return new Response('not found', { status: 404 });
       }
       const body: unknown = await request.json();
+      const heardAt = Date.now();
       const role = roleOf(body);
-      requests.push({ role, body });
+      const heard = (call?: ToolCall) => {
+        requests.push({ role, body, heardAt, repliedAt: Date.now(), call });
+      };
       if (role === 'plain') {
+        heard();
         return eventStream(streamEvents(['ok']));
       }
       if (role === 'launch') {
-        if (launchesSubagent(body)) {
-          return eventStream(toolEvents(TASK_CALL));
-        }
-        return eventStream(streamEvents(['done']));
+        const task = launchesSubagent(body) ? TASK_CALL : undefined;
+        heard(task);
+        return eventStream(task === undefined ? streamEvents(['done']) : toolEvents(task));
       }
       if (role === 'child' && childSawRunning === undefined) {
         childSawRunning = await isAwake(await root);
       }
       const call = nextModelCall(body, toolName, scopeOf(role));
+      heard(call);
       if (call === undefined) {
         if (role === 'child') {
           childDone.resolve(true);
         } else if (role === 'first') {
-          firstAnswered.resolve(performance.now());
+          firstAnswered.resolve(Date.now());
         } else {
           woken.resolve(true);
         }
@@ -137,13 +147,13 @@ async function goneBefore(
   deadline: number,
 ): Promise<number | undefined> {
   let gone: number | undefined;
-  while (gone === undefined && performance.now() < deadline) {
+  while (gone === undefined && Date.now() < deadline) {
     // oxlint-disable-next-line no-await-in-loop
     if (await isAwake(root)) {
       // oxlint-disable-next-line no-await-in-loop
       await delay(STOP_POLL_MS);
     } else {
-      gone = performance.now();
+      gone = Date.now();
     }
   }
   return gone;
@@ -160,9 +170,24 @@ export interface WakeRun {
   env: LaunchEnv;
 }
 
-async function drive(session: Session, stub: WakeStub, isAwake: AwakeCheck): Promise<WakeEvidence> {
+function stopAfterCall(dir: string, heardAt: number): number {
+  const stoppedAfterMs = idleStopAfter(readFixtureTimeline(dir), heardAt);
+  if (stoppedAfterMs === undefined) {
+    throw new Error(
+      `${FIXTURE_NAME} left the process tree, but ${path.join(dir, FIXTURE_TIMELINE)} records no answered call followed by its stop`,
+    );
+  }
+  return stoppedAfterMs;
+}
+
+async function drive(
+  session: Session,
+  stub: WakeStub,
+  { dir, isAwake }: WakeRun,
+): Promise<WakeEvidence> {
   const evidence = (rest: Partial<WakeEvidence> = {}): WakeEvidence => ({
     requests: stub.requests(),
+    marks: readFixtureTimeline(dir),
     childSawRunning: stub.childSawRunning(),
     quietBeforeFirst: false,
     stoppedAfterMs: undefined,
@@ -172,7 +197,7 @@ async function drive(session: Session, stub: WakeStub, isAwake: AwakeCheck): Pro
   if ((await within(stub.childDone, TURN_TIMEOUT_MS)) !== true) {
     return evidence();
   }
-  const quiet = await goneBefore(isAwake, session.pid, performance.now() + STOP_LIMIT_MS);
+  const quiet = await goneBefore(isAwake, session.pid, Date.now() + STOP_LIMIT_MS);
   if (quiet === undefined) {
     return evidence();
   }
@@ -186,10 +211,11 @@ async function drive(session: Session, stub: WakeStub, isAwake: AwakeCheck): Pro
   if (goneAt === undefined) {
     return evidence({ quietBeforeFirst: true });
   }
+  const stoppedAfterMs = stopAfterCall(dir, answeredAt);
   await session.quiet(QUIET_MS, QUIET_TIMEOUT_MS);
   await send(session, `${WAKE_WORD} call the fixture tool again`);
   await within(stub.woken, TURN_TIMEOUT_MS);
-  return evidence({ quietBeforeFirst: true, stoppedAfterMs: goneAt - answeredAt });
+  return evidence({ quietBeforeFirst: true, stoppedAfterMs });
 }
 
 export async function wakeSession(
@@ -216,7 +242,7 @@ export async function wakeSession(
     });
     root.resolve(session.pid);
     try {
-      return await drive(session, stub, isAwake);
+      return await drive(session, stub, { dir, isAwake, env });
     } finally {
       await session.close();
     }

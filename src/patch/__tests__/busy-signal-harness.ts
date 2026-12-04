@@ -39,7 +39,7 @@ type Names = [
   FakeProcess,
   () => { getSessionStateManager: () => Bus },
   (bus: Bus, sessionId: string) => Agent[],
-  (sessionId: string | null | undefined) => null,
+  (sessionId: string | null | undefined, workstream: string | undefined) => null,
   (run: () => null, ms: number) => Timer,
   (timer: Timer) => null,
   (run: () => null, ms: number) => Timer,
@@ -59,10 +59,10 @@ const NAMES = [
 
 const { replace } = patchNamed(busySignalPatches, 'progress-busy-while-session-or-subagents-work');
 
-const mount = payloadFunction<Names, (props: { sessionId: string | null | undefined }) => null>(
-  NAMES,
-  `${replace};return KIe`,
-);
+const mount = payloadFunction<
+  Names,
+  (props: { sessionId: string | null | undefined; workstream: string | undefined }) => null
+>(NAMES, `${replace};return KIe`);
 
 const ESCAPE = String.fromCodePoint(0x1b);
 const BELL = String.fromCodePoint(0x07);
@@ -72,7 +72,7 @@ function payloadOf(text: string): string {
 }
 
 export interface Pane {
-  show: (sessionId: string | null | undefined) => null;
+  show: (sessionId: string | null | undefined, workstream?: string) => null;
   setWorking: (sessionId: string, state: string) => null;
   setAgents: (sessionId: string, agents: Agent[]) => null;
   emit: () => null;
@@ -84,6 +84,7 @@ export interface Pane {
   subscriptions: () => number;
   timers: () => number;
   statusBarRenders: () => string[];
+  workstreams: () => (string | undefined)[];
 }
 
 export function pane(env: Environment = {}, isTTY = true): Pane {
@@ -92,6 +93,7 @@ export function pane(env: Environment = {}, isTTY = true): Pane {
   const listeners: Listener[] = [];
   const subscribed: string[] = [];
   const rendered: string[] = [];
+  const workstreams: (string | undefined)[] = [];
   const working = new Map<string, string>();
   const agents = new Map<string, Agent[]>();
   const timers = new Map<number, Timer & { every: number }>();
@@ -139,8 +141,9 @@ export function pane(env: Environment = {}, isTTY = true): Pane {
     fakeProcess,
     () => ({ getSessionStateManager: () => bus }),
     (_bus, id) => agents.get(id) ?? [],
-    (sessionId) => {
+    (sessionId, workstream) => {
       rendered.push(String(sessionId));
+      workstreams.push(workstream);
       return null;
     },
     (run, ms) => schedule(run, ms, ms),
@@ -149,7 +152,7 @@ export function pane(env: Environment = {}, isTTY = true): Pane {
     cancel,
   );
   return {
-    show: (sessionId) => show({ sessionId }),
+    show: (sessionId, workstream) => show({ sessionId, workstream }),
     setWorking: (sessionId, state) => {
       working.set(sessionId, state);
       return null;
@@ -199,5 +202,6 @@ export function pane(env: Environment = {}, isTTY = true): Pane {
     subscriptions: () => listeners.length,
     timers: () => timers.size,
     statusBarRenders: () => rendered,
+    workstreams: () => workstreams,
   };
 }

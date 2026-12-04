@@ -15,12 +15,13 @@ const COMMAND_CHUNK =
   'var Cs=Gc({name:"vim",description:"Toggle vim keybindings for the chat input",execute:()=>({handled:!0})});' +
   'var tt={"terminal-setup":Ms,themes:Ts,tree:Bs,vim:Cs,commands:Me()},_s={};' +
   'var ot={fast:"idle-only",tree:"idle-only",settings:"immediate",quit:"interrupt",' +
-  '"terminal-setup":"immediate",themes:"immediate",vim:"immediate"};';
+  '"terminal-setup":"immediate",themes:"immediate",vim:"immediate"},ro={handoff:"main-chat","rewind-conversation":"main-chat",tui:"main-chat"};';
 
 const WIDE_COMMAND_PATCHES = new Set([
   'wide-terminal-command-catalog',
   'wide-terminal-command',
   'wide-terminal-command-busy',
+  'wide-terminal-command-scope',
 ]);
 
 interface Ephemeral {
@@ -42,6 +43,7 @@ interface Registry {
   ob: Record<string, { name: string; description: string; category: string }>;
   tt: Record<string, Command>;
   ot: Record<string, string>;
+  ro: Record<string, string>;
 }
 
 interface Run {
@@ -73,7 +75,7 @@ function commandsWith(reply: string, list: readonly Patch[] = [...WIDE, ...keepW
   const notes: Ephemeral[] = [];
   const registry = payloadFunction<[(command: Command) => Command, () => object, object], Registry>(
     ['Gc', 'Me', 'globalThis'],
-    `var Ms,Ts,Bs;${patchedChunk(list)};return{ob,tt,ot}`,
+    `var Ms,Ts,Bs;${patchedChunk(list)};return{ob,tt,ot,ro}`,
   )(
     (command) => command,
     () => ({}),
@@ -170,6 +172,12 @@ describe('the busy modes', () => {
     expect(ot['width']).toBe('immediate');
     expect(ot['tree']).toBe('idle-only');
     expect(ot['settings']).toBe('immediate');
+  });
+
+  test('/keep-warm and /width stay out of a workstream composer, like /handoff', () => {
+    const { ro } = commandsWith('x').registry;
+
+    expect(ro).toMatchObject({ [KEEP_WARM_COMMAND]: 'main-chat', width: 'main-chat' });
   });
 });
 

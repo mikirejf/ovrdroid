@@ -120,9 +120,9 @@ const AFTER_PERMISSION_FN = 'xe=()=>Xqe(g.name,';
 const RUNNER_FINALLY = '}finally{this._runningTools.delete(g.id),';
 
 const HOOKS_RUN =
-  '_o("PostToolUse",{session_id:q,transcript_path:C,cwd:I(),permission_mode:JR(w),hook_event_name:"PostToolUse",tool_name:d.name,tool_input:d.input,tool_response:z},{...this.context,updateAction:this.updateAction,sessionId:q,toolCallId:d.id,abortSignal:o.abortController.signal},d.tool.mcpIdentity)';
+  'Vae({toolName:d.name,toolInput:d.input,toolResponse:z,tool:d.tool,context:{...this.context,updateAction:this.updateAction,toolCallId:d.id,abortSignal:o.abortController.signal}})';
 
-const HOOKS_CALL = `ie=await ${HOOKS_RUN};`;
+const HOOKS_CALL = `let ie=await ${HOOKS_RUN};`;
 
 const OBSERVED_HOOKS_CALL =
   '$ODhooksRan=!1,ie=await(async()=>{' +
@@ -191,7 +191,7 @@ export const fileTrackerPatches: readonly Patch[] = [
     name: 'tool-call-done-notice',
     find: HOOKS_CALL,
     lookups: [MODEL_CONTENT_BINDING, 'AZ.emit("tool-streaming-update",'],
-    replace: FOLD_FUNCTION + TAKE_SNAPSHOT + OBSERVED_HOOKS_CALL + FOLD_NOTES,
+    replace: `let ${FOLD_FUNCTION}${TAKE_SNAPSHOT}${OBSERVED_HOOKS_CALL}${FOLD_NOTES}`,
   },
   {
     name: 'nested-tool-call-notice',

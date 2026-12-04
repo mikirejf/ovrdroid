@@ -33,7 +33,7 @@ const SKILL_BLOCK_BODY =
   'return\'<skill name="\'+ap($ODkey)+\'" filePath="\'+ap($ODskill.filePath)+\'">\\n\'+$ODskill.systemPrompt+"\\n</skill>"});' +
   'return $ODdroid.systemPrompt+"\\n\\n"+$ODblocks.join("\\n\\n")';
 
-const SKILL_PROMPT_ARGUMENT = `await(async($ODdroid)=>{${SKILL_BLOCK_BODY}})(R)`;
+const DROID_WITH_SKILLS = `{...v.droid,systemPrompt:await(async($ODdroid)=>{${SKILL_BLOCK_BODY}})(v.droid)}`;
 
 const STOCK_EXPAND_TOOLS =
   'xx=()=>vi.expandTools({tools:R.metadata.tools,model:F||"inherit"}),xy=xx();' +
@@ -121,9 +121,9 @@ export const subagentLaunchPatches: readonly Patch[] = [
   },
   {
     name: 'droid-skills-load-into-system-prompt',
-    find: 'systemPrompt:wp(R.systemPrompt,',
+    find: 'R=v.type==="custom"?v.droid:',
     lookups: [SKILL_LOOKUP, SKILL_ESCAPE_LOOKUP],
-    replace: `systemPrompt:wp(${SKILL_PROMPT_ARGUMENT},`,
+    replace: `R=v.type==="custom"?${DROID_WITH_SKILLS}:`,
   },
   {
     name: 'task-schema-readonly-field',

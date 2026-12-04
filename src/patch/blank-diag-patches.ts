@@ -64,9 +64,13 @@ const EMPTY_RENDER_DETAIL =
 
 const ROOT_MESSAGES = 'W8=x8(o3),HF=O(W8.length);HF.current=W8.length;';
 
-const STOCK_CLEARS =
-  'function EB({clearTerminalSequence:e,writeToStdout:t,invalidateOutput:n,resetStaticOutput:r=!1}){n?.(r),t(e)}' +
-  'function D5e({clearTerminalSequence:e,writeToStdout:t,invalidateOutput:n,resetStaticHeader:r,bumpStaticKey:a}){n?.(!0),t(e),r?.(),a()}';
+const CLEAR_HEAD =
+  'function EB({clearTerminalSequence:e,writeToStdout:t,invalidateOutput:n,resetStaticOutput:r=!1}){';
+
+const REBUILD_HEAD =
+  'function D5e({clearTerminalSequence:e,writeToStdout:t,invalidateOutput:n,resetStaticHeader:r,bumpStaticKey:a,replayReason:i}){';
+
+const STOCK_CLEARS = `${CLEAR_HEAD}n?.(r),t(e)}${REBUILD_HEAD}adt(i),n?.(!0),t(e),r?.(),a()}`;
 
 const AGENT_START =
   'l("[Compaction] Start (agent)",{type:"compaction",state:"start",reason:C,source:"agent"}),K9().trigger({sessionId:R.sessionId,';
@@ -131,10 +135,8 @@ export const blankDiagPatches: readonly Patch[] = [
     name: 'blank-diag-terminal-clear',
     find: STOCK_CLEARS,
     replace:
-      'function EB({clearTerminalSequence:e,writeToStdout:t,invalidateOutput:n,resetStaticOutput:r=!1}){' +
-      `${blankLog('static-reset', `{kind:r?"clear-reset":"clear",cause:${CLEAR_CAUSE}}`, StackMode.Always)},n?.(r),t(e)}` +
-      'function D5e({clearTerminalSequence:e,writeToStdout:t,invalidateOutput:n,resetStaticHeader:r,bumpStaticKey:a}){' +
-      `${blankLog('static-reset', `{kind:"rebuild",cause:${CLEAR_CAUSE}}`, StackMode.Always)},n?.(!0),t(e),r?.(),a()}`,
+      `${CLEAR_HEAD}${blankLog('static-reset', `{kind:r?"clear-reset":"clear",cause:${CLEAR_CAUSE}}`, StackMode.Always)},n?.(r),t(e)}` +
+      `${REBUILD_HEAD}${blankLog('static-reset', `{kind:"rebuild",cause:${CLEAR_CAUSE}}`, StackMode.Always)},adt(i),n?.(!0),t(e),r?.(),a()}`,
   },
   {
     name: 'blank-diag-resize-cause',

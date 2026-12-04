@@ -362,9 +362,11 @@ describe('the subscription', () => {
     ]);
   });
 
-  test('keeps the stock status component rendering', () => {
+  test('keeps the stock status component rendering, workstream state included', () => {
     const herdr = shown(HERDR);
-    expect(herdr.statusBarRenders()).toEqual(['main']);
+    herdr.show('main', 'running');
+    expect(herdr.statusBarRenders()).toEqual(['main', 'main']);
+    expect(herdr.workstreams()).toEqual([undefined, 'running']);
   });
 
   test('a throwing state manager does not break the render', () => {

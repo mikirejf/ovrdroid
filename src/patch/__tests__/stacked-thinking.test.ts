@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 
 import {
+  CUTS,
   DRAWS_NOTHING,
   HOOKS_SHOW,
   MODE,
@@ -221,8 +222,8 @@ const readMode = payloadFunction<
   ],
   { compact: boolean; stacked: boolean; baseStaticKey: number | string; messages: CutMessage[] }
 >(
-  ['Be', '$k', 'f', 'S', 'P', 'B', 'k', '_a1', 'd1'],
-  `let ${MODE.slice(0, -1)};return{compact:M1,stacked:$ODstacked,baseStaticKey:A1,messages:T1}`,
+  ['ge', 'ad', 'f', 'S', 'O', 'B', 'y', 'ND', 'pe'],
+  `let ${MODE}${CUTS.slice(0, -1)};return{compact:De,stacked:$ODstacked,baseStaticKey:He,messages:s1}`,
 );
 
 function readCuts(

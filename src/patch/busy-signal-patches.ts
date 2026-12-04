@@ -1,6 +1,6 @@
 import type { Patch } from './patches.ts';
 
-export const STOCK_STATUS_MOUNT = 'function KIe({sessionId:f}){return zY(f),null}';
+export const STOCK_STATUS_MOUNT = 'function KIe({sessionId:f,workstream:k}){return zY(f,k),null}';
 
 export const SUBAGENT_EVENTS =
   '["registered","load_state_changed","working_state_changed","metadata_updated","subagent_invocation_summary_updated"]';
@@ -27,7 +27,8 @@ export const BUSY_SIGNAL_PAYLOAD =
   `N().getSessionStateManager().subscribeToSessionEvents(${SUBAGENT_EVENTS},$ODrefresh)}catch{}` +
   '$ODrefresh()}';
 
-export const PATCHED_STATUS_MOUNT = 'function KIe({sessionId:f}){return zY(f),$ODfollow(f),null}';
+export const PATCHED_STATUS_MOUNT =
+  'function KIe({sessionId:f,workstream:k}){return zY(f,k),$ODfollow(f),null}';
 
 export const busySignalPatches: readonly Patch[] = [
   {

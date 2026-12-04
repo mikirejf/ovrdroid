@@ -41,9 +41,9 @@ const INSTRUCTION =
   `+(k?${JSON.stringify(`\n\n${CUSTOM_INSTRUCTIONS_LEAD}\n`)}+k:"")`;
 
 const EXTEND =
-  '($ODsnap,$ODunseen,$ODtext)=>{' +
+  'async($ODsnap,$ODunseen,$ODtext)=>{' +
   `let $ODnow=Date.now(),$ODask={id:"${ASK_ID_PREFIX}"+$ODnow,role:"user",content:[{type:"text",text:$ODtext}],createdAt:$ODnow,updatedAt:$ODnow},` +
-  `$ODbuilt=$ODsnap.${EXTENDER_KEY}($ODask),$ODprefix=$ODsnap.preparedHistory,` +
+  `$ODbuilt=await $ODsnap.${EXTENDER_KEY}($ODask),$ODprefix=$ODsnap.preparedHistory,` +
   '$ODkey=($ODmsg)=>JSON.stringify([$ODmsg.role,$ODmsg.content],($ODk,$ODv)=>$ODk==="cache_control"?void 0:$ODv);' +
   'if($ODbuilt.length<=$ODprefix.length||$ODbuilt.at(-1).id!==$ODask.id||' +
   '$ODprefix.some(($ODmsg,$ODat)=>$ODkey($ODmsg)!==$ODkey($ODbuilt[$ODat])))return"prefix-mismatch";' +
@@ -71,7 +71,7 @@ const REUSE =
   '$ODstop=()=>$ODcore.abortStreaming(),$ODhow,$ODhead;' +
   '$ODcore.sendMessage=async($ODarg)=>$ODseen=await $ODsend($ODarg);' +
   'S?.addEventListener("abort",$ODstop,{once:!0});' +
-  `try{let $ODhist=$ODunseen.length?globalThis.${REUSE_GLOBAL}.extend($ODsnap,$ODunseen,$ODtext):$ODsnap.preparedHistory;` +
+  `try{let $ODhist=$ODunseen.length?await globalThis.${REUSE_GLOBAL}.extend($ODsnap,$ODunseen,$ODtext):$ODsnap.preparedHistory;` +
   'if(typeof $ODhist==="string")$ODhow=$ODhist;else{qe=$ODsnap.modelId;y?.($ODsnap.modelId);' +
   `let $ODres=await globalThis.${REUSE_GLOBAL}.send($ODcore,{modelId:$ODsnap.modelId,isSpecMode:$ODsnap.isSpecMode,` +
   'reasoningEffort:$ODsnap.reasoningEffort,systemMessage:$ODsnap.systemMessage,preparedHistory:$ODhist,' +
@@ -118,13 +118,16 @@ export const compactionPatches: readonly Patch[] = [
     name: 'compaction-reuse-extender',
     find: 'capturedAt:Date.now()};DJ(jn);',
     lookups: [
-      'js=Yn({rawHistory:ae,lastSummary:this.lastSummaryRef,reminders:Ot,keepHistoryReminders:jt,includeUserMessageIds:Yt,mentionsMembers:ss})',
+      'js=Yn({rawHistory:ae,lastSummary:this.lastSummaryRef,reminders:Ot,keepHistoryReminders:jt,includeUserMessageIds:Yt,chatThreadOf:Ni,mentionsMembers:ss})',
       'this.llmCore.prepareMessagesWithCaching(js,_t),Cd={apiProviderLock:',
+      'Di=async(E)=>{if(!Yt)return;',
     ],
     replace:
-      `capturedAt:Date.now(),${EXTENDER_KEY}:(($ODrem,$ODkeep,$ODopts,$ODsum,$ODids,$ODmentions)=>($ODask)=>this.llmCore.prepareMessagesWithCaching(` +
-      'Yn({rawHistory:[...this.params.getConversationHistory(),$ODask],lastSummary:$ODsum,reminders:$ODrem,keepHistoryReminders:$ODkeep,includeUserMessageIds:$ODids,mentionsMembers:$ODmentions}),$ODopts))' +
-      '(Ot,jt,_t,this.lastSummaryRef,Yt,ss)};DJ(jn);',
+      `capturedAt:Date.now(),${EXTENDER_KEY}:(($ODrem,$ODkeep,$ODopts,$ODsum,$ODids,$ODthread,$ODmentions)=>async($ODask)=>{` +
+      'let $ODraw=[...this.params.getConversationHistory(),$ODask];return this.llmCore.prepareMessagesWithCaching(' +
+      'Yn({rawHistory:$ODraw,lastSummary:$ODsum,reminders:$ODrem,keepHistoryReminders:$ODkeep,includeUserMessageIds:$ODids,' +
+      'chatThreadOf:await $ODthread($ODraw),mentionsMembers:$ODmentions}),$ODopts)})' +
+      '(Ot,jt,_t,this.lastSummaryRef,Yt,Di,ss)};DJ(jn);',
   },
   {
     name: 'compaction-reuse-prefix',

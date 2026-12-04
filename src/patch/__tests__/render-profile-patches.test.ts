@@ -158,6 +158,7 @@ describe.skipIf(stockDroid === undefined)('the render patches fit the shipped bu
       expect(patched).not.toContain('require("scheduler")');
       expect(patched.split('globalThis.$ODr)')).toHaveLength(2);
       expect(patched).toContain(`${RENDERS_COMMAND}:"immediate",`);
+      expect(patched).toContain(`${RENDERS_COMMAND}:"main-chat",`);
       expect(patched.split(`{name:"${RENDERS_COMMAND}"`)).toHaveLength(3);
     },
     SLOW_PATCH_MS,

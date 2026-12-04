@@ -8,9 +8,12 @@ import { stdioServers } from '../mcp-children.ts';
 import {
   FIXTURE_NAME,
   FIXTURE_SCRIPT,
+  FIXTURE_TIMELINE,
   fixtureCatalogs,
   fixtureConfig,
   forgetFixtureCatalogs,
+  parseFixtureTimeline,
+  readFixtureTimeline,
   toolsCacheName,
   writeFixture,
 } from '../mcp-fixture.ts';
@@ -84,6 +87,46 @@ describe('writeFixture leaves a project Droid loads and a server that answers', 
     },
     REPLY_TIMEOUT_MS,
   );
+
+  test(
+    'the server records when it answered a tool call and when its stdin closed',
+    async () => {
+      const script = path.join(dir, FIXTURE_SCRIPT);
+      const requests = [
+        { jsonrpc: '2.0', id: 1, method: 'tools/list' },
+        { jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name: 'ping', arguments: {} } },
+      ];
+      const input = requests.map((request) => `${JSON.stringify(request)}\n`).join('');
+      const before = Date.now();
+      const server = Bun.spawn([process.execPath, script], { stdin: new Blob([input]) });
+      expect(await server.exited).toBe(0);
+      const marks = readFixtureTimeline(dir).filter((mark) => mark.pid === server.pid);
+      expect(marks.map(({ event }) => event)).toEqual(['answered', 'stopped']);
+      expect(marks.every((mark) => mark.at >= before && mark.at <= Date.now())).toBe(true);
+    },
+    REPLY_TIMEOUT_MS,
+  );
+});
+
+describe('the fixture timeline reader', () => {
+  test('keeps well-formed marks and drops anything else', () => {
+    const text = [
+      JSON.stringify({ event: 'answered', pid: 7, at: 1000 }),
+      'not json',
+      JSON.stringify({ event: 'listed', pid: 7, at: 1001 }),
+      JSON.stringify({ event: 'stopped', pid: 7 }),
+      JSON.stringify({ event: 'stopped', pid: 7, at: 3000 }),
+      '',
+    ].join('\n');
+    expect(parseFixtureTimeline(text)).toEqual([
+      { event: 'answered', pid: 7, at: 1000 },
+      { event: 'stopped', pid: 7, at: 3000 },
+    ]);
+  });
+
+  test('a fixture that never answered a call left no timeline', () => {
+    expect(readFixtureTimeline(path.join('/nonexistent', FIXTURE_TIMELINE))).toEqual([]);
+  });
 });
 
 describe('fixture catalogs are the persisted tool lists Droid seeds a new session from', () => {

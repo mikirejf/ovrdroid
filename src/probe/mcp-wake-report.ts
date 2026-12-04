@@ -1,8 +1,12 @@
 import { MS_PER_SECOND } from '../cli.ts';
 import { entriesOf, fieldsOf, worded } from './fields.ts';
 import { FIXTURE_NAME, FIXTURE_REPLY, FIXTURE_TOOL, FIXTURE_TOOL_NAME } from './mcp-fixture.ts';
+import type { FixtureMark } from './mcp-fixture.ts';
+import { describeSpans } from './mcp-tool-turn-spans.ts';
+import type { CallSpans, Exchange } from './mcp-tool-turn-spans.ts';
 import {
   OFFER_WORDS,
+  readCallSpans,
   readingFailure,
   readToolTurn,
   textsOf,
@@ -32,13 +36,13 @@ const PROMPT_ROLES: readonly (readonly [string, Role])[] = [
   [WAKE_WORD, 'wake'],
 ];
 
-export interface StagedRequest {
+export interface StagedRequest extends Exchange {
   role: Role;
-  body: unknown;
 }
 
 export interface WakeEvidence {
   requests: readonly StagedRequest[];
+  marks: readonly FixtureMark[];
   childSawRunning: boolean | undefined;
   quietBeforeFirst: boolean;
   stoppedAfterMs: number | undefined;
@@ -49,8 +53,10 @@ export interface WakeReading {
   childSawRunning: boolean;
   quietBeforeFirst: boolean;
   first: ToolTurnReading;
+  firstSpans: CallSpans | undefined;
   stoppedAfterMs: number | undefined;
   wake: ToolTurnReading;
+  wakeSpans: CallSpans | undefined;
 }
 
 function openingTexts(body: unknown): string[] {
@@ -88,16 +94,29 @@ export function launchesSubagent(body: unknown): boolean {
 }
 
 export function readWake(evidence: WakeEvidence): WakeReading {
-  const bodiesOf = (role: Role) =>
-    evidence.requests.filter((request) => request.role === role).map((request) => request.body);
+  const staged = (role: Role) => evidence.requests.filter((request) => request.role === role);
+  const bodiesOf = (role: Role) => staged(role).map((request) => request.body);
   return {
     child: readToolTurn(bodiesOf('child'), FIXTURE_TOOL_NAME),
     childSawRunning: evidence.childSawRunning === true,
     quietBeforeFirst: evidence.quietBeforeFirst,
     first: readToolTurn(bodiesOf('first'), FIXTURE_TOOL_NAME, FIRST_SCOPE),
+    firstSpans: readCallSpans(staged('first'), evidence.marks, FIRST_SCOPE),
     stoppedAfterMs: evidence.stoppedAfterMs,
     wake: readToolTurn(bodiesOf('wake'), FIXTURE_TOOL_NAME, WAKE_SCOPE),
+    wakeSpans: readCallSpans(staged('wake'), evidence.marks, WAKE_SCOPE),
   };
+}
+
+export function idleStopAfter(marks: readonly FixtureMark[], heardAt: number): number | undefined {
+  const call = marks.findLast((mark) => mark.event === 'answered' && mark.at <= heardAt);
+  if (call === undefined) {
+    return undefined;
+  }
+  const stop = marks.find(
+    (mark) => mark.event === 'stopped' && mark.pid === call.pid && mark.at >= call.at,
+  );
+  return stop === undefined ? undefined : stop.at - call.at;
 }
 
 function seconds(ms: number): string {
@@ -128,7 +147,7 @@ function stopFailure(stoppedAfterMs: number | undefined): string | undefined {
     return `idle stop: ${FIXTURE_NAME} was still running ${seconds(STOP_LIMIT_MS)} after the main agent's call, with the idle time set to ${seconds(WAKE_IDLE_MS)}`;
   }
   if (stoppedAfterMs < WAKE_IDLE_MS - IDLE_SLACK_MS) {
-    return `idle stop: the server was gone ${seconds(stoppedAfterMs)} after the call, before the ${seconds(WAKE_IDLE_MS)} idle time: something other than the idle stop took it down`;
+    return `idle stop: the server was gone ${seconds(stoppedAfterMs)} after it answered the call, before the ${seconds(WAKE_IDLE_MS)} idle time: something other than the idle stop took it down`;
   }
   return undefined;
 }
@@ -163,7 +182,7 @@ export function wakeFailures(reading: WakeReading): string[] {
 
 export function wakePassed(reading: WakeReading): string {
   const stopped = seconds(reading.stoppedAfterMs ?? 0);
-  return `a sub-agent was offered ${FIXTURE_NAME}'s tools and got ${FIXTURE_REPLY} from a dormant server, the main agent's call then woke the server, the idle stop took it down ${stopped} after that call (idle time ${seconds(WAKE_IDLE_MS)}), and the next call woke it and got ${FIXTURE_REPLY} again`;
+  return `a sub-agent was offered ${FIXTURE_NAME}'s tools and got ${FIXTURE_REPLY} from a dormant server, the main agent's call then woke the server, the idle stop took it down ${stopped} after it answered that call (idle time ${seconds(WAKE_IDLE_MS)}), and the next call woke it and got ${FIXTURE_REPLY} again`;
 }
 
 function offerLine(label: string, reading: ToolTurnReading): string {
@@ -176,7 +195,7 @@ function stopLine(reading: WakeReading): string {
   if (reading.stoppedAfterMs === undefined) {
     return `idle stop: the server was still running ${seconds(STOP_LIMIT_MS)} after the main agent's call (idle time ${seconds(WAKE_IDLE_MS)})`;
   }
-  return `idle stop: the server stopped ${seconds(reading.stoppedAfterMs)} after the main agent's call (idle time ${seconds(WAKE_IDLE_MS)})`;
+  return `idle stop: the server stopped ${seconds(reading.stoppedAfterMs)} after it answered the main agent's call (idle time ${seconds(WAKE_IDLE_MS)})`;
 }
 
 export function describeWake(reading: WakeReading): string {
@@ -185,8 +204,10 @@ export function describeWake(reading: WakeReading): string {
     `${offerLine('sub-agent', reading.child)}, server ${reading.childSawRunning ? 'already running' : 'dormant'} when it started`,
     `sub-agent finished: server ${reading.quietBeforeFirst ? 'gone' : 'still running'} before the main agent's first call`,
     offerLine("main agent's first call", reading.first),
+    `  ${describeSpans(reading.firstSpans)}`,
     stopLine(reading),
     offerLine('main agent after the stop', reading.wake),
+    `  ${describeSpans(reading.wakeSpans)}`,
   ];
   return lines.map((line, at) => (at === 0 ? line : `  ${line}`)).join('\n');
 }

@@ -77,7 +77,7 @@ interface Rule {
   odCmd?: string;
 }
 
-type Loader = (start: string) => Promise<Rule[]>;
+type Loader = (start?: string) => Promise<Rule[]>;
 
 function alwaysRule(body: string): string {
   return `---\nalwaysApply: true\n---\n${body}\n`;
@@ -130,8 +130,13 @@ afterAll(() => {
   fs.rmSync(scratch, { recursive: true, force: true });
 });
 
+type Limiter = (...args: [Rule[], string, string]) => {
+  blocks: string[];
+  includedFilePaths: string[];
+};
+
 describe('the rule loader', () => {
-  test('passes stock guidelines and cursor rules together to the size limiter', async () => {
+  test('passes stock project guidelines and project cursor rules to the size limiter', async () => {
     const guideline = {
       filePath: '/AGENTS.md',
       fileName: 'AGENTS.md',
@@ -147,12 +152,12 @@ describe('the rule loader', () => {
         typeof fs,
         typeof insideRepo,
         () => { guidelines: Rule[]; skipped: typeof skipped },
-        (...args: [Rule[], string, string]) => { blocks: string[]; includedFilePaths: string[] },
+        Limiter,
       ],
       (start: string) => Promise<{ guidelines: Rule[]; skipped: typeof skipped }>
     >(
-      ['K', 'Q', 'tt', 'En', '$fe', 'x'],
-      `${JOIN.replace}return {guidelines:t,skipped:n}}return Y`,
+      ['K', 'Q', 'tt', 'En', 'ebe', 'N'],
+      `${JOIN.replace}return {guidelines:t,skipped:n}}return ce`,
     )(
       path,
       { homedir: () => home },
@@ -165,27 +170,50 @@ describe('the rule loader', () => {
       },
     );
     const result = await join(repo);
-    expect(result.guidelines.map((rule) => rule.content)).toEqual([
-      'STOCK',
-      'ALPHA',
-      'BRAVO',
-      'MODELS',
-    ]);
+    expect(result.guidelines.map((rule) => rule.content)).toEqual(['STOCK', 'ALPHA', 'BRAVO']);
     expect(result.skipped).toBe(skipped);
     expect(calls).toEqual([
       [result.guidelines, 'coding_guidelines', 'Guidelines truncated due to size limit'],
     ]);
   });
 
-  test('lists project rules sorted by name, then the home rules', async () => {
+  test('passes stock personal guidelines and home cursor rules together to the size limiter', async () => {
+    const guideline = {
+      filePath: '/h/.factory/AGENTS.md',
+      fileName: 'AGENTS.md',
+      content: 'PERSONAL',
+      isPersonal: true,
+    };
+    const calls: [Rule[], string, string][] = [];
+    const personal = payloadFunction<
+      [typeof path, { homedir: () => string }, typeof fs, typeof insideRepo, Limiter],
+      () => Promise<string[]>
+    >(
+      ['K', 'Q', 'tt', 'En', 'N'],
+      `${HELPERS}return async()=>{let t={guidelines:[${JSON.stringify(guideline)}]};${PERSONAL.replace}]}`,
+    )(path, { homedir: () => home }, fs, insideRepo, (...args) => {
+      calls.push(args);
+      return { blocks: ['BLOCK'], includedFilePaths: [] };
+    });
+    expect(await personal()).toEqual(['BLOCK']);
+    const [[rules, ...labels] = []] = calls;
+    expect(rules?.map((rule) => rule.content)).toEqual(['PERSONAL', 'MODELS']);
+    expect(labels).toEqual([
+      'coding_guidelines',
+      'Personal guidelines truncated due to size limit',
+    ]);
+    expect(calls).toHaveLength(1);
+  });
+
+  test('lists only the project rules, sorted by name', async () => {
     const rules = await loaderWith(insideRepo)(repo);
-    expect(rules.map((rule) => rule.content)).toEqual(['ALPHA', 'BRAVO', 'MODELS']);
-    expect(rules.map((rule) => rule.isPersonal)).toEqual([false, false, true]);
+    expect(rules.map((rule) => rule.content)).toEqual(['ALPHA', 'BRAVO']);
+    expect(rules.map((rule) => rule.isPersonal)).toEqual([false, false]);
   });
 
   test('reads the git root, not the session directory', async () => {
     const rules = await loaderWith(insideRepo)(path.join(repo, 'pkg'));
-    expect(rules.map((rule) => rule.content)).toEqual(['ALPHA', 'BRAVO', 'MODELS']);
+    expect(rules.map((rule) => rule.content)).toEqual(['ALPHA', 'BRAVO']);
   });
 
   test('gives each rule its full path and file name', async () => {
@@ -195,38 +223,33 @@ describe('the rule loader', () => {
     expect(first?.odCmd).toBeUndefined();
   });
 
-  test('shows a home rule with a tilde path', async () => {
-    const rules = await loaderWith(insideRepo)(repo);
-    const personal = rules.find((rule) => rule.isPersonal);
+  test('lists the home rules as personal, with a tilde path, when given no start path', async () => {
+    const rules = await loaderWith(insideRepo)();
+    expect(rules.map((rule) => [rule.content, rule.isPersonal])).toEqual([['MODELS', true]]);
+    const [personal] = rules;
     expect(personal?.odCmd).toBe('~/.cursor/rules/models.mdc');
     expect(personal?.filePath).toBe(path.join(home, '.cursor', 'rules', 'models.mdc'));
   });
 
   test('uses the session directory itself outside a git repository', async () => {
     const rules = await loaderWith(() => null)(path.join(scratch, 'plain'));
-    expect(rules.map((rule) => rule.content)).toEqual(['OWN', 'MODELS']);
+    expect(rules.map((rule) => rule.content)).toEqual(['OWN']);
   });
 
-  test('finds no project rules in a subfolder of a non-git directory', async () => {
-    const rules = await loaderWith(() => null)(path.join(scratch, 'plain', 'deep'));
-    expect(rules.map((rule) => rule.content)).toEqual(['MODELS']);
-  });
-
-  test('loads the home rules once when the session starts in the home directory', async () => {
-    const rules = await loaderWith(() => null)(home);
-    expect(rules.map((rule) => [rule.content, rule.isPersonal])).toEqual([['MODELS', true]]);
-  });
-
-  test('loads the home rules once when the git root is the home directory', async () => {
-    const rules = await loaderWith(() => home)(path.join(home, 'elsewhere'));
-    expect(rules.map((rule) => [rule.content, rule.isPersonal])).toEqual([['MODELS', true]]);
+  test.each([
+    ['in a subfolder of a non-git directory', (): null => null, ['plain', 'deep']],
+    ['when the session starts in the home directory', (): null => null, ['home']],
+    ['when the git root is the home directory', () => home, ['home', 'elsewhere']],
+  ] as const)('finds no project rules %s', async (_case, gitRoot, parts) => {
+    expect(await loaderWith(gitRoot)(path.join(scratch, ...parts))).toEqual([]);
   });
 
   test('returns nothing when no rules folder exists', async () => {
     const empty = path.join(scratch, 'empty');
     fs.mkdirSync(empty);
-    const rules = await loaderWith(() => null, path.join(scratch, 'nobody'))(empty);
-    expect(rules).toEqual([]);
+    const loader = loaderWith(() => null, path.join(scratch, 'nobody'));
+    expect(await loader(empty)).toEqual([]);
+    expect(await loader()).toEqual([]);
   });
 
   test('skips a file that cannot be read', async () => {
@@ -236,20 +259,6 @@ describe('the rule loader', () => {
 });
 
 describe('the command line shown for a rule', () => {
-  const personalCheck = payloadFunction<[() => string[]], (entry: { cmd: string }) => boolean>(
-    ['Ite'],
-    `return ${PERSONAL.replace}`,
-  )(() => ['.factory', '.agents', '.agent']);
-
-  test.each([
-    ['an AGENTS.md in the factory folder', 'cat ~/.factory/AGENTS.md', true],
-    ['a home rule', 'cat ~/.cursor/rules/models.mdc', true],
-    ['a project rule', 'cat /work/repo/.cursor/rules/a.mdc', false],
-    ['a project AGENTS.md', 'cat /work/repo/AGENTS.md', false],
-  ])('%s counts as personal: %s', (_case, cmd, expected) => {
-    expect(personalCheck({ cmd })).toBe(expected);
-  });
-
   const display = payloadFunction<[typeof path], (entry: Partial<Rule>) => string>(
     ['K'],
     `return ${SHOW_PATH.replace}\`~/\${K.basename(K.dirname(e.filePath))}/\${e.fileName}\`}`,
@@ -282,8 +291,8 @@ type Lookup = (cwd: string) => string;
 
 function workspaceLines(cwd: string | undefined, shell: string): string {
   return payloadFunction<[string | undefined, () => string], string>(
-    ['C', 'pve'],
-    `return [C?pve(C):"",${TRANSCRIPTS_LINE}].filter(Boolean).join("\\n")`,
+    ['l', 'f4t'],
+    `return [l?f4t(l):"",${TRANSCRIPTS_LINE}].filter(Boolean).join("\\n")`,
   )(cwd, () => shell);
 }
 
@@ -370,12 +379,20 @@ describe.skipIf(stock === undefined)('the shipped system info code', () => {
     },
   );
 
-  test('the rules join the list before the size limit is applied', () => {
-    const start = patchedText.indexOf('...await $ODrules(');
-    const limit = patchedText.indexOf(
+  test.each([
+    [
+      'project',
+      '...await $ODrules(e)',
       '"coding_guidelines","Guidelines truncated due to size limit"',
-      start,
-    );
+    ],
+    [
+      'home',
+      '...await $ODrules()',
+      '"coding_guidelines","Personal guidelines truncated due to size limit"',
+    ],
+  ])('the %s rules join the list before the size limit is applied', (_case, call, limiter) => {
+    const start = patchedText.indexOf(call);
+    const limit = patchedText.indexOf(limiter, start);
     expect(start).toBeGreaterThan(-1);
     expect(limit).toBeGreaterThan(start);
   });

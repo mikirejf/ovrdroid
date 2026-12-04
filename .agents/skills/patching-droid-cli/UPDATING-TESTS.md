@@ -45,7 +45,8 @@ Every other stock-reading test finds its code by shape, so it survives renames a
 
 - **Find code by shape.** A regex of the function body, its export name read from the module's
   `export{…}` (`denylist-heredoc.test.ts`). Match a minified name with `[\w$]+`; `\w+` breaks the
-  release the minifier first hands out a `$` name.
+  release the minifier first hands out a `$` name. When upstream inserts a step or an argument into
+  the matched code, make the new piece optional, `(?:…)?`, so the regex holds on both releases.
 - **Take stock names from the rebase, never from a letter.** Count `rebase.find` from `rebaseAll`,
   not a raw `PATCH.find`; read a captured binding with `renamed(rebase)`
   (`session-mention-keys.ts`); slice stock text on rebased markers. Assert a patch landed by

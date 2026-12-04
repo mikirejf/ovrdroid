@@ -34,20 +34,23 @@ function titleModelsIn(world: World): string {
     world.sessionModel === undefined
       ? { modelId: 'gpt-6-sol' }
       : { modelId: world.sessionModel, customModel: { id: world.sessionModel } };
-  const stockModels = (modelId: string, sessionId: string) => {
+  const stockModels = (modelId: string) => {
     expect(modelId).toBe('gpt-6-sol');
-    expect(sessionId).toBe('title-session');
-    return [STOCK_FALLBACK, 'gpt-6-sol'].filter((id) => builtInAllowed(id)).slice(0, STOCK_TRIES);
+    return {
+      modelIds: [STOCK_FALLBACK, 'gpt-6-sol']
+        .filter((id) => builtInAllowed(id))
+        .slice(0, STOCK_TRIES),
+      usesPolicyDefault: false,
+    };
   };
   return payloadFunction<
-    [typeof builtInAllowed, () => typeof settings, typeof stockPick, typeof stockModels, string],
+    [typeof builtInAllowed, () => typeof settings, typeof stockPick, typeof stockModels],
     string
-  >(['ps', 'C', 'AC', 'Jn', 't'], `${PATCH.replace}$ODresult=M.join(",");return $ODresult`)(
+  >(['fl', 'f', 'Iy', 'qr'], `${PATCH.replace}$ODresult=v.modelIds.join(",");return $ODresult`)(
     builtInAllowed,
     () => settings,
     stockPick,
     stockModels,
-    'title-session',
   );
 }
 

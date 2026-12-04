@@ -19,9 +19,9 @@ export const usagePatches: readonly Patch[] = [
   },
   {
     name: 'cache-usage-log',
-    find: 'commitTurnTokenUsage(t,s){if(!this.currentSessionId)return;',
+    find: 'commitTurnTokenUsage(t,s,{viaFactoryProxy:o}){if(!this.currentSessionId)return;',
     replace:
-      'commitTurnTokenUsage(t,s){if(!this.currentSessionId)return;' +
+      'commitTurnTokenUsage(t,s,{viaFactoryProxy:o}){if(!this.currentSessionId)return;' +
       `if(!t.odWarm){${USAGE_LOG_OPEN}__odUsage({t:Date.now(),s:this.currentSessionId,m:s,in:t.inputTokens,cr:t.cacheReadTokens,cw:t.cacheCreationTokens,out:t.outputTokens,th:t.thinkingTokens})}`,
   },
   {

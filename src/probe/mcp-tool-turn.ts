@@ -6,13 +6,25 @@ import type { Fields } from './fields.ts';
 import { entriesOf, fieldsOf, worded } from './fields.ts';
 import { launchEnv, race } from './launch.ts';
 import type { LaunchEnv } from './launch.ts';
-import { FIXTURE_NAME, FIXTURE_REPLY, FIXTURE_TOOL, FIXTURE_TOOL_NAME } from './mcp-fixture.ts';
+import {
+  FIXTURE_NAME,
+  FIXTURE_REPLY,
+  FIXTURE_TOOL,
+  FIXTURE_TOOL_NAME,
+  readFixtureTimeline,
+} from './mcp-fixture.ts';
+import type { FixtureMark } from './mcp-fixture.ts';
+import { spansBetween } from './mcp-tool-turn-spans.ts';
+import type { CallSpans, Exchange } from './mcp-tool-turn-spans.ts';
 import { Ledger } from './owned-sessions.ts';
 import { ENTER } from './session.ts';
 import type { Session } from './session.ts';
 import { toolNamesIn, toolResultsIn } from './stale-edit-cases.ts';
 import type { StubCall, ToolResult } from './stale-edit-cases.ts';
 import { streamEvents, stubSettings, toolEvents } from './stub-model.ts';
+import type { ToolCall } from './stub-model.ts';
+
+export { describeSpans } from './mcp-tool-turn-spans.ts';
 
 const SEARCH_TOOL = 'ToolSearch';
 const SCRIPT_TOOL = 'Script';
@@ -47,6 +59,7 @@ export interface ToolTurnReading {
 export interface ToolTurnResult {
   reading: ToolTurnReading;
   awake: boolean | undefined;
+  spans: CallSpans | undefined;
 }
 
 export type AwakeCheck = (root: number) => Promise<boolean>;
@@ -194,6 +207,32 @@ export function readingFailure(
   return undefined;
 }
 
+function asUse(call: ToolCall): ToolUse {
+  return {
+    id: call.id ?? '',
+    name: call.name,
+    script: worded(fieldsOf(call.input), 'script'),
+  };
+}
+
+export function readCallSpans(
+  exchanges: readonly Exchange[],
+  marks: readonly FixtureMark[],
+  scope?: Scope,
+): CallSpans | undefined {
+  const at = exchanges.findIndex(
+    ({ call }) => call !== undefined && isFixtureCall(asUse(call), FIXTURE_TOOL_NAME),
+  );
+  const calling = exchanges[at];
+  const resulting = exchanges
+    .slice(at + 1)
+    .find(({ body }) => resultOf(body, FIXTURE_TOOL_NAME, scope?.marker) !== undefined);
+  if (calling?.call === undefined || resulting === undefined) {
+    return undefined;
+  }
+  return spansBetween({ ...calling, call: calling.call }, resulting, marks);
+}
+
 export function readToolTurn(
   bodies: readonly unknown[],
   toolName: string,
@@ -222,12 +261,9 @@ function eventStream(events: readonly string[]): Response {
   return new Response(events.join(''), { headers: { 'content-type': 'text/event-stream' } });
 }
 
-function serveToolTurns(
-  toolName: string,
-  root: Promise<number>,
-  isAwake: AwakeCheck,
-): ToolTurnServer {
-  const bodies: unknown[] = [];
+function serveToolTurns(dir: string, root: Promise<number>, isAwake: AwakeCheck): ToolTurnServer {
+  const toolName = FIXTURE_TOOL_NAME;
+  const exchanges: Exchange[] = [];
   const ended = Promise.withResolvers<boolean>();
   let awake: boolean | undefined;
   const server = Bun.serve({
@@ -238,14 +274,19 @@ function serveToolTurns(
         return new Response('not found', { status: 404 });
       }
       const body: unknown = await request.json();
-      bodies.push(body);
+      const heardAt = Date.now();
+      const heard = (call?: ToolCall) => {
+        exchanges.push({ heardAt, repliedAt: Date.now(), body, call });
+      };
       if (toolNamesIn(body).length === 0) {
+        heard();
         return eventStream(streamEvents(['ok']));
       }
       if (awake === undefined && resultOf(body, toolName) !== undefined) {
         awake = await isAwake(await root);
       }
       const call = nextModelCall(body, toolName);
+      heard(call);
       if (call === undefined) {
         ended.resolve(true);
         return eventStream(streamEvents(['done']));
@@ -256,7 +297,14 @@ function serveToolTurns(
   return {
     url: `http://127.0.0.1:${server.port}`,
     ended: ended.promise,
-    result: () => ({ reading: readToolTurn(bodies, toolName), awake }),
+    result: () => ({
+      reading: readToolTurn(
+        exchanges.map(({ body }) => body),
+        toolName,
+      ),
+      awake,
+      spans: readCallSpans(exchanges, readFixtureTimeline(dir)),
+    }),
     stop: async () => {
       await server.stop(true);
     },
@@ -278,7 +326,7 @@ export interface InteractiveTurn {
 
 export function interactiveTurn(dir: string, isAwake: AwakeCheck): InteractiveTurn {
   const root = Promise.withResolvers<number>();
-  const server = serveToolTurns(FIXTURE_TOOL_NAME, root.promise, isAwake);
+  const server = serveToolTurns(dir, root.promise, isAwake);
   return {
     env: { FACTORY_RUNTIME_SETTINGS_PATH: writeStubSettings(dir, 'interactive', server.url) },
     ask: async (session) => {
@@ -307,7 +355,7 @@ export async function execToolTurn(
   { dir, isAwake, env }: ExecTurnRun,
 ): Promise<ToolTurnResult> {
   const root = Promise.withResolvers<number>();
-  const server = serveToolTurns(FIXTURE_TOOL_NAME, root.promise, isAwake);
+  const server = serveToolTurns(dir, root.promise, isAwake);
   const flags = path.join(dir, 'feature-flags.json');
   writeFileSync(flags, JSON.stringify({ flags: {}, configs: {} }));
   const settings = writeStubSettings(dir, 'exec', server.url);

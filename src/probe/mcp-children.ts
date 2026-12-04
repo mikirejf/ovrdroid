@@ -16,7 +16,13 @@ import {
 } from './mcp-fixture.ts';
 import { COLD_START_TIMEOUT_MS, mcpStartTimeout, readMcpStart } from './mcp-start.ts';
 import type { AwakeCheck, ToolTurnResult } from './mcp-tool-turn.ts';
-import { execToolTurn, interactiveTurn, OFFER_WORDS, readingFailure } from './mcp-tool-turn.ts';
+import {
+  describeSpans,
+  execToolTurn,
+  interactiveTurn,
+  OFFER_WORDS,
+  readingFailure,
+} from './mcp-tool-turn.ts';
 import { describeWake, readWake, wakeFailures, wakePassed } from './mcp-wake-report.ts';
 import type { WakeReading } from './mcp-wake-report.ts';
 import { wakeSession } from './mcp-wake.ts';
@@ -202,7 +208,7 @@ export function describeLaunches(launches: McpLaunches): string {
   ].join('\n');
 }
 
-function describeTurn({ mode, reading, awake }: ModeReading): string {
+function describeTurn({ mode, reading, awake, spans }: ModeReading): string {
   const offered = reading.offered === undefined ? 'not offered' : OFFER_WORDS[reading.offered];
   const answer = reading.ponged ? `${FIXTURE_REPLY} came back` : `no ${FIXTURE_REPLY}`;
   const woke = (() => {
@@ -213,7 +219,7 @@ function describeTurn({ mode, reading, awake }: ModeReading): string {
       ? 'server running when the result came back (woke)'
       : 'server not running when the result came back';
   })();
-  return `${mode}: ${FIXTURE_TOOL} ${offered}, ${answer}, ${woke}`;
+  return `${mode}: ${FIXTURE_TOOL} ${offered}, ${answer}, ${woke}\n  ${describeSpans(spans)}`;
 }
 
 export function describeToolTurns(turns: readonly ModeReading[]): string {

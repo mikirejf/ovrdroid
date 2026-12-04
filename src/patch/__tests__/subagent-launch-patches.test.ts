@@ -26,11 +26,10 @@ interface Droid {
 
 type Registry = () => Promise<readonly Skill[]>;
 type Rewrite = (value: string) => string;
-type SystemPromptBuilder = () => Promise<{ systemPrompt: string }>;
-type PromptBindings = [wp: Rewrite, R: Droid, vT: Registry, Lt: Rewrite, ap: Rewrite];
-type PromptFactory = (...bindings: PromptBindings) => SystemPromptBuilder;
-
-const CONTRACT = 'Subagent contract: stand-in';
+type Subagent = { type: 'custom'; droid: Droid } | { type: 'built_in'; config: { name: string } };
+type DroidBuilder = () => Promise<Droid | null>;
+type PromptBindings = [v: Subagent, vT: Registry, Lt: Rewrite, ap: Rewrite];
+type PromptFactory = (...bindings: PromptBindings) => DroidBuilder;
 
 const NAME_RULE_ERROR = 'Skill name must contain only lowercase letters, numbers, and hyphens';
 
@@ -74,14 +73,6 @@ function escapeAttribute(value: string): string {
     .replaceAll(/[\n\r\t]/gu, ' ');
 }
 
-function withContract(body: string): string {
-  return `${body.trim()}\n\n${CONTRACT}`;
-}
-
-function keepBody(body: string): string {
-  return body;
-}
-
 function droidWith(skills: string[] | undefined, name = 'poteto-agent'): Droid {
   const droid: Droid = { metadata: { name }, systemPrompt: 'You are the agent.' };
   if (skills !== undefined) {
@@ -90,20 +81,38 @@ function droidWith(skills: string[] | undefined, name = 'poteto-agent'): Droid {
   return droid;
 }
 
-function promptFactory(): PromptFactory {
+function droidFactory(): PromptFactory {
   const { replace } = patchNamed(subagentLaunchPatches, 'droid-skills-load-into-system-prompt');
-  return payloadFunction<PromptBindings, SystemPromptBuilder>(
-    ['wp', 'R', 'vT', 'Lt', 'ap'],
-    `let z=0;return async()=>({${replace}z)})`,
+  return payloadFunction<PromptBindings, DroidBuilder>(
+    ['v', 'vT', 'Lt', 'ap'],
+    `return async()=>{let ${replace}null;return R}`,
   );
 }
 
-function promptFor(droid: Droid, registry: readonly Skill[]): SystemPromptBuilder {
-  return promptFactory()(withContract, droid, registryOf(registry), normalizeName, escapeAttribute);
+function launchedDroid(droid: Droid, registry: readonly Skill[], lookups?: { count: number }) {
+  return droidFactory()(
+    { type: 'custom', droid },
+    registryOf(registry, lookups),
+    normalizeName,
+    escapeAttribute,
+  );
+}
+
+function promptFor(
+  droid: Droid,
+  registry: readonly Skill[],
+): () => Promise<{ systemPrompt: string }> {
+  return async () => {
+    const launched = await launchedDroid(droid, registry)();
+    if (launched === null) {
+      throw new TypeError('a custom droid launched as nothing');
+    }
+    return launched;
+  };
 }
 
 describe('a droid with skills gets each skill body in its system prompt', () => {
-  test('the block names the skill and its file, between the droid body and the contract', async () => {
+  test('the block names the skill and its file, after the droid body', async () => {
     const { systemPrompt } = await promptFor(droidWith(['poteto-mode']), [POTETO])();
     expect(systemPrompt).toBe(
       [
@@ -112,10 +121,15 @@ describe('a droid with skills gets each skill body in its system prompt', () => 
         '<skill name="poteto-mode" filePath="/home/me/.agents/skills/poteto-mode/SKILL.md">',
         '# Poteto\nRead every principle first.',
         '</skill>',
-        '',
-        CONTRACT,
       ].join('\n'),
     );
+  });
+
+  test('the launched droid keeps every other field, and the loaded droid is left as it was', async () => {
+    const droid = droidWith(['poteto-mode']);
+    const launched = await launchedDroid(droid, [POTETO])();
+    expect(launched?.metadata).toBe(droid.metadata);
+    expect(droid.systemPrompt).toBe('You are the agent.');
   });
 
   test('a skill that the model may not invoke still loads', async () => {
@@ -133,7 +147,6 @@ describe('a droid with skills gets each skill body in its system prompt', () => 
     ])();
     expect(systemPrompt.indexOf('BBB')).toBeGreaterThan(-1);
     expect(systemPrompt.indexOf('BBB')).toBeLessThan(systemPrompt.indexOf('AAA'));
-    expect(systemPrompt.indexOf('AAA')).toBeLessThan(systemPrompt.indexOf(CONTRACT));
   });
 
   test('a skill listed twice loads once', async () => {
@@ -160,14 +173,20 @@ describe('a droid without skills keeps the stock system prompt', () => {
   ])('%s', async (_label, skills) => {
     const lookups = { count: 0 };
     const droid = droidWith(skills);
-    const { systemPrompt } = await promptFactory()(
-      keepBody,
-      droid,
-      registryOf([], lookups),
+    const launched = await launchedDroid(droid, [], lookups)();
+    expect(launched?.systemPrompt).toBe(droid.systemPrompt);
+    expect(lookups.count).toBe(0);
+  });
+
+  test('a built-in droid is left to the stock path and loads no skills', async () => {
+    const lookups = { count: 0 };
+    const launched = await droidFactory()(
+      { type: 'built_in', config: { name: 'worker' } },
+      registryOf([POTETO], lookups),
       normalizeName,
       escapeAttribute,
     )();
-    expect(systemPrompt).toBe(droid.systemPrompt);
+    expect(launched).toBeNull();
     expect(lookups.count).toBe(0);
   });
 });

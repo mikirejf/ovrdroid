@@ -52,9 +52,9 @@ export const skillCarryPatches: readonly Patch[] = [
   },
   {
     name: 'compaction-leaves-out-skills-typed-in-kept-messages',
-    find: 'ee=se(ee);let no=Xe({text:ee,systemInfo:c,...L}),ct=du(ee),so=p.slice(b)',
+    find: 'let no=Xe({text:ee,systemInfo:c,...L}),ct=du(ee),so=p.slice(b)',
     replace:
-      'ee=se(ee);{let $ODtyped=new Set;' +
+      '{let $ODtyped=new Set;' +
       'for(let $ODmsg of p.slice(b))if($ODmsg.role==="user"&&Array.isArray($ODmsg.content))' +
       'for(let $ODblock of $ODmsg.content)if($ODblock.type==="text"&&$ODblock.text)' +
       `for(let $ODhit of $ODblock.text.matchAll(${TYPED_SKILL}))$ODtyped.add($ODhit[2]);` +

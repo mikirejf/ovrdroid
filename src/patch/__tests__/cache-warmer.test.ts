@@ -193,6 +193,7 @@ describe('the warm client', () => {
     expect(world.built).toHaveLength(1);
     expect(world.built[0]?.deps.getTools).toBeUndefined();
     expect(world.built[0]?.deps.getRetryStrategy()).toBe('no_retry');
+    expect(await world.built[0]?.deps.getPersonalInstructions()).toBeUndefined();
     expect(world.built[0]?.options.emitLlmRetryStatus).toBe(false);
     expect(world.built[0]?.options.platformOverrides.useOpenAIResponsesWebSocket()).toBe(false);
   });
@@ -202,13 +203,15 @@ describe('the warm client', () => {
     world.request(1);
 
     await world.fireCurrent();
-    world.built[0]?.deps.session.commitTurnTokenUsage({ inputTokens: 3 }, 'claude');
+    world.built[0]?.deps.session.commitTurnTokenUsage({ inputTokens: 3 }, 'claude', {
+      viaFactoryProxy: true,
+    });
 
     expect(world.writes).toEqual([
       {
         method: 'commitTurnTokenUsage',
         sessionId: SESSION,
-        args: [{ inputTokens: 3, odWarm: true }, 'claude'],
+        args: [{ inputTokens: 3, odWarm: true }, 'claude', { viaFactoryProxy: true }],
       },
     ]);
   });
@@ -234,7 +237,7 @@ describe('the warm client', () => {
     await world.fireCurrent();
     world.current = OTHER_SESSION;
     const session = world.built[0]?.deps.session;
-    session?.commitTurnTokenUsage({ inputTokens: 3 }, 'claude');
+    session?.commitTurnTokenUsage({ inputTokens: 3 }, 'claude', { viaFactoryProxy: true });
     session?.addTokenUsage({ inputTokens: 3 }, true);
     session?.recordTimeToFirstToken(120);
 
@@ -363,7 +366,7 @@ describe('counting children', () => {
   const countWith = payloadFunction<
     [() => null, symbol, null, new () => object],
     (sessionId: string) => number
-  >(['Se', 'vi', 'zt', 'ze'], `${CHILD_COUNT}0}return globalThis.__odKids`);
+  >(['Se', 'vi', 'zt', 'ze'], `void({${CHILD_COUNT}return globalThis.__odKids`);
 
   test.each([
     [true, 1],

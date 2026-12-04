@@ -48,9 +48,11 @@ When you delete a patch:
 ## missing
 
 - **The code is still there, nearly unchanged.** The `find` reaches past what its `replace`
-  changes, and that extra code moved (a call split into its own statement, a parameter list that
-  gained a parameter or turned `t:n` into `t`). `probe grep` a literal from the body on both
-  releases, then cut the `find` to the span the `replace` edits.
+  changes, and that extra code moved: a call split into its own statement, a parameter list that
+  gained a parameter or turned `t:n` into `t`, a `};` now followed by `,x=…`, a hook dependency
+  array with a new entry, declarations inserted mid-chain. `probe grep` a literal from the body on
+  both releases, then cut the `find` to the span the `replace` edits; when one patch edits two spots
+  that now have new code between them, split it into a `<name>-<part>` companion.
 - **The literal you walk out from lands in code of a different form.** Upstream rewrote the site;
   port the payload's intent (see [Porting rewritten code](#porting-rewritten-code)).
 
@@ -60,8 +62,9 @@ When you delete a patch:
   keyword or literal, or extend it into the literal value it assigns.
 - **A new module copies your constants** (a timeout list declared twice). Widen into the whole
   declaration, then `probe grep` the result to confirm it is the module you meant.
-- **Upstream added a second reader of the flag you patch.** Patch where the flag is built rather
-  than where one reader reads it, so every reader, and the next, is covered.
+- **Upstream added a second reader of the flag or value you patch** (a value read in two branches, a
+  prompt string copied for a new mode). Patch where it is built rather than where one reader reads
+  it, so every reader, and the next, is covered; a copied literal gets a sibling patch.
 
 ## no-tail
 
@@ -83,8 +86,10 @@ with `lookups.slice(0, i)` for each `i`: the first `i` that reports `no-lookup` 
   definition (`X=(a)=>…`), not from another call the next rewrite can drop.
 - **The snippet is in the bundle, but in another chunk.** Capture the same binding from a use that
   stayed in the `find`'s module and check it with `probe names`; when none is left, move the `find`.
-- **It quotes a function header.** Upstream added a parameter. Read what it does and check the
-  payload's calls, which pass fewer arguments, never reach the code that reads it.
+- **It quotes a function header.** Upstream added a parameter, and every patch quoting `name(t,o){`
+  drifts at once. Quote headers as `name(t,o,`, and start a `find` at the first body statement.
+  Then search the set for the method: a payload that calls or proxies it with a fixed argument list
+  throws at runtime while every check stays clean. Forward `...args`.
 - **Only a lookup broke.** The rewritten code is usually unchanged; still read it for upstream now
   doing the payload's job, and for a binding that changed kind (a `let` the payload reassigns
   becoming a `const`).
@@ -134,8 +139,9 @@ names its author had open, so search the other platform by shape, or read the re
 
 - Port the payload's intent into the new form instead of forcing the old form back. When inline
   styles replace a style registry, the patches that registered styles merge into those that paint.
-- **Upstream split one method in two** (a thin wrapper around a new method holding the old body).
-  Move the patch onto the method with the old body and rename the patch to match.
+- **Upstream split one method in two** (a thin wrapper around a new method holding the old body, or
+  one function per surface such as project and personal). Move the patch onto the method holding
+  the old body, or split the payload the same way and hook each one.
 - **The payload replaces a whole method.** Diff the old and new stock text of every method it
   replaces, not just the `find`, and port each new guard (a `shuttingDown` check, say).
 - **A value the payload reads changed shape** (a list became one verdict, a boolean a mode string).
@@ -148,12 +154,21 @@ names its author had open, so search the other platform by shape, or read the re
   one may need to wake it before reading live state, another must read cached state without waking
   it. Test each reader as well as execution.
 - **Upstream moved a step into a helper.** Call the helper instead of redoing the step: one borrowed
-  binding instead of several, and upstream's validation comes free.
+  binding instead of several, and upstream's validation comes free. A payload hooked around the old
+  inline call re-anchors on the helper call; check the events it listens for still fire inside it.
+- **Upstream added a per-command table** beside one a patch extends (busy mode, then session
+  scope). A command a patch adds falls back to the table's default, here being sent as chat text.
+  Give every command the patch set adds an entry in each table.
+- **The payload copies a stock call** (a builder, a resolver). Upstream's new arguments land at its
+  other call sites, not in your `find`. Mirror them in every payload copy, `await` included, and
+  make each caller await a payload that became async.
 
 Borrow as few bindings as possible: each lookup is one more to keep working and one more chance to
 bind a stranger. `require("fs")` and `require("os").homedir()` work in any chunk and need no lookup.
 
-A `replace` built from module-scope constants is renamed as a whole, so the contract covers the
+A `replace` that starts inside a template literal hides the code after its closing backtick from
+the tokenizer: short names there are never renamed while `anchors` says `unchanged`. Start every
+`replace` in code. A `replace` built from module-scope constants is renamed as a whole, so the contract covers the
 expanded string. A stale name in it that collides with an import fails `bun build` with
 `Cannot assign to import`; one that collides with nothing compiles and crashes at runtime. A helper
 one patch declares and another calls must land in the same module, or the build fails in

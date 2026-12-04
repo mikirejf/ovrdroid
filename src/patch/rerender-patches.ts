@@ -22,8 +22,8 @@ const SAME_PROPS =
   'return $ODk.length===Object.keys($ODb).length&&$ODk.every(($ODj)=>Object.hasOwn($ODb,$ODj)&&$ODsame($ODa[$ODj],$ODb[$ODj]))}';
 
 const FOOTER_KEY =
-  'function $ODfootKey($ODusage){' +
-  'return(C().getShowTokenUsageIndicator()&&$ODusage>0?Mhe($ODusage):"")+"|"+C().getNerdFont()}';
+  'function $ODfootKey($ODusage,$ODratio){' +
+  'return(f().getShowTokenUsageIndicator()?N81($ODusage??null,$ODratio??null)??"":"")+"|"+f().getNerdFont()}';
 
 const CHAT_INPUT_WRAPPER =
   'var $ODHm=SA(Hc);' +
@@ -38,7 +38,7 @@ const CHAT_INPUT_WRAPPER =
   'return t($ODHm,$ODn)}';
 
 const FOOTER_USAGE_PROPS =
-  'sessionId:Oa,lastTokenUsage:qD,scheduledTasks:Kc,pendingSetCount:e6.pendingSetCount,';
+  'sessionId:P5,lastTokenUsage:uv,contextUsageRatio:dv,scheduledTasks:ec,pendingSetCount:f6.pendingSetCount,';
 
 const PROGRESS_UPDATES =
   '_e=j?.map(($t)=>({...$t,text:$e($t.text),error:$e($t.error),details:$e($t.details),valueSnippet:$e($t.valueSnippet),fullOutput:$e($t.fullOutput),parameters:Ee($t.parameters)}))';
@@ -54,25 +54,25 @@ export const rerenderPatches: readonly Patch[] = [
   },
   {
     name: 'footer-memo',
-    find: 'cP.displayName="MessageList";',
+    find: 'sG.displayName="MessageList";',
     lookups: [
-      'var cP=dp(({groupedMessages:f,',
-      'function EB({width:f,chatDraftEmpty:y,timerState:',
-      'function ZG({sessionId:f,modelId:y,reasoningEffort:S,width:x,lastTokenUsage:w,prState:',
-      'function pme({processCount:f}){',
-      'function ZK({sessionId:f,width:y}){let{t:S}=Q();if(!Sk(',
-      'function Mhe(f){if(f===null||f===0)return null;',
-      'oe=C().getShowTokenUsageIndicator()&&',
+      'var sG=Qc(({groupedMessages:',
+      'function wge({width:g,chatDraftEmpty:k,timerState:',
+      'function iu1({sessionId:g,modelId:k,reasoningEffort:A,width:O,lastTokenUsage:B,contextUsageRatio:',
+      'function q71({processCount:g}){',
+      'function USe({sessionId:g,width:k}){let{t:A}=ee();if(!XB(',
+      'function N81(g,k){let A;if(g!==null&&g>0)',
+      'ae=f().getShowTokenUsageIndicator()?N81(',
     ],
     replace:
-      'cP.displayName="MessageList";' +
+      'sG.displayName="MessageList";' +
       `${SAME_FLAT_OBJECT}${SAME_PROPS}${FOOTER_KEY}` +
-      'EB=dp(EB,$ODpropsEq);ZG=dp(ZG);pme=dp(pme);ZK=dp(ZK);',
+      'wge=Qc(wge,$ODpropsEq);iu1=Qc(iu1);q71=Qc(q71);USe=Qc(USe);',
   },
   {
     name: 'footer-memo-key',
     find: FOOTER_USAGE_PROPS,
-    replace: `${FOOTER_USAGE_PROPS}$ODfresh:$ODfootKey(qD),`,
+    replace: `${FOOTER_USAGE_PROPS}$ODfresh:$ODfootKey(uv,dv),`,
   },
   {
     name: 'chat-input-stable',

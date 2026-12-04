@@ -6,6 +6,7 @@ import { codeCopyPatches, COPY_PROMPT_LINE } from '../code-copy-patches.ts';
 import { applies, rebaseAll } from '../rebase.ts';
 import {
   CUSTOM_STYLES_GLOBAL,
+  FINAL_RESPONSE_GLOBAL,
   OBSERVED_RESULT_RULE,
   PLAIN_COMMUNICATION_GLOBAL,
   voiceRulesPatches,
@@ -47,11 +48,14 @@ const COPY_PATCH = patchNamed(codeCopyPatches, 'code-copy-prompt-long');
 interface Variants {
   declared: string;
   published: string;
+  finalDeclared: string;
+  finalResponse: (communication: string) => string;
 }
 
 interface Scope {
   $ODcustomOutputStyles?: Set<string>;
   $ODplainCommunication?: string;
+  $ODfinalResponseCommunication?: (communication: string) => string;
 }
 
 interface SystemBlock {
@@ -71,58 +75,88 @@ function withoutText(app: App, text: string): App {
 }
 
 function variantsIn(app: App): Variants {
-  const holder = app.find(({ text }) => text.includes('$ODcommunication=($ODplain)=>'));
-  const declared = holder?.text.match(/,(?<name>[\w$]+)=\(globalThis\.\$ODplainCommunication=/u)
-    ?.groups?.['name'];
-  if (holder === undefined || declared === undefined) {
-    throw new Error('no module declares the two Communication variants');
+  const holder = app.find(({ text }) => text.includes('(($ODplain)=>`# Communication'));
+  const declared = holder?.text.match(
+    /,(?<name>[\w$]+)=\(\(\$ODcommunication\)=>\(globalThis\.\$ODplainCommunication=/u,
+  )?.groups?.['name'];
+  const final = holder?.text.match(/,(?<name>[\w$]+)=\$ODfinal\(/u)?.groups?.['name'];
+  if (holder === undefined || declared === undefined || final === undefined) {
+    throw new Error('no module declares the Communication variants');
   }
   const scope: Scope = {};
-  const value = payloadFunction<[Scope], string>(
+  const [value, finalDeclared] = payloadFunction<[Scope], [string, string]>(
     ['globalThis'],
-    `${closureOf(holder.text, [declared])};return ${declared}`,
+    `${closureOf(holder.text, [declared, final])};return [${declared},${final}]`,
   )(scope);
   const published = scope.$ODplainCommunication;
-  if (published === undefined) {
+  const finalResponse = scope.$ODfinalResponseCommunication;
+  if (published === undefined || finalResponse === undefined) {
     throw new TypeError('the plain variant was not published');
   }
-  return { declared: value, published };
+  return { declared: value, published, finalDeclared, finalResponse };
+}
+
+function stockFinalResponse(app: App): string {
+  const pattern = /,(?<name>[\w$]+)=[\w$]+\.replace\("These rules cover prose shown to the user/u;
+  const holder = app.find(({ text }) => pattern.test(text));
+  const name = holder?.text.match(pattern)?.groups?.['name'];
+  if (holder === undefined || name === undefined) {
+    throw new Error('no module declares the final-response Communication');
+  }
+  return payloadFunction<[], string>([], `${closureOf(holder.text, [name])};return ${name}`)();
 }
 
 const BUILDER_PARAMETERS = [
+  'i',
+  'Ie',
   's',
-  'he',
-  'a',
-  'tie',
-  'y',
-  'oge',
-  'c',
+  'pse',
+  'S',
+  '_ye',
+  'n',
   't',
-  'txe',
-  'ITt',
-  'Pi',
-  'f',
-  'wTt',
-  'nxe',
+  'Iue',
+  'NUe',
+  'Ui',
+  'y',
+  'skt',
+  'DUe',
+  'que',
   'globalThis',
 ] as const;
 
 interface BuilderInput {
   style: string | undefined;
   swapsProgressNote: boolean;
+  prompt: Prompt;
+  variants: Variants;
   scope: Scope;
+}
+
+type Prompt = 'interactive' | 'final-response';
+
+interface StockCase {
+  name: string;
+  style: string | undefined;
+  swaps: boolean;
+}
+
+function intro(text: string | undefined): string[] | undefined {
+  return text?.split('\n').slice(0, 5);
 }
 
 const HEADER = 'You are Droid.';
 const ORIENT_NOTE = '- Keep the user oriented.';
 const PLAIN_PROSE = 'In user-facing prose, avoid mannered phrasing.';
 
-function blocksFrom(body: string, stock: string, input: BuilderInput): SystemBlock[] {
-  return payloadFunction<unknown[], SystemBlock[]>([...BUILDER_PARAMETERS], `let ${body};return R`)(
+function blocksFrom(body: string, input: BuilderInput): SystemBlock[] {
+  const { declared, finalDeclared } = input.variants;
+  const communication = input.prompt === 'interactive' ? declared : finalDeclared;
+  return payloadFunction<unknown[], SystemBlock[]>([...BUILDER_PARAMETERS], `let ${body};return E`)(
     input.style,
     (prompt: string) => prompt,
     undefined,
-    () => `# Tools\nuse them\n\n${stock}`,
+    () => `# Tools\nuse them\n\n${communication}`,
     undefined,
     () => input.swapsProgressNote,
     { provider: 'p' },
@@ -132,7 +166,8 @@ function blocksFrom(body: string, stock: string, input: BuilderInput): SystemBlo
     HEADER,
     new Set(['plain-prose']),
     PLAIN_PROSE,
-    stock,
+    declared,
+    finalDeclared,
     input.scope,
   );
 }
@@ -159,6 +194,10 @@ describe.skipIf(STOCK === undefined)('the Communication variants', () => {
 
   test.each(REMOVED_RULES.map((rule) => [rule] as const))('the plain variant drops %s', (rule) => {
     expect(shipped.published).not.toContain(rule);
+  });
+
+  test('the final-response prompt Droid declares is byte-identical to stock with the copy line', () => {
+    expect(shipped.finalDeclared).toBe(stockFinalResponse(patchSource(sourceApp(), [COPY_PATCH])));
   });
 
   test.each(voiceRulesPatches.map((patch) => [patch.name] as const))(
@@ -214,41 +253,67 @@ describe('the selected output style', () => {
 
 describe.skipIf(STOCK === undefined)('the system prompt blocks', () => {
   const patch = patchNamed(voiceRulesPatches, 'voice-rules-custom-style-prompt');
-  const { declared, published } = variantsIn(shippedPatched());
+  const variants = variantsIn(shippedPatched());
+  const { declared, published, finalDeclared, finalResponse } = variants;
   const custom = '# Output style: Mine\n\nmy rules';
   const concise = '# Output style: Concise\n\nfewer words';
-  const scope = () => ({
+  const scope = (): Scope => ({
     $ODcustomOutputStyles: new Set([custom]),
     $ODplainCommunication: published,
+    $ODfinalResponseCommunication: finalResponse,
   });
+  const input = (style: string | undefined, swaps: boolean, prompt: Prompt): BuilderInput => ({
+    style,
+    swapsProgressNote: swaps,
+    prompt,
+    variants,
+    scope: scope(),
+  });
+  const PROMPTS = ['interactive', 'final-response'] as const;
 
   test('the globals the payloads share are the ones the test scope stands in for', () => {
-    expect(Object.keys(scope())).toEqual([CUSTOM_STYLES_GLOBAL, PLAIN_COMMUNICATION_GLOBAL]);
+    expect(Object.keys(scope())).toEqual([
+      CUSTOM_STYLES_GLOBAL,
+      PLAIN_COMMUNICATION_GLOBAL,
+      FINAL_RESPONSE_GLOBAL,
+    ]);
   });
 
-  test.each([
-    ['no style', undefined, false],
-    ['a built-in style', concise, false],
-    ['no style, on a provider that swaps the progress note', undefined, true],
-    ['a built-in style, on a provider that swaps the progress note', concise, true],
-  ] as const)('with %s the blocks are byte-identical to stock', (_name, style, swaps) => {
-    const input = { style, swapsProgressNote: swaps, scope: scope() };
-    expect(blocksFrom(patch.replace, declared, input)).toEqual(
-      blocksFrom(patch.find, declared, input),
-    );
-  });
+  const stockCases: readonly StockCase[] = [
+    { name: 'no style', style: undefined, swaps: false },
+    { name: 'a built-in style', style: concise, swaps: false },
+    { name: 'no style, on a provider that swaps the progress note', style: undefined, swaps: true },
+    {
+      name: 'a built-in style, on a provider that swaps the progress note',
+      style: concise,
+      swaps: true,
+    },
+  ];
+
+  test.each(PROMPTS.flatMap((prompt) => stockCases.map((row) => [prompt, row.name, row] as const)))(
+    'in the %s prompt with %s the blocks are byte-identical to stock',
+    (prompt, _name, row) => {
+      const at = input(row.style, row.swaps, prompt);
+      expect(blocksFrom(patch.replace, at)).toEqual(blocksFrom(patch.find, at));
+    },
+  );
 
   test('with a custom style the plain Communication variant replaces the stock one and the plain-prose sentence goes', () => {
-    const input = { style: custom, swapsProgressNote: false, scope: scope() };
-    expect(blocksFrom(patch.replace, declared, input)).toEqual([
+    expect(blocksFrom(patch.replace, input(custom, false, 'interactive'))).toEqual([
       { type: 'text', text: HEADER },
       { type: 'text', text: `# Tools\nuse them\n\n${published}` },
     ]);
   });
 
+  test('with a custom style the final-response prompt gets the plain variant cut the way stock cuts its own', () => {
+    expect(blocksFrom(patch.replace, input(custom, false, 'final-response'))).toEqual([
+      { type: 'text', text: HEADER },
+      { type: 'text', text: `# Tools\nuse them\n\n${finalResponse(published)}` },
+    ]);
+  });
+
   test('with a custom style the progress note swap still applies to the plain variant', () => {
-    const input = { style: custom, swapsProgressNote: true, scope: scope() };
-    expect(blocksFrom(patch.replace, declared, input)).toEqual([
+    expect(blocksFrom(patch.replace, input(custom, true, 'interactive'))).toEqual([
       { type: 'text', text: HEADER },
       {
         type: 'text',
@@ -257,11 +322,26 @@ describe.skipIf(STOCK === undefined)('the system prompt blocks', () => {
     ]);
   });
 
+  test('with a custom style the final-response prompt keeps the orientation note where stock puts it', () => {
+    const [, prompt] = blocksFrom(patch.replace, input(custom, true, 'final-response'));
+    const [, stock] = blocksFrom(patch.find, input(undefined, true, 'final-response'));
+    expect(intro(prompt?.text)).toEqual(intro(stock?.text));
+    expect(prompt?.text).toContain(ORIENT_NOTE);
+    expect(prompt?.text).not.toContain(PROGRESS_NOTE);
+    for (const rule of REMOVED_RULES) {
+      expect(prompt?.text).not.toContain(rule);
+    }
+  });
+
   test('control: stock appends the plain-prose sentence for a model that lists it', () => {
-    const input = { style: custom, swapsProgressNote: false, scope: scope() };
-    expect(blocksFrom(patch.find, declared, input)).toEqual([
+    expect(blocksFrom(patch.find, input(custom, false, 'interactive'))).toEqual([
       { type: 'text', text: HEADER },
       { type: 'text', text: `# Tools\nuse them\n\n${declared}\n\n${PLAIN_PROSE}` },
     ]);
+  });
+
+  test('control: the final-response prompt holds the stock final-response Communication', () => {
+    expect(finalDeclared).toBe(finalResponse(declared));
+    expect(finalDeclared).not.toContain(PROGRESS_NOTE);
   });
 });
