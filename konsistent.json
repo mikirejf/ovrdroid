@@ -10,6 +10,11 @@
         "haveType": "directory",
         "haveFiles": ["index.ts"]
       }
-    }
-  ]
+    },
+    "devkit/tests-live-in-tests-dir",
+    "devkit/tests-dir-holds-tests-and-support"
+  ],
+  "conventionSources": {
+    "devkit": "@arx1/devkit"
+  }
 }

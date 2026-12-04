@@ -3,5 +3,10 @@ import { defineConfig } from 'knip/config';
 
 export default defineConfig({
   ...config,
-  entry: ['src/index.ts', 'src/hooks/hook-execute.ts', 'src/hooks/hook-notify.ts'],
+  entry: [
+    ...config.entry,
+    'src/hooks/hook-execute.ts!',
+    'src/hooks/hook-notify.ts!',
+    'src/probe/probe.ts!',
+  ],
 });

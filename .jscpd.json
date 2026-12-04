@@ -17,7 +17,12 @@
     "**/.next/**",
     "**/public/**",
     "next-env.d.ts",
-    ".agents/**"
+    ".agents/**",
+    "**/.git/**",
+    "./vendor/devkit/**",
+    "**/next-env.d.ts",
+    "./.agents/**",
+    "./.claude/**"
   ],
   "ignorePattern": ["(?ms)^(import|export)\\s[^;]*?from\\s+['\"][^'\"]+['\"];?$"]
 }

@@ -3,7 +3,12 @@ templates:
   exec: bun --bun run
 
 extends:
-  - node_modules/@arx1/devkit/lefthook.base.yml
+  - node_modules/@arx1/devkit/lefthook/core.yml
+  - node_modules/@arx1/devkit/lefthook/commits.yml
+  - node_modules/@arx1/devkit/lefthook/linting.yml
+  - node_modules/@arx1/devkit/lefthook/formatting.yml
+  - node_modules/@arx1/devkit/lefthook/comments.yml
+  - node_modules/@arx1/devkit/lefthook/typecheck.yml
 
 pre-push:
   jobs:

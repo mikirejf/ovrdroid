@@ -211,9 +211,13 @@ Record a new measurement in the file for its area.
 
 ## Verify
 
-The `verify` script (`pnpm verify`, or `bun run verify` in a Bun repo) is the "am I done?" gate:
-every check the installed features own, run together, all failures reported. Run it before you say a
-task is finished. Fix what it reports in the code, not in the config.
+The `verify` script is the "am I done?" gate: the checks the installed features own, run together,
+all failures reported. Before you say a task is finished, run `bun run verify --changed`. It runs
+only checks that can be scoped to your uncommitted work and names checks deferred to the full run.
+The pre-push hook runs every check. Fix what it reports in the code, not in the config.
+
+Read its output whole; do not pipe it through `tail`, `head` or `grep`. When a check's output is
+cut, read its log instead of running the check again.
 <!-- devkit:core:end -->
 
 <!-- devkit:comments:start -->
@@ -223,9 +227,10 @@ task is finished. Fix what it reports in the code, not in the config.
 Default to none. The `no-comments` lint fails on any comment. Say it in the code instead: clearer
 structure, a name, a type, or a test.
 
-Two shapes pass:
+Three shapes pass:
 
 - A tool directive.
+- A `TODO`, which points at unfinished work rather than explaining the code.
 - A block citing a URL outside this repo that proves a constraint we do not control. Links to this
   repo or to localhost fail.
 

@@ -1,0 +1,92 @@
+diff --git a/dist/cli.js b/dist/cli.js
+index 988fd6eaae75f113e9862782094f8aa8245a7c96..379d890aa13a178c391757f39eb9f7c85f44540f 100644
+--- a/dist/cli.js
++++ b/dist/cli.js
+@@ -2033,13 +2033,15 @@ function createRealFileSystem(opts) {
+ 			filePatternCache.set(path, matched);
+ 			return matched;
+ 		},
+-		glob(patterns) {
+-			const key = patterns.join("\0");
++		glob(patterns, globOpts) {
++			const ignore = globOpts?.ignore ?? [];
++			const key = patterns.join("\0") + "\x01" + ignore.join("\0");
+ 			const cached = globCache.get(key);
+ 			if (cached) return cached;
+ 			const result = glob(patterns, {
+ 				cwd: opts.cwd,
+ 				expandDirectories: false,
++				ignore,
+ 				onlyFiles: false
+ 			});
+ 			globCache.set(key, result);
+@@ -2496,9 +2498,10 @@ function toPlaceholderMap(opts) {
+ 	return result;
+ }
+ async function resolvePositivePatterns(opts) {
+-	const { patterns, fileSystem, candidatePaths, kebabToPascalMap, kebabToCamelMap, pascalToKebabMap, camelToKebabMap, camelToPascalMap, pascalToCamelMap } = opts;
++	const { patterns, ignorePatterns = [], fileSystem, candidatePaths, kebabToPascalMap, kebabToCamelMap, pascalToKebabMap, camelToKebabMap, camelToPascalMap, pascalToCamelMap } = opts;
+ 	if (patterns.length === 0) return [];
+-	if (!patterns.some((p) => hasPlaceholders(p))) return (candidatePaths === void 0 ? await fileSystem.glob(patterns) : matchCandidatePaths({
++	const globOpts = ignorePatterns.length > 0 ? { ignore: ignorePatterns } : void 0;
++	if (!patterns.some((p) => hasPlaceholders(p))) return (candidatePaths === void 0 ? await fileSystem.glob(patterns, globOpts) : matchCandidatePaths({
+ 		candidatePaths,
+ 		patterns
+ 	})).map((p) => ({
+@@ -2506,7 +2509,7 @@ async function resolvePositivePatterns(opts) {
+ 		placeholders: {}
+ 	}));
+ 	const globPatterns = patterns.map(patternToGlob);
+-	const matchedPaths = candidatePaths === void 0 ? await fileSystem.glob(globPatterns) : matchCandidatePaths({
++	const matchedPaths = candidatePaths === void 0 ? await fileSystem.glob(globPatterns, globOpts) : matchCandidatePaths({
+ 		candidatePaths,
+ 		patterns: globPatterns
+ 	});
+@@ -2549,11 +2552,14 @@ async function matchPaths(opts) {
+ 		if (normalized.startsWith("!")) negativePatterns.push(normalized.slice(1));
+ 		else positivePatterns.push(normalized);
+ 	}
++	const negativeGlobs = negativePatterns.map(patternToGlob);
++	const ignorePatterns = negativeGlobs.flatMap((g) => g.endsWith("/**") ? [g] : g.endsWith("/") ? [g + "**"] : [g, g + "/**"]);
+ 	const positiveResults = await resolvePositivePatterns({
+ 		camelToKebabMap,
+ 		camelToPascalMap,
+ 		candidatePaths,
+ 		fileSystem,
++		ignorePatterns,
+ 		kebabToCamelMap,
+ 		kebabToPascalMap,
+ 		pascalToCamelMap,
+@@ -2561,21 +2567,17 @@ async function matchPaths(opts) {
+ 		patterns: positivePatterns
+ 	});
+ 	if (negativePatterns.length === 0) return positiveResults;
+-	const negativeGlobs = negativePatterns.map(patternToGlob);
+-	if (candidatePaths !== void 0) {
+-		const isNegativeMatch = picomatch(negativeGlobs, { posix: true });
+-		return positiveResults.filter((result) => {
+-			const pathAndAncestors = [result.path];
+-			let current = result.path;
+-			while (current.includes("/")) {
+-				current = current.slice(0, current.lastIndexOf("/"));
+-				pathAndAncestors.push(current);
+-			}
+-			return !pathAndAncestors.some((path) => isNegativeMatch(path));
+-		});
+-	}
+-	const excludePaths = (await fileSystem.glob(negativeGlobs)).map((p) => p.endsWith("/") ? p.slice(0, -1) : p);
+-	return positiveResults.filter((r) => !excludePaths.some((ex) => r.path === ex || r.path.startsWith(`${ex}/`)));
++	const isNegativeMatch = picomatch(negativeGlobs, { posix: true });
++	return positiveResults.filter((result) => {
++		if (isNegativeMatch(result.path)) return false;
++		if (fileSystem.isDirectory(result.path) && isNegativeMatch(result.path + "/")) return false;
++		let current = result.path;
++		while (current.includes("/")) {
++			current = current.slice(0, current.lastIndexOf("/"));
++			if (isNegativeMatch(current) || isNegativeMatch(current + "/")) return false;
++		}
++		return true;
++	});
+ }
+ var PLACEHOLDER_REGEX, TEMPLATE_IN_PATH_REGEX, VALID_VALUE_REGEX, ESCAPE_REGEX, GLOB_WILDCARD_REGEX;
+ var init_path_matcher = __esmMin((() => {

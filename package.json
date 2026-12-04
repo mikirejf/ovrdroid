@@ -13,16 +13,17 @@
     "bench": "bun run src/probe/bench.ts",
     "probe": "bun run src/probe/probe.ts",
     "test": "bun test",
-    "typecheck": "tsc --noEmit",
-    "prepare": "lefthook install && devkit sync",
+    "typecheck": "devkit typecheck",
+    "prepare": "devkit sync",
     "verify": "devkit verify",
-    "lint:shell": "check-shell-comments",
     "format": "oxfmt",
     "format:check": "oxfmt --list-different",
     "lint": "oxlint -f agent --max-warnings=0",
     "knip": "knip --no-config-hints",
-    "dupcheck": "jscpd --no-tips",
-    "konsistent": "KONSISTENT_NO_UPDATE_CHECK=1 konsistent"
+    "dupcheck": "jscpd --no-tips .",
+    "konsistent": "KONSISTENT_NO_UPDATE_CHECK=1 konsistent",
+    "lint:comments": "check-comments",
+    "knip:production": "knip --production --include exports,enumMembers"
   },
   "dependencies": {
     "@babel/generator": "^8.0.6",
@@ -30,21 +31,37 @@
     "@babel/traverse": "^8.0.7",
     "@babel/types": "^8.0.6",
     "commander": "^14.0.1",
-    "oxfmt": "^0.65.0"
+    "oxfmt": "^0.80.0"
   },
   "devDependencies": {
-    "@arx1/devkit": "^0.7.2",
+    "@arx1/devkit": "0.23.0",
     "@commitlint/cli": "^21.0.0",
     "@types/bun": "^1.3.4",
     "jscpd": "^5.1.0",
     "knip": "^6.33.0",
-    "konsistent": "^1.0.0-beta.4",
+    "konsistent": "1.0.0-beta.13",
     "lefthook": "^2.1.0",
-    "oxlint": "^1.79.0",
-    "oxlint-tsgolint": "^7.0.2001",
+    "oxlint": "^1.95.0",
+    "tsrs": "7.1.0-beta.tsrs5",
     "typescript": "^7.0.0"
   },
   "packageManager": "bun@1.4.0",
+  "devkit": {
+    "features": [
+      "toolchain",
+      "commits",
+      "linting",
+      "formatting",
+      "comments",
+      "typecheck",
+      "dead-code",
+      "duplication",
+      "structure"
+    ]
+  },
+  "patchedDependencies": {
+    "konsistent@1.0.0-beta.13": "patches/konsistent@1.0.0-beta.13.patch"
+  },
   "trustedDependencies": [
     "lefthook"
   ]
