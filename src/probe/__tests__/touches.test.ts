@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { chmodSync, writeFileSync } from 'node:fs';
+import { rm, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 import { makeTempDir } from '../../temp.ts';
@@ -69,13 +70,27 @@ describe('factsOf reads the real filesystem', () => {
   });
 });
 
+async function changedAt(file: string): Promise<bigint> {
+  const facts = await stat(file, { bigint: true });
+  return facts.ctimeNs;
+}
+
+async function waitForClockPast(file: string): Promise<void> {
+  const stamp = `${file}.clock`;
+  const last = await changedAt(file);
+  do {
+    await writeFile(stamp, '');
+  } while ((await changedAt(stamp)) <= last);
+  await rm(stamp);
+}
+
 describe('touchesDuring catches what an action did to a file', () => {
   test('a no-op chmod is caught and named as a metadata-only touch', async () => {
     const file = path.join(makeTempDir('touches'), 'settings.json');
     writeFileSync(file, '{}', { mode: 0o600 });
 
     const [reading] = await touchesDuring([file], async () => {
-      await Bun.sleep(10);
+      await waitForClockPast(file);
       chmodSync(file, 0o600);
     });
 
@@ -88,7 +103,7 @@ describe('touchesDuring catches what an action did to a file', () => {
     writeFileSync(file, '{}', { mode: 0o600 });
 
     const [reading] = await touchesDuring([file], async () => {
-      await Bun.sleep(10);
+      await waitForClockPast(file);
     });
 
     expect(reading?.verdict).toContain('untouched');
