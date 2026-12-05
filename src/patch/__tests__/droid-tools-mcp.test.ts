@@ -1,10 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 
-import {
-  DROID_TOOLS_METHOD,
-  MCP_ENTRY_PARSER,
-  STOCK_MCP_ENTRY_PARSER,
-} from '../subagent-launch-patches.ts';
+import { DROID_TOOLS_METHOD, MCP_ENTRY_PARSER } from '../subagent-launch-patches.ts';
 import { holePattern, literalParts } from '../tokens.ts';
 import { payloadFunction } from './payload.ts';
 import { stockDroid, stockText } from './stock-scanner.ts';
@@ -60,14 +56,21 @@ const CHROME = ['click', 'navigate_page'].map((name) => mcpTool('chrome-devtools
 const REGISTRY: Tool[] = [...BUILT_IN.map((llmId) => builtIn(llmId)), ...CHROME];
 
 const STOCK_SERVER_MATCH =
-  'function UAe(e,t,{foldCase:o=!1}={}){let n=new Set(e.flatMap((a)=>a.mcpIdentity?.serverName??[])),s=new Set;' +
-  'for(let a of t){let c=a.serverName.trim(),u=!o&&n.has(c)?(d)=>d===c:(d)=>um(d)===um(c);' +
-  'for(let d of e){let p=d.mcpIdentity;if(p&&u(p.serverName)&&(a.toolName===void 0||p.toolName===a.toolName))s.add(d)}}' +
-  'return e.filter((a)=>s.has(a))}';
+  'function Dj(e){return e.toLowerCase()}' +
+  'function _5e(e,t){let n=t.trim();return e.has(n)?(o)=>o===n:(o)=>Dj(o)===Dj(n)}' +
+  'function g5e(e,t,{foldCase:n=!1}={}){let o=new Set(e.flatMap((c)=>c.mcpIdentity?.serverName??[])),s=new Set;' +
+  'for(let c of t){let u=_5e(n?new Set:o,c.serverName);' +
+  'for(let l of e){let d=l.mcpIdentity;if(d&&u(d.serverName)&&(c.toolName===void 0||d.toolName===c.toolName))s.add(l)}}' +
+  'return e.filter((c)=>s.has(c))}';
+
+const STOCK_MCP_ENTRY_PARSER =
+  'function LR(e){let[t,...n]=e.trim().slice(k7e.length).split("/"),o=n[0];if(!t||n.length>1||o==="")return;' +
+  'try{let s=decodeURIComponent(t);if(!s.trim()||!s.isWellFormed())return;if(o===void 0)return{serverName:s};' +
+  'let c=decodeURIComponent(o);return c&&c.isWellFormed()?{serverName:s,toolName:c}:void 0}catch{return}}';
 
 const serverMatch = payloadFunction<[], (tools: Tool[], refs: McpRef[]) => Tool[]>(
   [],
-  `function um(e){return e.toLowerCase()}return ${STOCK_SERVER_MATCH}`,
+  `${STOCK_SERVER_MATCH}return g5e`,
 )();
 
 function idOf(tool: Tool): string {
@@ -320,7 +323,7 @@ type Parser = (entry: string) => McpRef | undefined;
 
 const stockParser = payloadFunction<[], Parser>(
   [],
-  `let pc="mcp:";return ${STOCK_MCP_ENTRY_PARSER.replace('function lr', 'function')}`,
+  `let k7e="mcp:";return ${STOCK_MCP_ENTRY_PARSER.replace('function LR', 'function')}`,
 )();
 const copiedParser = payloadFunction<[], Parser>([], `return ${MCP_ENTRY_PARSER}`)();
 

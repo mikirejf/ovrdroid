@@ -12,8 +12,6 @@ import type {
   Configs,
   Connection,
   FakeClient,
-  Hub,
-  HubClass,
   HubOptions,
   Listing,
   Logger,
@@ -22,6 +20,8 @@ import type {
   ToolResult,
   Transport,
 } from './mcp-hub-types.ts';
+import type { Identities, WorldHub, WorldHubOptions } from './mcp-reload-stock.ts';
+import { RELOAD_STAND, withStockReload } from './mcp-reload-stock.ts';
 import { payloadFunction } from './payload.ts';
 
 export const SERVER = 'chrome-devtools';
@@ -51,7 +51,7 @@ type Env = Record<string, string>;
 type SpawnArgs = Pick<ServerConfig, 'command' | 'url'> & { cwd?: string; env?: Env };
 
 const PATCHED = patchSource(
-  [{ name: 'hub.js', text: STOCK_HUB_MODULE }],
+  [{ name: 'hub.js', text: withStockReload(STOCK_HUB_MODULE) }],
   mcpIdlePatches,
 )[0].text.replace(markerStatement(mcpIdlePatches, BUILD_FLAGS), '');
 
@@ -105,7 +105,7 @@ export function cacheFileOf(name: string, config: ServerConfig): string {
 }
 
 export class HubWorld {
-  readonly hub: Hub;
+  readonly hub: WorldHub;
   readonly files = new Map<string, string>();
   readonly timers: Timer[] = [];
   readonly prepared: SpawnArgs[] = [];
@@ -128,6 +128,7 @@ export class HubWorld {
   constructor(
     configs?: Configs,
     onRemoteToolCallSucceeded?: HubOptions['onRemoteToolCallSucceeded'],
+    identities?: Identities,
   ) {
     const logger: Logger = {
       info: ignore,
@@ -137,6 +138,7 @@ export class HubWorld {
       child: () => logger,
     };
     const stand = {
+      ...RELOAD_STAND,
       _t: bareRecord,
       wi: (value: Configs) => ({ ...value }),
       Xu: () => this.era === 'modern',
@@ -197,9 +199,12 @@ export class HubWorld {
         }
       },
     };
-    const build = payloadFunction<unknown[], HubClass>(Object.keys(stand), `${PATCHED}return TV`);
+    const build = payloadFunction<unknown[], new (options: WorldHubOptions) => WorldHub>(
+      Object.keys(stand),
+      `${PATCHED}return TV`,
+    );
     const Hub = build(...Object.values(stand));
-    const options: HubOptions = {
+    const options: WorldHubOptions = {
       userMcpConfigs: configs ?? { [SERVER]: STDIO_CONFIG },
       logger,
       onToolsListChanged: async (name) => {
@@ -209,6 +214,9 @@ export class HubWorld {
     };
     if (onRemoteToolCallSucceeded !== undefined) {
       options.onRemoteToolCallSucceeded = onRemoteToolCallSucceeded;
+    }
+    if (identities !== undefined) {
+      options.userConnectionIdentities = identities;
     }
     this.hub = new Hub(options);
     Object.assign(this.hub, {
@@ -371,15 +379,15 @@ export async function isSettled(promise: Promise<void>): Promise<boolean> {
   return await Promise.race([done(), stillPending()]);
 }
 
-export async function dormantWorld(): Promise<HubWorld> {
-  const world = new HubWorld();
+export async function dormantWorld(identities?: Identities): Promise<HubWorld> {
+  const world = new HubWorld(undefined, undefined, identities);
   world.seedCache();
   await world.hub.addServer(SERVER, STDIO_CONFIG);
   return world;
 }
 
-export async function liveWorld(): Promise<HubWorld> {
-  const world = await dormantWorld();
+export async function liveWorld(identities?: Identities): Promise<HubWorld> {
+  const world = await dormantWorld(identities);
   await world.hub.callTool(SERVER, 'click');
   await HubWorld.settle();
   return world;

@@ -106,19 +106,14 @@ export const shieldPatches: readonly Patch[] = [
   },
   {
     name: 'shield-paths-skip-rules',
-    find: 'cL(P.content).find(({blocking:N})=>N)',
+    find: 'cL(P.content,{purpose:"git"}).find(({blocking:N})=>N)',
     lookups: ['parseInt(W[1],10):0,y=!0,x=od(m,f)||ad(m)}'],
-    replace: `cL(P.content).find(({blocking:N,guessing:$ODguess,ruleId:$ODrule})=>N&&!${FIXTURE_PATH}.test(m)&&!($ODguess&&${CODE_PATH}.test(m))&&!(/^private-key/.test($ODrule)&&${TEST_ONLY_PATH}.test(m)))`,
+    replace: `cL(P.content,{purpose:"git"}).find(({blocking:N,guessing:$ODguess,ruleId:$ODrule})=>N&&!${FIXTURE_PATH}.test(m)&&!($ODguess&&${CODE_PATH}.test(m))&&!(/^private-key/.test($ODrule)&&${TEST_ONLY_PATH}.test(m)))`,
   },
   {
     name: 'shield-dotted-names-read-as-words',
     find: 'function nl(t,o){return vr(t)&&!pt(t)&&(o===void 0||/passw(?:or)?d/i.test(o)||!Lr(t))}',
     replace: `function nl(t,o){return vr(t)&&!pt(t)&&(o===void 0||/passw(?:or)?d/i.test(o)||!Lr(t)&&!${DOTTED_NAME}.test(t))}`,
-  },
-  {
-    name: 'shield-index-identity-survives-conflicts',
-    find: 'args:o?["ls-files","--stage","-z","--",...o]:["write-tree"]',
-    replace: 'args:["ls-files","--stage","-z",...o?["--",...o]:[]]',
   },
   {
     name: 'shield-extra-exact-prefix-rules',

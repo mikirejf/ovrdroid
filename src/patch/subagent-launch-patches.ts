@@ -15,7 +15,9 @@ const READONLY_FIELD_DESCRIPTION =
 const TASK_RESUME_FIELD =
   'resume:e().optional().describe("Task ID (session ID) from a previous invocation to resume with full context preserved")';
 
-const SKILL_LOOKUP = 'let l=await vT(),c=Lt(a),';
+const SKILL_LIST_LOOKUP = 'let c=await vT();if(t.abortSignal?.aborted)throw new X;';
+
+const SKILL_SLUG_LOOKUP = 'l=Lt(s),u=mue(c,s);';
 
 const SKILL_ESCAPE_LOOKUP = 'E=ap(p.metadata.name),T=ap(p.filePath);';
 
@@ -49,11 +51,6 @@ const TOOL_SELECTION =
   'if($ODstartup)await xa($ODstartup,o?.abortSignal).catch(()=>{throw new xe}),$ODselection=$ODexpand();' +
   'if($ODselection.errors.length>0){let $ODerrors=$ODselection.errors.join(" ");' +
   `return{llmError:\`Droid \${l} cannot run because its saved tools selection does not resolve: \${$ODerrors}\`,userError:\`Droid "\${l}" cannot run: \${$ODerrors}\`}}}`;
-
-export const STOCK_MCP_ENTRY_PARSER =
-  'function lr(e){let[t,...o]=e.trim().slice(pc.length).split("/"),r=o[0];if(!t||o.length>1||r==="")return;' +
-  'try{let a=decodeURIComponent(t);if(!a.trim())return;if(r===void 0)return{serverName:a};' +
-  'let l=decodeURIComponent(r);return l?{serverName:a,toolName:l}:void 0}catch{return}}';
 
 export const MCP_ENTRY_PARSER =
   '($ODentry)=>{let[$ODhead,...$ODtail]=$ODentry.trim().slice(4).split("/"),$ODtoolPart=$ODtail[0];' +
@@ -122,7 +119,7 @@ export const subagentLaunchPatches: readonly Patch[] = [
   {
     name: 'droid-skills-load-into-system-prompt',
     find: 'R=v.type==="custom"?v.droid:',
-    lookups: [SKILL_LOOKUP, SKILL_ESCAPE_LOOKUP],
+    lookups: [SKILL_LIST_LOOKUP, SKILL_SLUG_LOOKUP, SKILL_ESCAPE_LOOKUP],
     replace: `R=v.type==="custom"?${DROID_WITH_SKILLS}:`,
   },
   {

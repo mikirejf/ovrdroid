@@ -18,12 +18,12 @@ const HELPERS =
   'function $ODMW($ODname,$ODcfg,$ODtools){let $ODfsp=require("fs").promises,$ODfile=$ODMn($ODname,$ODcfg),$ODtmp=$ODfile+"."+process.pid;' +
   '$ODfsp.mkdir($ODMD,{recursive:!0}).then(()=>$ODfsp.writeFile($ODtmp,JSON.stringify($ODtools))).then(()=>$ODfsp.rename($ODtmp,$ODfile)).catch(()=>{})}' +
   `function $ODMe(){let $ODms=Number(process.env.${MCP_IDLE_ENV});return Number.isFinite($ODms)&&$ODms>=${MIN_MCP_IDLE_MS}?$ODms:${DEFAULT_MCP_IDLE_MS}}` +
-  'function $ODMd($ODname,$ODcfg,$ODera){return{name:$ODname,config:$ODcfg,client:{},transport:{close:async()=>{}},eraNegotiation:$ODera,$ODMz:!0}}';
+  'function $ODMd($ODname,$ODcfg,$ODera,$ODid){return{name:$ODname,config:$ODcfg,identity:$ODid,client:{},transport:{close:async()=>{}},eraNegotiation:$ODera,$ODMz:!0}}';
 
 const ADD =
   'async connectServer(t,r,h){if($ODMh(r))return await this.$ODMspawn(t,r,h);' +
   'let $ODold=this.servers[t],$ODtools=!this.shutdownController.signal.aborted&&(!$ODold||$ODold.$ODMz)?$ODMr(t,r):void 0;' +
-  'if($ODtools){let $ODdorm=$ODMd(t,r,h);this.servers[t]=$ODdorm,this.$ODMt(t,$ODdorm,$ODtools),' +
+  'if($ODtools){let $ODdorm=$ODMd(t,r,h,this.userConnectionIdentities[t]);this.servers[t]=$ODdorm,this.$ODMt(t,$ODdorm,$ODtools),' +
   'this.logger?.info("[ovrdroid] MCP server dormant until first use",{name:t});return}' +
   'await this.$ODMspawn(t,r,h),this.$ODMa(t)}';
 
@@ -40,7 +40,7 @@ const ARM =
 const SLEEP =
   'async $ODMo($ODname){let $ODst=this.$ODMq?.get($ODname),$ODsrv=this.servers[$ODname],$ODcache=this.toolsListCache.get($ODname);if(!$ODst||$ODst.n||!$ODsrv||$ODsrv.$ODMz)return;' +
   'if(Object.keys(this.clientResourceSubscriptions[$ODname]??{}).length||$ODcache?.state!=="ready")return this.$ODMa($ODname);' +
-  'let $ODdorm=$ODMd($ODname,$ODsrv.config,$ODsrv.eraNegotiation);' +
+  'let $ODdorm=$ODMd($ODname,$ODsrv.config,$ODsrv.eraNegotiation,$ODsrv.identity);' +
   'this.$ODMt($ODname,$ODdorm,$ODcache.list.tools),this.settledTools.delete($ODname);' +
   '$ODdorm.$ODMstop=(async()=>{try{$ODsrv.listenStream?.close(),await $ODsrv.transport.close()}catch($ODerr){this.logger?.warn("[ovrdroid] MCP idle close failed",{server:$ODname,error:$ODerr})}})();' +
   'this.servers[$ODname]=$ODdorm,this.logger?.info("[ovrdroid] MCP server idle, stopping until next use",{server:$ODname});await $ODdorm.$ODMstop}' +

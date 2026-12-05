@@ -22,6 +22,19 @@ function blocksAt(path: string, finding: Finding): boolean {
   return search(() => [finding], { content: 'line' }, path) !== undefined;
 }
 
+test('the path search scans with the git purpose, as the stock commit scan does', () => {
+  const purposes: (string | undefined)[] = [];
+  search(
+    (_line, options) => {
+      purposes.push(options?.purpose);
+      return [];
+    },
+    { content: 'line' },
+    'src/a.ts',
+  );
+  expect(purposes).toEqual(['git']);
+});
+
 const GUESSING: Finding = { ruleId: 'x', start: 0, end: 1, blocking: true, guessing: true };
 const EXACT_PREFIX: Finding = { ...GUESSING, guessing: false };
 
