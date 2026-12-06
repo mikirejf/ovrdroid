@@ -18,6 +18,7 @@ import {
   importBindings,
   importedValue,
   rebased,
+  withoutModuleSyntax,
 } from './stream-render-harness.test-support.ts';
 
 function highlightIn(output: string): string | undefined {
@@ -63,6 +64,14 @@ describe('stream render module imports', () => {
     expect([...importBindings(source)]).toStrictEqual(
       entries.map(([local, exported]) => [local, { from: 'path', exported }]),
     );
+  });
+
+  test('strips import and export statements and leaves string literals that spell them', () => {
+    const statements =
+      'import"side";import{a}from"x";var b=["external-import","read-cli"];export{b}';
+    expect(withoutModuleSyntax(statements)).toBe('var b=["external-import","read-cli"];');
+    const inString = 'var c=["pre-import","x"],d="not-export{y}";';
+    expect(withoutModuleSyntax(inString)).toBe(inString);
   });
 
   test('namespace imports resolve to exports, not a property named star', () => {

@@ -4,7 +4,6 @@ import { isDeepStrictEqual } from 'node:util';
 
 import { patchSource } from '../../binary/apply.ts';
 import { BUILD_FLAGS } from '../../binary/build-flags.ts';
-import { STOCK_HUB_HEADER, STOCK_HUB_METHODS } from '../mcp-hub-stock.ts';
 import { MCP_TOOLS_KEY_LENGTH, MCP_TOOLS_UNDER_HOME, mcpIdlePatches } from '../mcp-idle-patches.ts';
 import { markerStatement } from '../patches.ts';
 import { fakeFs } from './mcp-fake-fs.test-support.ts';
@@ -13,8 +12,6 @@ import type {
   Configs,
   Connection,
   FakeClient,
-  Hub,
-  HubClass,
   HubOptions,
   Logger,
   ServerConfig,
@@ -22,10 +19,10 @@ import type {
   ToolResult,
   Transport,
 } from './mcp-hub-types.test-support.ts';
+import type { Identities, WorldHub, WorldHubOptions } from './mcp-reload-stock.test-support.ts';
+import { RELOAD_STAND, STOCK_RELOAD_HUB_MODULE } from './mcp-reload-stock.test-support.ts';
 import { Milestone } from './milestone.test-support.ts';
 import { payloadFunction } from './payload.test-support.ts';
-
-const STOCK_HUB_MODULE = `${STOCK_HUB_HEADER}${Object.values(STOCK_HUB_METHODS).join('')}}`;
 
 export const SERVER = 'chrome-devtools';
 export const HOME = '/home/tester';
@@ -54,7 +51,7 @@ type Env = Record<string, string>;
 type SpawnArgs = Pick<ServerConfig, 'command' | 'url'> & { cwd?: string; env?: Env };
 
 const PATCHED = patchSource(
-  [{ name: 'hub.js', text: STOCK_HUB_MODULE }],
+  [{ name: 'hub.js', text: STOCK_RELOAD_HUB_MODULE }],
   mcpIdlePatches,
 )[0].text.replace(markerStatement(mcpIdlePatches, BUILD_FLAGS), '');
 
@@ -67,7 +64,7 @@ export function cacheFileOf(name: string, config: ServerConfig): string {
 }
 
 export class HubWorld {
-  readonly hub: Hub;
+  readonly hub: WorldHub;
   readonly files = new Map<string, string>();
   readonly timers: Timer[] = [];
   readonly prepared: SpawnArgs[] = [];
@@ -96,6 +93,7 @@ export class HubWorld {
   constructor(
     configs?: Configs,
     onRemoteToolCallSucceeded?: HubOptions['onRemoteToolCallSucceeded'],
+    identities?: Identities,
   ) {
     const logger: Logger = {
       info: ignore,
@@ -105,6 +103,7 @@ export class HubWorld {
       child: () => logger,
     };
     const stand = {
+      ...RELOAD_STAND,
       _t: bareRecord,
       wi: (value: Configs) => ({ ...value }),
       Xu: () => this.era === 'modern',
@@ -165,9 +164,12 @@ export class HubWorld {
         }
       },
     };
-    const build = payloadFunction<unknown[], HubClass>(Object.keys(stand), `${PATCHED}return TV`);
+    const build = payloadFunction<unknown[], new (options: WorldHubOptions) => WorldHub>(
+      Object.keys(stand),
+      `${PATCHED}return TV`,
+    );
     const Hub = build(...Object.values(stand));
-    const options: HubOptions = {
+    const options: WorldHubOptions = {
       userMcpConfigs: configs ?? { [SERVER]: STDIO_CONFIG },
       logger,
       onToolsListChanged: async (name) => {
@@ -178,6 +180,9 @@ export class HubWorld {
     };
     if (onRemoteToolCallSucceeded !== undefined) {
       options.onRemoteToolCallSucceeded = onRemoteToolCallSucceeded;
+    }
+    if (identities !== undefined) {
+      options.userConnectionIdentities = identities;
     }
     this.hub = new Hub(options);
     const listTools = this.hub.listToolsForServer.bind(this.hub);
@@ -367,15 +372,15 @@ export class HubWorld {
   }
 }
 
-export async function dormantWorld(): Promise<HubWorld> {
-  const world = new HubWorld();
+export async function dormantWorld(identities?: Identities): Promise<HubWorld> {
+  const world = new HubWorld(undefined, undefined, identities);
   world.seedCache();
   await world.hub.addServer(SERVER, STDIO_CONFIG);
   return world;
 }
 
-export async function liveWorld(): Promise<HubWorld> {
-  const world = await dormantWorld();
+export async function liveWorld(identities?: Identities): Promise<HubWorld> {
+  const world = await dormantWorld(identities);
   await world.hub.callTool(SERVER, 'click');
   await world.refreshed();
   return world;

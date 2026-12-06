@@ -81,7 +81,9 @@ with `lookups.slice(0, i)` for each `i`: the first `i` that reports `no-lookup` 
   dotted name pins it. It can break with its own site untouched when upstream adds a same-shaped
   function elsewhere in the module.
 - **It matches nowhere, but the binding is still there.** Its surroundings moved. Trim it to the
-  names the `replace` uses plus just enough text to match once.
+  names the `replace` uses plus just enough text to match once. Or it reuses one of `find`'s
+  letters for a different binding, which held only while the minifier gave both the same name; give
+  it a letter of its own.
 - **Upstream stopped calling a helper where the lookup quoted it.** Capture the helper from its
   definition (`X=(a)=>…`), not from another call the next rewrite can drop.
 - **The snippet is in the bundle, but in another chunk.** Capture the same binding from a use that
@@ -152,7 +154,8 @@ names its author had open, so search the other platform by shape, or read the re
   resolver together under each flag and after a reload from stored preferences.
 - **The payload leaves a dormant placeholder in a stock object.** Audit new readers of that object:
   one may need to wake it before reading live state, another must read cached state without waking
-  it. Test each reader as well as execution.
+  it. Audit new fields stock writes on it too: a reader comparing a field the placeholder lacks
+  evicts it (a reload dropping every dormant record). Test each reader as well as execution.
 - **Upstream moved a step into a helper.** Call the helper instead of redoing the step: one borrowed
   binding instead of several, and upstream's validation comes free. A payload hooked around the old
   inline call re-anchors on the helper call; check the events it listens for still fire inside it.

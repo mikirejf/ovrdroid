@@ -64,8 +64,9 @@ Every other stock-reading test finds its code by shape, so it survives renames a
   `/$bunfs/root/` rewritten to `./` (`denylist-heredoc.test.ts`).
 - **`… is not defined` after cutting a function out of its module.** Carry the module-level
   declarations the body uses; `module-closure.test-support.ts` collects them.
-- **A `SyntaxError` inside the evaluation.** The import stripper missed a form the minifier emits:
-  namespace, default, combined, or a Node built-in that is not a record in the binary.
+- **A `SyntaxError` inside the evaluation.** The import stripper missed a form the minifier emits
+  (namespace, default, combined, or a Node built-in that is not a record in the binary), or matched
+  inside a string literal such as `"external-import"`. Anchor strippers at a statement start.
 - **`import.meta is only valid inside modules`** under `new Function`. Replace each `import.meta`
   with a stand-in parameter carrying the test's own metadata and a `require` (`stock-scanner.test-support.ts`).
 - **A harness evaluating several functions breaks when one moves chunk.** Evaluate each in its own

@@ -22,7 +22,7 @@ export interface Finding {
   guessing: boolean;
 }
 
-export type LineMatcher = (line: string) => Finding[];
+export type LineMatcher = (line: string, options?: { purpose?: 'git' | 'redaction' }) => Finding[];
 
 async function stockApp(target: string): Promise<App | undefined> {
   let app: App;
@@ -60,7 +60,7 @@ export function shipped(patches: readonly Patch[]) {
 const SCANNER_ANCHOR = '"(?<name>(?<!\\\\w)(?=\\\\w*?(?:key|token|secret|pass"';
 
 const LINE_MATCHER =
-  /function (?<name>[\w$]+)\((?<input>[\w$]+)\)\{let [\w$]+=\k<input>\.includes\(";base64,"\)\?\k<input>\.replace\(/u;
+  /function (?<name>[\w$]+)\((?<input>[\w$]+)(?:,\{purpose:[\w$]+="redaction"\}=\{\})?\)\{let [\w$]+=\k<input>\.includes\(";base64,"\)\?\k<input>\.replace\(/u;
 
 function scannerModule(app: App): AppModule {
   const module = app.find((candidate) => candidate.text.includes(SCANNER_ANCHOR));

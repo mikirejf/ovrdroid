@@ -12,9 +12,9 @@ import { payloadFunction } from './payload.test-support.ts';
 import type { Stand } from './session-mention-harness.test-support.ts';
 
 const IMPORT_STATEMENT =
-  /import(?:\s+(?<default>[\w$]+)(?:\s*,\s*|\s+(?=from)))?(?:\{(?<names>[^}]*)\}\s*|\*\s*as\s+(?<namespace>[\w$]+)\s*)?from"(?<from>[^"]+)";?/gu;
-const SIDE_EFFECT_IMPORT = /import"[^"]*";?/gu;
-const EXPORT_STATEMENT = /export\{(?<names>[^}]*)\};?/u;
+  /(?<=^|[;}\n])import(?:\s+(?<default>[\w$]+)(?:\s*,\s*|\s+(?=from)))?(?:\{(?<names>[^}]*)\}\s*|\*\s*as\s+(?<namespace>[\w$]+)\s*)?from"(?<from>[^"]+)";?/gu;
+const SIDE_EFFECT_IMPORT = /(?<=^|[;}\n])import"[^"]*";?/gu;
+const EXPORT_STATEMENT = /(?<=^|[;}\n])export\{(?<names>[^}]*)\};?/u;
 const ALIAS = /\s+as\s+/u;
 
 const rebases = rebaseAll(
@@ -59,6 +59,13 @@ export function importBindings(text: string): Map<string, Binding> {
   return bindings;
 }
 
+export function withoutModuleSyntax(text: string): string {
+  return text
+    .replaceAll(IMPORT_STATEMENT, '')
+    .replaceAll(SIDE_EFFECT_IMPORT, '')
+    .replace(EXPORT_STATEMENT, '');
+}
+
 function emptyScope() {
   const scope = Object.fromEntries<Stand>([]);
   Object.setPrototypeOf(scope, null);
@@ -94,11 +101,7 @@ class Chunks {
         const [local = '', outside = local] = entry.trim().split(ALIAS);
         return `${JSON.stringify(outside)}:${local}`;
       });
-    const body = text
-      .replaceAll(IMPORT_STATEMENT, '')
-      .replaceAll(SIDE_EFFECT_IMPORT, '')
-      .replace(EXPORT_STATEMENT, '')
-      .replaceAll('import.meta', '$ODmeta');
+    const body = withoutModuleSyntax(text).replaceAll('import.meta', '$ODmeta');
     const meta = new Map<string, Stand>([
       ['$ODmeta', { url: import.meta.url, require: import.meta.require }],
     ]);

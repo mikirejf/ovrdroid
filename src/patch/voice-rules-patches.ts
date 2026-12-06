@@ -3,7 +3,8 @@ import type { Patch } from './patches.ts';
 const COMMUNICATION_START = 'nxe=`# Communication\n';
 
 const LEAD_RULES =
-  '- In final responses, lead with the outcome, then include only what the user needs to understand or verify it.\n' +
+  '- In final responses, lead with the outcome. When parts failed, were skipped, or are blocked, state those before what succeeded.\n' +
+  '- Make the final response stand alone: restate caveats, unverified behavior, and judgment calls you mentioned earlier, and include only what the user needs to understand or verify the outcome.\n' +
   '- Write naturally and directly, like one person speaking to another.\n' +
   '- Use familiar words and avoid unnecessary jargon. Preserve necessary technical detail and accuracy.\n' +
   '- Prefer active voice.\n' +
@@ -33,20 +34,22 @@ export const FINAL_RESPONSE_GLOBAL = '$ODfinalResponseCommunication';
 const DEFINITION_SECTION = 'if(n?.kind==="definition")return n.definition.promptSection;';
 
 const FINAL_RESPONSE_EDITS =
-  '.replace("These rules cover prose shown to the user: progress notes, questions, and final responses.","These rules cover prose shown in your final response.")' +
+  '.replace("These rules cover prose shown to the user: progress updates, questions, and final responses.","These rules cover prose shown in your final response.")' +
   `.replace(\`\${Iue}\n\`,"")`;
 
-const TOOL_LINE = '- Name what a tool accomplished, not the tool.';
-
-const PROGRESS_NOTE_SWAP = `u.includes(Iue)?u.replace(Iue,NUe):u.replace(que,que.replace(${JSON.stringify(TOOL_LINE)},\`\${NUe}\n${TOOL_LINE}\`))`;
+const PROGRESS_NOTE_SWAP = '$ODnote&&u.includes(Iue)?u.replace(Iue,NUe):u';
 
 const PLAIN_PROSE_APPEND = `y.has("plain-prose")?\`\${C}\n\n\${skt}\`:C`;
 
-const SYSTEM_BLOCKS = `u=Ie(s??pse(),S),C=_ye(n?.provider,t)?${PROGRESS_NOTE_SWAP}:u,E=[{type:"text",text:Ui},{type:"text",text:${PLAIN_PROSE_APPEND}}]`;
+const STOCK_NOTE_SWAP = 'u.includes(Iue)?u.replace(Iue,NUe):u';
+
+const SYSTEM_BLOCKS = `u=Ie(s??pse(),S),C=!Xa(L)&&_ye(n?.provider,t)&&${STOCK_NOTE_SWAP},E=[{type:"text",text:Ui},{type:"text",text:${PLAIN_PROSE_APPEND}}]`;
 
 const PLAIN_WITH_NOTE = '$ODnote?$ODplainText.replace(Iue,NUe):$ODplainText';
 
-const PLAIN_FINAL_WITH_NOTE = `globalThis.${FINAL_RESPONSE_GLOBAL}($ODnote?$ODplainText.replace(Iue,\`\${NUe}\n\${Iue}\`):$ODplainText)`;
+const PLAIN_FINAL = `globalThis.${FINAL_RESPONSE_GLOBAL}($ODplainText)`;
+
+const FINAL_PROMPT_END = `Do not download protected media from sites that require authentication unless the user explicitly requested it.\n\n\${que}\`}function`;
 
 const INTERACTIVE_PROMPT_COMMUNICATION = `\${DUe}\n\${GBe}\n\n# Rich terminal output`;
 
@@ -88,11 +91,15 @@ export const voiceRulesPatches: readonly Patch[] = [
   {
     name: 'voice-rules-custom-style-prompt',
     find: SYSTEM_BLOCKS,
-    lookups: ['outputStylePrompt:i,personalInstructions:', INTERACTIVE_PROMPT_COMMUNICATION],
+    lookups: [
+      'outputStylePrompt:i,personalInstructions:',
+      INTERACTIVE_PROMPT_COMMUNICATION,
+      FINAL_PROMPT_END,
+    ],
     replace:
       `$ODcustom=!!(i&&globalThis.${CUSTOM_STYLES_GLOBAL}?.has(i)),u=Ie(s??pse(),S),` +
-      `$ODnote=_ye(n?.provider,t),$ODplainText=globalThis.${PLAIN_COMMUNICATION_GLOBAL},` +
-      `C=$ODcustom?u.replace(DUe,()=>${PLAIN_WITH_NOTE}).replace(que,()=>${PLAIN_FINAL_WITH_NOTE}):$ODnote?${PROGRESS_NOTE_SWAP}:u,` +
+      `$ODnote=!Xa(L)&&_ye(n?.provider,t),$ODplainText=globalThis.${PLAIN_COMMUNICATION_GLOBAL},` +
+      `C=$ODcustom?u.replace(DUe,()=>${PLAIN_WITH_NOTE}).replace(que,()=>${PLAIN_FINAL}):${PROGRESS_NOTE_SWAP},` +
       `E=[{type:"text",text:Ui},{type:"text",text:!$ODcustom&&${PLAIN_PROSE_APPEND}}]`,
   },
 ];

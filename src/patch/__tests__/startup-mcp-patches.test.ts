@@ -62,7 +62,7 @@ function gateWorld(ide: Promise<null> | null, block: boolean) {
   if (bindings?.['phase'] === undefined || bindings['outcomeLabel'] === undefined) {
     throw new Error('the stock readiness phase instrumentation changed');
   }
-  const readiness = { outcome: 'start_failed', mcpStatusWarning: MCP_STATUS_WARNING };
+  const readiness = { outcome: 'executefailed', mcpStatusWarning: MCP_STATUS_WARNING };
   const events: (string | typeof READINESS_LABELS)[] = [];
   const timers: { run: () => void; ms: number; unrefed: boolean }[] = [];
   const cleared: TimerHandle[] = [];
@@ -93,7 +93,7 @@ function gateWorld(ide: Promise<null> | null, block: boolean) {
     `return {${method}}`,
   )(
     phase,
-    (value) => (value === 'start_failed' ? 'degraded' : value),
+    (value) => (value === 'executefailed' ? 'degraded' : value),
     setTimer,
     (timer) => {
       cleared.push(timer);
@@ -114,6 +114,7 @@ function gateWorld(ide: Promise<null> | null, block: boolean) {
 
 interface WorkerOptions {
   inputFormat?: string;
+  outputFormat?: string;
   listTools?: boolean;
   enabledTools?: string[];
   additionalTools?: string[];
@@ -128,8 +129,20 @@ interface WorkerDeps {
   blockOnStartupLoad: boolean;
   startMcp: () => Promise<void>;
   waitForSettle: () => Promise<void>;
+  waitForUserCloudMcpServers: () => Promise<void>;
   startBackgroundTask: (phase: string, run: () => Promise<void>) => void;
   runBlockingPhase: (phase: string, run: () => Promise<void>) => Promise<void>;
+}
+
+function declaredFunction(text: string, name: string) {
+  const header = new RegExp(`(?<![\\w$.])function ${name.replaceAll('$', '\\$')}\\(`, 'u').exec(
+    text,
+  );
+  if (header === null) {
+    throw new Error(`the worker's module no longer declares ${name}`);
+  }
+  const open = text.indexOf('{', header.index);
+  return text.slice(header.index, blockEnd(text, open) + 1);
 }
 
 function workerWorld() {
@@ -139,24 +152,35 @@ function workerWorld() {
   const start = text.lastIndexOf('async function ', at);
   const open = text.indexOf('){', start) + 1;
   const body = text.slice(open, blockEnd(text, open) + 1);
-  const predicateStart = text.indexOf(`function ${named('Zi')}(`);
-  const predicateOpen = text.indexOf('{', predicateStart);
-  const predicate = text.slice(predicateStart, blockEnd(text, predicateOpen) + 1);
-  const run = payloadFunction<[], (options: WorkerOptions, deps: WorkerDeps) => Promise<void>>(
-    [],
-    `${predicate};return async(${named('e')},${named('t')})=>${body}`,
-  )();
-  return async (options: WorkerOptions, block: boolean) => {
+  const guard =
+    /^\{if\((?<jsonRpcOutput>[\w$]+)\([\w$]+\)&&(?<requiresOrgPolicy>[\w$]+)\(\)\)return;/u.exec(
+      body,
+    )?.groups;
+  const jsonRpcOutput = guard?.['jsonRpcOutput'];
+  const requiresOrgPolicy = guard?.['requiresOrgPolicy'];
+  const predicate = declaredFunction(text, named('Zi'));
+  const modeCheck = jsonRpcOutput === undefined ? '' : declaredFunction(text, jsonRpcOutput);
+  const run = payloadFunction<
+    [() => boolean],
+    (options: WorkerOptions, deps: WorkerDeps) => Promise<void>
+  >(
+    requiresOrgPolicy === undefined ? [] : [requiresOrgPolicy],
+    `${predicate};${modeCheck};return async(${named('e')},${named('t')})=>${body}`,
+  );
+  const execute = async (options: WorkerOptions, block: boolean, orgPolicy = false) => {
     const events: string[] = [];
     const startMcp = async () => {
       events.push('start');
       await Promise.resolve();
     };
-    await run(options, {
+    await run(() => orgPolicy)(options, {
       blockOnStartupLoad: block,
       startMcp,
       waitForSettle: async () => {
         events.push('settled');
+        await Promise.resolve();
+      },
+      waitForUserCloudMcpServers: async () => {
         await Promise.resolve();
       },
       startBackgroundTask: (phase, task) => {
@@ -170,6 +194,13 @@ function workerWorld() {
     });
     return events;
   };
+  return { run: execute, guarded: guard !== undefined };
+}
+
+let builtWorker: ReturnType<typeof workerWorld> | undefined;
+function worker() {
+  builtWorker ??= workerWorld();
+  return builtWorker;
 }
 
 describeStrayNames(selected);
@@ -230,13 +261,13 @@ describe.skipIf(stockDroid === undefined)('gate-first-turn-on-ide-connect', () =
 
 describe.skipIf(stockDroid === undefined)('session-worker-starts-mcp-in-background', () => {
   test('JSON-RPC startup backgrounds MCP even when startup blocking is enabled', async () => {
-    const run = workerWorld();
+    const { run } = worker();
     expect(await run({ inputFormat: 'stream-jsonrpc' }, true)).toEqual(['background:mcp_init']);
     expect(await run({ inputFormat: 'stream-jsonrpc' }, false)).toEqual(['background:mcp_init']);
   });
 
   test('other modes retain the startup-blocking setting', async () => {
-    const run = workerWorld();
+    const { run } = worker();
     expect(await run({}, true)).toEqual(['blocking:mcp_init', 'start', 'settled']);
     expect(await run({}, false)).toEqual(['background:mcp_init']);
     expect(await run({ inputFormat: 'stream-json' }, false)).toEqual([
@@ -247,7 +278,7 @@ describe.skipIf(stockDroid === undefined)('session-worker-starts-mcp-in-backgrou
   });
 
   test('tool enumeration still blocks for JSON-RPC workers', async () => {
-    const run = workerWorld();
+    const { run } = worker();
     expect(await run({ inputFormat: 'stream-jsonrpc', listTools: true }, true)).toEqual([
       'blocking:mcp_init',
       'start',
@@ -264,11 +295,48 @@ describe.skipIf(stockDroid === undefined)('session-worker-starts-mcp-in-backgrou
     'addTools',
     'removeTools',
   ])('%s validation still waits for MCP tools', async (key) => {
-    const run = workerWorld();
+    const { run } = worker();
     expect(await run({ inputFormat: 'stream-jsonrpc', [key]: ['MCP:fixture'] }, true)).toEqual([
       'blocking:mcp_init',
       'start',
       'settled',
     ]);
+  });
+});
+
+describe.skipIf(stockDroid === undefined)('worker startup under a required org policy', () => {
+  const jsonRpc = { inputFormat: 'stream-jsonrpc', outputFormat: 'stream-jsonrpc' };
+
+  test.skipIf(stockDroid === undefined || !worker().guarded)(
+    'JSON-RPC output defers MCP to org-policy admission, whatever startup blocking says',
+    async () => {
+      expect(await worker().run(jsonRpc, true, true)).toEqual([]);
+      expect(await worker().run(jsonRpc, false, true)).toEqual([]);
+      expect(await worker().run({ outputFormat: 'stream-jsonrpc' }, true, true)).toEqual([]);
+    },
+  );
+
+  test.skipIf(stockDroid === undefined || !worker().guarded)(
+    'tool enumeration still starts MCP under the policy',
+    async () => {
+      expect(await worker().run({ ...jsonRpc, listTools: true }, true, true)).toEqual([
+        'blocking:mcp_init',
+        'start',
+        'settled',
+      ]);
+    },
+  );
+
+  test('other output formats are unaffected by the policy', async () => {
+    expect(await worker().run({}, true, true)).toEqual(['blocking:mcp_init', 'start', 'settled']);
+    expect(await worker().run({}, false, true)).toEqual(['background:mcp_init']);
+    expect(await worker().run({ inputFormat: 'stream-jsonrpc' }, true, true)).toEqual([
+      'background:mcp_init',
+    ]);
+  });
+
+  test('JSON-RPC output without the policy still backgrounds MCP', async () => {
+    expect(await worker().run(jsonRpc, true)).toEqual(['background:mcp_init']);
+    expect(await worker().run(jsonRpc, false)).toEqual(['background:mcp_init']);
   });
 });

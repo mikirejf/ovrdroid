@@ -256,6 +256,11 @@ export const patches: readonly Patch[] = [
     find: 'for(let[K,oe]of N)await te(K,oe);await Promise.all(z.map(([K,oe])=>te(K,oe)));',
     replace: 'await Promise.all([...N,...z].map(([K,oe])=>te(K,oe)));',
   },
+  {
+    name: 'byok-usage-check-only-when-enforced',
+    find: 'if(await yn(),!W(M.ReportBYOKUsageToOrb))return}',
+    replace: 'if(await yn(),!W(M.ReportBYOKUsageToOrb)||!W(M.BYOKUsageLimitEnforcement))return}',
+  },
   ...logoPatches,
   ...usagePatches,
   ...warmerPatches,

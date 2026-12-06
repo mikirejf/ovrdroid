@@ -114,8 +114,6 @@ export interface HubOptions {
   onRemoteToolCallSucceeded?: (name: string) => void;
 }
 
-export type HubClass = new (options: HubOptions) => Hub;
-
 export interface Logger {
   info: () => void;
   warn: () => void;

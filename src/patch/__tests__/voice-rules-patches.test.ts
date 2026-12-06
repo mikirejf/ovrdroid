@@ -19,11 +19,11 @@ import { describeStrayNames, patchNamed, payloadFunction } from './payload.test-
 describeStrayNames(voiceRulesPatches);
 
 const PROGRESS_NOTE =
-  '- Before a long-running step, post one brief progress note. Do not interrupt short work or recap after every tool call.';
+  '- Before a long-running step, post one brief progress update. Do not interrupt short work or recap after every tool call.';
 
 const PLAIN_BLOCK = [
   '# Communication',
-  'These rules cover prose shown to the user: progress notes, questions, and final responses.',
+  'These rules cover prose shown to the user: progress updates, questions, and final responses.',
   '',
   PROGRESS_NOTE,
   COPY_PROMPT_LINE,
@@ -31,7 +31,8 @@ const PLAIN_BLOCK = [
 ].join('\n');
 
 const REMOVED_RULES = [
-  '- In final responses, lead with the outcome, then include only what the user needs to understand or verify it.',
+  '- In final responses, lead with the outcome. When parts failed, were skipped, or are blocked, state those before what succeeded.',
+  '- Make the final response stand alone: restate caveats, unverified behavior, and judgment calls you mentioned earlier',
   '- Write naturally and directly, like one person speaking to another.',
   '- Use familiar words and avoid unnecessary jargon. Preserve necessary technical detail and accuracy.',
   '- Prefer active voice.',
@@ -113,6 +114,8 @@ const BUILDER_PARAMETERS = [
   'pse',
   'S',
   '_ye',
+  'Xa',
+  'L',
   'n',
   't',
   'Iue',
@@ -128,6 +131,7 @@ const BUILDER_PARAMETERS = [
 interface BuilderInput {
   style: string | undefined;
   swapsProgressNote: boolean;
+  excludesProgressNote?: boolean;
   prompt: Prompt;
   variants: Variants;
   scope: Scope;
@@ -159,6 +163,8 @@ function blocksFrom(body: string, input: BuilderInput): SystemBlock[] {
     () => `# Tools\nuse them\n\n${communication}`,
     undefined,
     () => input.swapsProgressNote,
+    () => input.excludesProgressNote === true,
+    ['tag'],
     { provider: 'p' },
     'tag',
     PROGRESS_NOTE,
@@ -322,15 +328,29 @@ describe.skipIf(STOCK === undefined)('the system prompt blocks', () => {
     ]);
   });
 
-  test('with a custom style the final-response prompt keeps the orientation note where stock puts it', () => {
+  test('with a custom style the final-response prompt gets no progress note, as in stock', () => {
     const [, prompt] = blocksFrom(patch.replace, input(custom, true, 'final-response'));
     const [, stock] = blocksFrom(patch.find, input(undefined, true, 'final-response'));
     expect(intro(prompt?.text)).toEqual(intro(stock?.text));
-    expect(prompt?.text).toContain(ORIENT_NOTE);
+    expect(prompt?.text).not.toContain(ORIENT_NOTE);
     expect(prompt?.text).not.toContain(PROGRESS_NOTE);
     for (const rule of REMOVED_RULES) {
       expect(prompt?.text).not.toContain(rule);
     }
+  });
+
+  test('with a custom style the progress note stays when the session excludes the swap, as in stock', () => {
+    const at = { ...input(custom, true, 'interactive'), excludesProgressNote: true };
+    expect(blocksFrom(patch.replace, at)).toEqual([
+      { type: 'text', text: HEADER },
+      { type: 'text', text: `# Tools\nuse them\n\n${published}` },
+    ]);
+  });
+
+  test('without a custom style an excluded session keeps the stock progress note', () => {
+    const at = { ...input(undefined, true, 'interactive'), excludesProgressNote: true };
+    expect(blocksFrom(patch.replace, at)).toEqual(blocksFrom(patch.find, at));
+    expect(blocksFrom(patch.replace, at)[1]?.text).toContain(PROGRESS_NOTE);
   });
 
   test('control: stock appends the plain-prose sentence for a model that lists it', () => {

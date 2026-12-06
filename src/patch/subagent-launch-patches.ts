@@ -15,7 +15,9 @@ const READONLY_FIELD_DESCRIPTION =
 const TASK_RESUME_FIELD =
   'resume:e().optional().describe("Task ID (session ID) from a previous invocation to resume with full context preserved")';
 
-const SKILL_LOOKUP = 'let l=await vT(),c=Lt(a),';
+const SKILL_LIST_LOOKUP = 'let c=await vT();if(t.abortSignal?.aborted)throw new X;';
+
+const SKILL_SLUG_LOOKUP = 'l=Lt(s),u=mue(c,s);';
 
 const SKILL_ESCAPE_LOOKUP = 'E=ap(p.metadata.name),T=ap(p.filePath);';
 
@@ -117,7 +119,7 @@ export const subagentLaunchPatches: readonly Patch[] = [
   {
     name: 'droid-skills-load-into-system-prompt',
     find: 'R=v.type==="custom"?v.droid:',
-    lookups: [SKILL_LOOKUP, SKILL_ESCAPE_LOOKUP],
+    lookups: [SKILL_LIST_LOOKUP, SKILL_SLUG_LOOKUP, SKILL_ESCAPE_LOOKUP],
     replace: `R=v.type==="custom"?${DROID_WITH_SKILLS}:`,
   },
   {
