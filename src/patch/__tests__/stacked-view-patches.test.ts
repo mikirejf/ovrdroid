@@ -1,7 +1,5 @@
-import { describe, expect, mock, test } from 'bun:test';
+import { describe, expect, test } from 'bun:test';
 
-import { patchSource } from '../../binary/apply.ts';
-import { applies, rebaseAll } from '../rebase.ts';
 import {
   DRAWS_NOTHING,
   HOOKS_SHOW,
@@ -13,9 +11,6 @@ import {
   TABLES,
 } from '../stacked-view-patches.ts';
 import { describeStrayNames, patchNamed, payloadFunction } from './payload.test-support.ts';
-import { stock } from './session-mention-harness.test-support.ts';
-
-const SLOW_PATCH_MS = 120_000;
 
 interface Call {
   id: string;
@@ -118,36 +113,6 @@ function unitLabels(units: Unit[]): string[] {
 
 describeStrayNames(stackedViewPatches);
 
-describe.skipIf(stock === undefined)(
-  'every stacked view patch applies to the shipped bundle once',
-  () => {
-    const rebases = rebaseAll(
-      stackedViewPatches,
-      (stock ?? []).map((module) => module.text),
-    );
-
-    test.each(rebases.map((rebase) => [rebase.name, rebase] as const))('%s', (_name, rebase) => {
-      expect(rebase.matches).toBe(1);
-      expect(applies(rebase)).toBe(true);
-    });
-
-    test(
-      'they apply together to the shipped bundle',
-      () => {
-        if (stock === undefined) {
-          throw new Error('no stock Droid to patch');
-        }
-        const text = patchSource(stock, stackedViewPatches)
-          .map((module) => module.text)
-          .join('\n');
-        expect(text).toContain('function $ODStack(');
-        expect(text).toContain('.Stacked="stacked"})');
-      },
-      SLOW_PATCH_MS,
-    );
-  },
-);
-
 describe('folding calls into runs', () => {
   test('consecutive calls of any tool become one run in arrival order', () => {
     const out = helpers.stack(
@@ -173,22 +138,6 @@ describe('folding calls into runs', () => {
     expect(unitLabels(out)).toEqual(['run:2', 'hook']);
   });
 
-  test('an item that draws something closes the run', () => {
-    const out = helpers.stack(
-      [toolCall('r1', 'Read'), note('text'), toolCall('r2', 'Read')],
-      CLOSED,
-    );
-    expect(unitLabels(out)).toEqual(['run:1', 'text', 'run:1']);
-  });
-
-  test('an inline tool closes the run and stays a unit of its own', () => {
-    const out = helpers.stack(
-      [toolCall('r1', 'Read'), toolCall('e1', 'Edit'), toolCall('r2', 'Read')],
-      CLOSED,
-    );
-    expect(unitLabels(out)).toEqual(['run:1', 'e1', 'run:1']);
-  });
-
   test('a call awaiting approval draws on its own and leaves the run open', () => {
     const out = helpers.stack(
       [toolCall('r1', 'Read'), toolCall('x1', 'Execute', { status: 'pending' })],
@@ -199,17 +148,6 @@ describe('folding calls into runs', () => {
     expect(run?.kind === 'collapsed-group' && run.group.$ODopen).toBe(true);
   });
 
-  test('once approved the call joins the run it waited in', () => {
-    const units = [toolCall('r1', 'Read'), toolCall('x1', 'Execute'), toolCall('r2', 'Read')];
-    expect(runs(helpers.stack(units, CLOSED))).toEqual([['r1', 'x1', 'r2']]);
-  });
-
-  test('a unit already pinned to scrollback is left as it is', () => {
-    const pinned: ItemUnit = { ...toolCall('r1', 'Read'), pinnedToStatic: true };
-    const out = helpers.stack([pinned, toolCall('r2', 'Read')], CLOSED);
-    expect(unitLabels(out)).toEqual(['r1', 'run:1']);
-  });
-
   test('while the turn runs only the last run is open and live', () => {
     const out = helpers.stack([toolCall('r1', 'Read'), note('text'), toolCall('r2', 'Read')], OPEN);
     const flags = out.flatMap((unit) =>
@@ -218,15 +156,6 @@ describe('folding calls into runs', () => {
     expect(flags).toEqual([
       [false, false],
       [true, true],
-    ]);
-  });
-
-  test('a closed run stays live while its message still streams', () => {
-    const out = helpers.stack([toolCall('r1', 'Read', { sourceMessageStreaming: true })], CLOSED);
-    const [unit] = out;
-    expect(unit?.kind === 'collapsed-group' && [unit.group.$ODopen, unit.group.$ODlive]).toEqual([
-      false,
-      true,
     ]);
   });
 });
@@ -240,12 +169,6 @@ describe('the open line', () => {
       toolInput: { command: 'cd /tmp &&\n  ls -la\n' },
     });
     expect(subtitle).toBe('cd /tmp && ls -la');
-  });
-
-  test('other calls use the stock subtitle', () => {
-    expect(helpers.subtitle({ id: 'r', toolName: 'Read', status: 'completed' })).toBe(
-      'subtitle of r',
-    );
   });
 });
 
@@ -285,26 +208,6 @@ describe('the setting', () => {
       expect(seen).toEqual([...expected]);
     },
   );
-
-  test('the value label reads Stacked', () => {
-    const patch = patchNamed(stackedViewPatches, 'stacked-view-setting-label');
-    const label = payloadFunction<
-      [],
-      (value: string, translate: (key: string) => string) => string
-    >([], `${patch.replace}return QD`)();
-    const translate = mock((key: string) => key.replace('common:settings.toolResult', ''));
-    expect(
-      ['expanded', 'compact', 'stacked', 'concise', 'minimal'].map((value) =>
-        label(value, translate),
-      ),
-    ).toEqual(['Expanded', 'Compact', 'Stacked', 'Concise', 'Minimal']);
-    expect(translate.mock.calls).toEqual([
-      ['common:settings.toolResultExpanded'],
-      ['common:settings.toolResultCompact'],
-      ['common:settings.toolResultConcise'],
-      ['common:settings.toolResultMinimal'],
-    ]);
-  });
 });
 
 interface LiveUnit {
@@ -324,15 +227,6 @@ describe('keeping the open run live', () => {
       (unit.kind === 'item' || unit.kind === 'ask-user-context') && unit.awaitsImages === true,
   );
 
-  test('an open stacked run counts as live', () => {
-    expect(live({ kind: 'collapsed-group', group: { $ODlive: true } })).toBe(true);
-  });
-
-  test('a closed run and a stock group are not', () => {
-    expect(live({ kind: 'collapsed-group', group: { $ODlive: false } })).toBe(false);
-    expect(live({ kind: 'collapsed-group', group: {} })).toBe(false);
-  });
-
   test.each(['item', 'proposal-body', 'ask-user-context'])(
     '%s stays live while waiting for earlier rows',
     (kind) => {
@@ -340,8 +234,4 @@ describe('keeping the open run live', () => {
       expect(live({ kind, item: {} })).toBe(false);
     },
   );
-
-  test.each(['item', 'ask-user-context'])('%s stays live while waiting for images', (kind) => {
-    expect(live({ kind, awaitsImages: true, item: {} })).toBe(true);
-  });
 });

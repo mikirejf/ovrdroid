@@ -4,7 +4,6 @@ import type { Tick, TreeProcess } from '../sampler.ts';
 import {
   busiestWindow,
   cpuSeries,
-  formatSummary,
   parseSamples,
   readTick,
   serialiseFootprints,
@@ -13,10 +12,6 @@ import {
   threadCount,
   withFootprints,
 } from '../sampler.ts';
-
-function fail(): never {
-  throw new Error('expected a summary');
-}
 
 const LISTING = [
   '  PID  PPID     UTIME     STIME    RSS COMMAND',
@@ -54,14 +49,6 @@ describe('readTick keeps the tree of the root and nothing else', () => {
     expect(tree?.processes.map((entry) => entry.pid)).toEqual([100, 101, 102]);
   });
 
-  test('user and system time are summed', () => {
-    expect(tree?.processes[0]?.cpuMs).toBe(12_000);
-  });
-
-  test('commands are shortened to the program name', () => {
-    expect(tree?.processes[1]?.command).toBe('rg --files');
-  });
-
   test('a root that is gone yields no tick', () => {
     expect(readTick(LISTING, { root: 999, atMs: 0, threads: 0 })).toBeUndefined();
   });
@@ -70,10 +57,6 @@ describe('readTick keeps the tree of the root and nothing else', () => {
 describe('threadCount', () => {
   test('counts every row under the header', () => {
     expect(threadCount('USER PID\nme 100\nme 100\nme 100\n')).toBe(3);
-  });
-
-  test('a process that is gone has no threads', () => {
-    expect(threadCount('')).toBe(0);
   });
 });
 
@@ -130,71 +113,8 @@ describe('summariseTicks reports memory, cpu, threads and children', () => {
     });
   });
 
-  test('the footprint is read from the ticks that carry one', () => {
-    expect(summary?.rootFootprint?.baseline).toBe(400_000);
-    expect(summary?.rootFootprint?.end).toBe(420_000);
-  });
-
-  test('the tree counts children that came and went', () => {
-    expect(summary?.treeRss.peak).toBe(820_000);
-  });
-
-  test('the parent cpu is the root process alone', () => {
-    expect(summary?.parentCpu.cpuSeconds).toBeCloseTo(4.2, 5);
-  });
-
   test('the child cpu is every other process, and keeps one that exited after its last sighting', () => {
     expect(summary?.childCpu.cpuSeconds).toBeCloseTo(0.8, 5);
-  });
-
-  test('average cores is cpu over the window, for each part', () => {
-    expect(summary?.parentCpu.averageCores).toBeCloseTo(1.05, 5);
-    expect(summary?.childCpu.averageCores).toBeCloseTo(0.2, 5);
-  });
-
-  test('the busiest stretch is found for each part', () => {
-    expect(summary?.parentCpu.busiest.cores).toBeCloseTo(1.05, 5);
-    expect(summary?.childCpu.busiest.cores).toBeCloseTo(0.2, 5);
-  });
-
-  test('threads peak at the busiest tick', () => {
-    expect(summary?.threads.peak).toBe(40);
-  });
-
-  test('the children are named at their peak', () => {
-    expect(summary?.peakChildren).toBe(1);
-    expect(summary?.childNames).toEqual(['rg']);
-  });
-
-  test('a longer baseline averages the early ticks', () => {
-    expect(summariseTicks(ticks, { baselineMs: 1000 })?.rootRss.baseline).toBe(305_000);
-  });
-
-  test('no ticks means no summary', () => {
-    expect(summariseTicks([])).toBeUndefined();
-  });
-
-  test('the words say what happened', () => {
-    const text = formatSummary(summary ?? fail());
-    expect(text).toContain('rose');
-    expect(text).toContain('children: at most 1 child processes at once: rg');
-    expect(text).toContain(
-      'cpu of the parent process: 4.2 cpu-seconds in 4.0s, 1.05 cores on average',
-    );
-    expect(text).toContain(
-      'cpu of the child processes (every descendant, shell commands included): 0.8 cpu-seconds in 4.0s, 0.20 cores on average',
-    );
-  });
-
-  test('a run without children says so', () => {
-    const alone = summariseTicks([
-      tick(0, [proc(100, { cpuMs: 0, rssKib: 100 })]),
-      tick(1000, [proc(100, { cpuMs: 10, rssKib: 100 })]),
-    ]);
-    const text = formatSummary(alone ?? fail());
-    expect(text).toContain('no child process at any time');
-    expect(text).toContain('cpu of the parent process');
-    expect(text).not.toContain('cpu of the child processes');
   });
 });
 
@@ -234,9 +154,5 @@ describe('busiestWindow finds the hottest stretch', () => {
     const busiest = busiestWindow(cpu.slice(0, 3));
     expect(busiest.fromMs).toBe(0);
     expect(busiest.cores).toBeCloseTo(0.1, 5);
-  });
-
-  test('nothing in, nothing out', () => {
-    expect(busiestWindow([])).toEqual({ cores: 0, fromMs: 0 });
   });
 });

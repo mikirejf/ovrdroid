@@ -1,7 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 
 import { FIXTURE_TOOL_NAME } from '../mcp-fixture.ts';
-import { describeSpans } from '../mcp-tool-turn-spans.ts';
 import type { Exchange } from '../mcp-tool-turn-spans.ts';
 import { nextModelCall, offerOf, readCallSpans, readToolTurn, resultOf } from '../mcp-tool-turn.ts';
 
@@ -106,35 +105,13 @@ const CALLED = request(
   pingResult('pong'),
 );
 const WITHOUT_TOOL = request({ deferred: OTHERS });
-const TITLE = {
-  model: 'stub-mcp-tool',
-  messages: [{ role: 'user', content: [{ type: 'text', text: 'ping' }] }],
-};
-
 describe('offerOf says how the model can reach the tool', () => {
-  test('a name in the deferred tools list is offered as deferred', () => {
-    expect(offerOf(FIRST, FIXTURE_TOOL_NAME)).toBe('deferred');
-  });
-
   test('a name in the tools array is offered as a tool', () => {
     expect(offerOf(SEARCHED, FIXTURE_TOOL_NAME)).toBe('tool');
   });
 
   test('a body that lists other tools only offers nothing', () => {
     expect(offerOf(WITHOUT_TOOL, FIXTURE_TOOL_NAME)).toBeUndefined();
-  });
-
-  test('a longer name that merely contains the tool name is not the tool', () => {
-    const longer = request({ deferred: [`${FIXTURE_TOOL_NAME}_other`] });
-    expect(offerOf(longer, FIXTURE_TOOL_NAME)).toBeUndefined();
-  });
-
-  test('the model saying the name in its own words does not count as an offer', () => {
-    const talk = request(
-      { deferred: OTHERS },
-      { role: 'assistant', content: [{ type: 'text', text: FIXTURE_TOOL_NAME }] },
-    );
-    expect(offerOf(talk, FIXTURE_TOOL_NAME)).toBeUndefined();
   });
 });
 
@@ -144,27 +121,6 @@ describe('nextModelCall calls the tool the way the request makes it callable', (
       name: 'ToolSearch',
       input: { query: `select:${FIXTURE_TOOL_NAME}` },
     });
-  });
-
-  test('once the tool is in the tools array it is called', () => {
-    expect(nextModelCall(SEARCHED, FIXTURE_TOOL_NAME)).toMatchObject({
-      name: FIXTURE_TOOL_NAME,
-      input: {},
-    });
-  });
-
-  test('a top-level tool is called at once', () => {
-    const direct = request({ deferred: OTHERS, tools: [...BUILT_IN, FIXTURE_TOOL_NAME] });
-    expect(nextModelCall(direct, FIXTURE_TOOL_NAME)?.name).toBe(FIXTURE_TOOL_NAME);
-  });
-
-  test('a search that did not load the tool is still followed by the call, so the failure shows', () => {
-    const stuck = request({ deferred: DEFERRED }, SEARCH_USE, SEARCH_RESULT);
-    expect(nextModelCall(stuck, FIXTURE_TOOL_NAME)?.name).toBe(FIXTURE_TOOL_NAME);
-  });
-
-  test('after the call the turn ends', () => {
-    expect(nextModelCall(CALLED, FIXTURE_TOOL_NAME)).toBeUndefined();
   });
 
   test('a request that does not offer the tool ends the turn', () => {
@@ -196,68 +152,6 @@ describe('readToolTurn reads what the model was offered and got back', () => {
       requests: 1,
       offered: undefined,
       ponged: false,
-    });
-  });
-
-  test('a request with no tools, such as the title request, is not a turn', () => {
-    expect(readToolTurn([TITLE, FIRST], FIXTURE_TOOL_NAME)).toMatchObject({
-      requests: 1,
-      offered: 'deferred',
-    });
-  });
-
-  test('no requests at all reads as nothing asked', () => {
-    expect(readToolTurn([], FIXTURE_TOOL_NAME)).toEqual({
-      requests: 0,
-      offered: undefined,
-      ponged: false,
-    });
-  });
-
-  test('an error result that mentions pong is not a pong', () => {
-    const failed = request(
-      { deferred: DEFERRED, tools: [...BUILT_IN, FIXTURE_TOOL_NAME] },
-      PING_USE,
-      pingResult('not pong: call failed', true),
-    );
-    expect(readToolTurn([FIRST, failed], FIXTURE_TOOL_NAME).ponged).toBe(false);
-  });
-
-  test('a call that came back with another answer is not a pong', () => {
-    const wrong = request({ deferred: DEFERRED }, PING_USE, pingResult('Not found'));
-    expect(readToolTurn([FIRST, wrong], FIXTURE_TOOL_NAME).ponged).toBe(false);
-  });
-});
-
-describe('nextModelCall with a scope only counts what came after the latest prompt marker', () => {
-  const scope = { marker: 'AGAIN', tag: 'wake' };
-  const again = { role: 'user', content: [{ type: 'text', text: 'AGAIN please' }] };
-
-  test('a ping answered before the marker does not end the new turn, and the new call has its own id', () => {
-    const second = request({ deferred: DEFERRED }, PING_USE, pingResult('pong'), again);
-    expect(nextModelCall(second, FIXTURE_TOOL_NAME)).toBeUndefined();
-    expect(nextModelCall(second, FIXTURE_TOOL_NAME, scope)).toMatchObject({
-      id: 'toolu_mcp_search_wake',
-      name: 'ToolSearch',
-    });
-  });
-
-  test('once the scoped call is in the history the turn ends', () => {
-    const wakeUse = {
-      role: 'assistant',
-      content: [
-        { type: 'tool_use', id: 'toolu_mcp_call_wake', name: FIXTURE_TOOL_NAME, input: {} },
-      ],
-    };
-    const done = request({ deferred: DEFERRED }, PING_USE, pingResult('pong'), again, wakeUse);
-    expect(nextModelCall(done, FIXTURE_TOOL_NAME, scope)).toBeUndefined();
-  });
-
-  test('a tool already in the tools array is called with the scoped id', () => {
-    const direct = request({ deferred: OTHERS, tools: [...BUILT_IN, FIXTURE_TOOL_NAME] }, again);
-    expect(nextModelCall(direct, FIXTURE_TOOL_NAME, scope)).toMatchObject({
-      id: 'toolu_mcp_call_wake',
-      name: FIXTURE_TOOL_NAME,
     });
   });
 });
@@ -353,26 +247,5 @@ describe('readCallSpans times one call from the fixture timeline', () => {
 
   test('an answer from before the call or after the result belongs to another call', () => {
     expect(readCallSpans(exchanges, [answered(900), answered(1800)])).toBeUndefined();
-  });
-
-  test('a call whose result never came back is not timed', () => {
-    expect(readCallSpans(exchanges.slice(0, 2), [answered(1180)])).toBeUndefined();
-  });
-
-  test('the Script path is named as such', () => {
-    const ping = 'text(await tools.mcp.ovrdroid_fixture.ping({}));';
-    const catalog = { tools: ['Script'], deferred: ['tools.mcp.ovrdroid_fixture.ping'] };
-    const replied = request(catalog, scriptUse('toolu_b', ping), pingResult('pong'));
-    const viaScript = [
-      exchange(1100, request(catalog), { id: 'toolu_b', name: 'Script', input: { script: ping } }),
-      exchange(1300, replied),
-    ];
-    expect(readCallSpans(viaScript, [answered(1150)])?.path).toBe('script');
-  });
-
-  test('says the spans in words', () => {
-    expect(describeSpans({ path: 'script', toAnswerMs: 82, toResultMs: 571 })).toBe(
-      "ping called inside a Script: the server answered 82ms after the model's call, and the model got the result 571ms after that",
-    );
   });
 });

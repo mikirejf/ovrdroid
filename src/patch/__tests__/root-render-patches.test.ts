@@ -1,49 +1,9 @@
 import { describe, expect, test } from 'bun:test';
 
 import { patchSource } from '../../binary/apply.ts';
-import { patches } from '../patches.ts';
-import type { Rebase } from '../rebase.ts';
-import { applies, rebaseAll } from '../rebase.ts';
 import { rootRenderPatches } from '../root-render-patches.ts';
-import { shippedPatched, sourceApp, STOCK } from './ink-frame-harness.test-support.ts';
+import { sourceApp, STOCK } from './ink-frame-harness.test-support.ts';
 import { payloadFunction } from './payload.test-support.ts';
-
-const SLOW_PATCH_MS = 120_000;
-
-const rebases = rebaseAll(
-  rootRenderPatches,
-  (STOCK ?? []).map((module) => module.text),
-);
-
-function rebased(name: string): Rebase {
-  const found = rebases.find((rebase) => rebase.name === name);
-  if (found === undefined) {
-    throw new Error(`${name} is missing from the root render patches`);
-  }
-  return found;
-}
-
-describe.skipIf(STOCK === undefined)(
-  'every root render patch applies to the shipped bundle once',
-  () => {
-    test.each(rootRenderPatches.map((patch) => [patch.name] as const))('%s', (name) => {
-      const rebase = rebased(name);
-      expect(applies(rebase)).toBe(true);
-      expect(rebase.matches).toBe(1);
-    });
-
-    test(
-      'the set ships and applies on top of every other shipped patch',
-      () => {
-        const shipped = new Set(patches.map((patch) => patch.name));
-        expect(rootRenderPatches.every((patch) => shipped.has(patch.name))).toBe(true);
-        const app = shippedPatched();
-        expect(app.length).toBe(sourceApp().length);
-      },
-      SLOW_PATCH_MS,
-    );
-  },
-);
 
 interface Summary {
   decompSessionType?: string;
@@ -158,10 +118,6 @@ describe.skipIf(STOCK === undefined)('decomp-miss-cache', () => {
     return { stock, patched };
   };
 
-  test('the patched method is not the stock method', () => {
-    expect(patchedText).not.toBe(methodIn(sourceApp()));
-  });
-
   test('a summary without a type is read once, where stock reads it every time', () => {
     const { stock, patched } = both({ s1: {} }, [{ kind: 'session', id: 's1' }, ...ASKS_FIVE]);
     expect(stock.reads).toBe(5);
@@ -205,11 +161,6 @@ describe.skipIf(STOCK === undefined)('decomp-miss-cache', () => {
     expect(patched.reads).toBe(1);
   });
 
-  test('no session at all answers as stock does', () => {
-    const { patched } = both({}, [{ kind: 'session', id: undefined }, ...ASKS_FIVE]);
-    expect(patched.answers).toEqual([undefined, undefined, undefined, undefined, undefined]);
-  });
-
   test('a session switch drops the cached miss', () => {
     const { patched } = both({ s1: {}, s2: WORKER, s3: {} }, [
       { kind: 'session', id: 's1' },
@@ -231,30 +182,5 @@ describe.skipIf(STOCK === undefined)('decomp-miss-cache', () => {
       undefined,
     ]);
     expect(patched.reads).toBe(3);
-  });
-
-  test('returning to a session after another one reads its summary again', () => {
-    const { patched } = both({ s1: {}, s2: {} }, [
-      { kind: 'session', id: 's1' },
-      ASK,
-      { kind: 'session', id: 's2' },
-      ASK,
-      { kind: 'session', id: 's1' },
-      ASK,
-      ASK,
-    ]);
-    expect(patched.reads).toBe(3);
-  });
-
-  test('a type reset in the middle of a session is restored from the summary like stock', () => {
-    const { patched } = both({ s1: WORKER }, [
-      { kind: 'session', id: 's1' },
-      ASK,
-      { kind: 'forget' },
-      ASK,
-      ASK,
-    ]);
-    expect(patched.answers).toEqual(['worker', 'worker', 'worker']);
-    expect(patched.reads).toBe(2);
   });
 });

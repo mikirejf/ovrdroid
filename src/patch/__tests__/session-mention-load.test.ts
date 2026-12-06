@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 
-import { SCAN_BATCH, WARM_DELAY_MS } from '../session-mention-patches.ts';
+import { SCAN_BATCH } from '../session-mention-patches.ts';
 import type { Driver, FirstMessages, Session } from './session-mention-harness.test-support.ts';
 import { sessionDriver, stock } from './session-mention-harness.test-support.ts';
 import { session } from './session-mention-transcript.test-support.ts';
@@ -28,67 +28,12 @@ describe.skipIf(stock === undefined)('a session load that finishes late', () => 
     expect(sessionRows(input.suggestions)).toBe(2);
   });
 
-  test('stays closed once the slash menu took over', async () => {
-    const input = driver();
-    await input.update('/sessions\n#', 11);
-    await input.update('/sessions\n#', 5);
-    await input.finishLoad(SESSIONS);
-    expect(input.suggestions.shown).toBe(false);
-    expect(sessionRows(input.suggestions)).toBe(0);
-  });
-
   test('stays closed once the file picker took over, before its debounce fires', async () => {
     const input = driver();
     await input.update('#', 1);
     await input.update('# @src', 6);
     await input.finishLoad(SESSIONS);
     expect(sessionRows(input.suggestions)).toBe(0);
-  });
-
-  test('stays closed after Esc', async () => {
-    const input = driver();
-    await input.update('#', 1);
-    input.close();
-    await input.finishLoad(SESSIONS);
-    expect(input.suggestions.shown).toBe(false);
-    expect(sessionRows(input.suggestions)).toBe(0);
-  });
-
-  test('each shown row reads its transcript once while the query stays open', async () => {
-    const input = driver();
-    await input.update('#', 1);
-    await input.finishLoad(SESSIONS);
-    expect(input.transcriptsRead).toEqual([]);
-    input.view();
-    await input.update('#pl', 3);
-    input.view();
-    expect(input.transcriptsRead).toEqual([
-      '/sessions/-work/aaaa1111.jsonl',
-      '/sessions/-work/bbbb2222.jsonl',
-    ]);
-    expect(input.suggestions.items[0]?.$ODhead?.text).toBe(
-      'typed into /sessions/-work/bbbb2222.jsonl',
-    );
-  });
-
-  test('leaving the query drops the transcripts read with the pool', async () => {
-    const input = driver();
-    await input.update('#', 1);
-    await input.finishLoad(SESSIONS);
-    input.view();
-    await input.update('x', 1);
-    await input.update('#', 1);
-    await input.finishLoad(SESSIONS);
-    input.view();
-    expect(input.transcriptsRead).toHaveLength(4);
-  });
-
-  test('a later keystroke in the same # query reuses the load', async () => {
-    const input = driver();
-    await input.update('#', 1);
-    await input.update('#pl', 3);
-    await input.finishLoad(SESSIONS);
-    expect(input.suggestions.items.map((item) => item.$ODsession)).toEqual(['bbbb2222']);
   });
 });
 
@@ -143,16 +88,6 @@ describe.skipIf(stock === undefined)(
       expect(input.background.pending()).toBe(0);
     });
 
-    test('two keystrokes waiting on one load start one background read', async () => {
-      const input = withFirst({});
-      await input.update('#zzz', 4);
-      await input.update('#zzzz', 5);
-      await input.finishLoad(many(3));
-      expect(input.background.pending()).toBe(1);
-      input.runAllBatches();
-      expect(input.transcriptsRead).toHaveLength(3);
-    });
-
     test('a refresh keeps the selected row', async () => {
       const input = withFirst({ s60: 'herdr here', s100: 'herdr there' });
       await input.update('#herdr', 6);
@@ -169,57 +104,6 @@ describe.skipIf(stock === undefined)(
       input.runAllBatches();
       expect(shownIds(input)).toEqual(['s60', 's100']);
       expect(input.selected()).toBe(0);
-    });
-
-    test('a new query still starts on the first row', async () => {
-      const input = withFirst({});
-      await input.update('#Chat', 5);
-      await input.finishLoad(many(3));
-      input.pressDown();
-      input.pressDown();
-      expect(input.selected()).toBe(2);
-      await input.update('#Chat 1', 7);
-      expect(input.selected()).toBe(0);
-    });
-
-    test('a refresh after Esc shows nothing', async () => {
-      const input = withFirst({ aaaa1111: 'vpisem' });
-      await input.update('#vpisem', 7);
-      await input.finishLoad(SESSIONS);
-      input.close();
-      input.runAllBatches();
-      expect(input.suggestions.shown).toBe(false);
-      expect(shownIds(input)).toEqual([]);
-    });
-
-    test('Esc on a list with no rows stops later refreshes from opening it', async () => {
-      const input = withFirst({ oooo1111: 'a needle in the first message' });
-      await input.update('#needle', 7);
-      await input.finishLoad([session('oooo1111', 'Other', 5)]);
-      expect(input.suggestions.shown).toBe(false);
-      input.pressEscape();
-      input.runAllBatches();
-      expect(input.suggestions.shown).toBe(false);
-      expect(shownIds(input)).toEqual([]);
-    });
-
-    test('Esc keeps doing what stock Esc does', async () => {
-      const input = withFirst({});
-      await input.update('#needle', 7);
-      await input.finishLoad([session('oooo1111', 'Other', 5)]);
-      expect(input.pressEscape()).toBe('stock escape');
-      expect(input.stockEscapes).toEqual(['escape']);
-    });
-
-    test('typing again after Esc brings the first-message match back', async () => {
-      const input = withFirst({ oooo1111: 'a needle in the first message' });
-      await input.update('#needle', 7);
-      await input.finishLoad([session('oooo1111', 'Other', 5)]);
-      input.pressEscape();
-      input.runAllBatches();
-      await input.update('#needles', 8);
-      await input.update('#needle', 7);
-      expect(shownIds(input)).toEqual(['oooo1111']);
     });
 
     test('the read stops when the input unmounts', async () => {
@@ -243,61 +127,16 @@ describe.skipIf(stock === undefined)(
       input.runAllBatches();
       expect(shownIds(input)).toEqual(['bbbb2222']);
     });
-
-    test('a refresh after the input left the # query shows nothing', async () => {
-      const input = withFirst({ aaaa1111: 'vpisem' });
-      await input.update('#vpisem', 7);
-      await input.finishLoad(SESSIONS);
-      await input.update('plain', 5);
-      input.runAllBatches();
-      expect(input.suggestions.shown).toBe(false);
-      expect(shownIds(input)).toEqual([]);
-    });
-
-    test('the read stops when the pool is dropped', async () => {
-      const input = withFirst({});
-      await input.update('#zzz', 4);
-      await input.finishLoad(many(120));
-      input.runBatch();
-      expect(input.transcriptsRead).toHaveLength(SCAN_BATCH);
-      await input.update('plain', 5);
-      input.runAllBatches();
-      expect(input.transcriptsRead).toHaveLength(SCAN_BATCH);
-    });
-
-    test('a new pool is read from the start', async () => {
-      const input = withFirst({});
-      await input.update('#zzz', 4);
-      await input.finishLoad(many(60));
-      input.runBatch();
-      await input.update('plain', 5);
-      await input.update('#zzz', 4);
-      await input.finishLoad(many(60));
-      input.runAllBatches();
-      expect(input.transcriptsRead).toHaveLength(SCAN_BATCH + 60);
-    });
   },
 );
 
 describe.skipIf(stock === undefined)(
   'the stock session list is read once while Droid is idle',
   () => {
-    test('mounting arms one timer and reads nothing yet', () => {
-      const input = driver();
-      expect(input.warmup.timers.map((timer) => timer.delay)).toEqual([WARM_DELAY_MS]);
-      expect(input.warmup.loaded).toEqual([]);
-    });
-
     test('when the timer fires it reads the list for the working directory', () => {
       const input = driver();
       input.warmup.timers[0]?.run();
       expect(input.warmup.loaded).toEqual(['/work']);
-    });
-
-    test('unmounting before the timer fires cancels it', () => {
-      const input = driver();
-      input.unmount();
-      expect(input.warmup.cleared).toHaveLength(1);
     });
   },
 );

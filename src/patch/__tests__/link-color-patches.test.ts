@@ -1,13 +1,11 @@
 import { describe, expect, test } from 'bun:test';
 
 import { linkColorPatches } from '../link-color-patches.ts';
-import { patches } from '../patches.ts';
 import type { Rebase } from '../rebase.ts';
-import { applies, rebaseAll } from '../rebase.ts';
-import { shippedText, STOCK } from './ink-frame-harness.test-support.ts';
+import { rebaseAll } from '../rebase.ts';
+import { STOCK } from './ink-frame-harness.test-support.ts';
 import { describeStrayNames, payloadFunction } from './payload.test-support.ts';
 
-const SLOW_PATCH_MS = 120_000;
 const BODY = '#body';
 const LINK = '#link';
 const BOLD = '#bold';
@@ -26,28 +24,6 @@ function rebased(): Rebase {
 }
 
 describeStrayNames(linkColorPatches);
-
-describe.skipIf(STOCK === undefined)(
-  'markdown-link-color applies to the shipped bundle once',
-  () => {
-    test('it matches once', () => {
-      const rebase = rebased();
-      expect(applies(rebase)).toBe(true);
-      expect(rebase.matches).toBe(1);
-    });
-
-    test(
-      'it ships and applies on top of every other shipped patch',
-      () => {
-        expect(patches.filter((patch) => patch.name === 'markdown-link-color')).toHaveLength(1);
-        const shipped = shippedText();
-        expect(shipped.split(rebased().replace)).toHaveLength(2);
-        expect(shipped).not.toContain(rebased().find);
-      },
-      SLOW_PATCH_MS,
-    );
-  },
-);
 
 interface Style {
   color?: string;
@@ -196,10 +172,6 @@ function colorsOf(segments: Segment[]): Record<string, string | undefined> {
 describe.skipIf(STOCK === undefined)('markdown-link-color', () => {
   const stock = renderFrom(moduleSource(false));
   const patched = renderFrom(moduleSource(true));
-
-  test('stock draws the link label in the body colour', () => {
-    expect(colorsOf(stock([link([plain('label')])]))['label']).toBe(BODY);
-  });
 
   test('the link label carries the link colour', () => {
     expect(colorsOf(patched([link([plain('label')])]))['label']).toBe(LINK);

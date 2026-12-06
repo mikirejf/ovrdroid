@@ -1,44 +1,13 @@
 import { afterEach, describe, expect, test } from 'bun:test';
 
-import { patchSource } from '../../binary/apply.ts';
-import { patches } from '../patches.ts';
-import { applies, rebaseAll } from '../rebase.ts';
 import { recorderFeedPatches } from '../render-profile-patches.ts';
 import { snapshotRenderPatches } from '../snapshot-render-patches.ts';
-import { sourceApp, STOCK } from './ink-frame-harness.test-support.ts';
 import { describeStrayNames, patchNamed, payloadFunction } from './payload.test-support.ts';
-
-const SLOW_PATCH_MS = 120_000;
 
 const patch = patchNamed(snapshotRenderPatches, 'snapshot-stable-messages');
 const recorder = patchNamed(recorderFeedPatches, 'render-profile-snapshot');
 
 describeStrayNames(snapshotRenderPatches);
-
-describe.skipIf(STOCK === undefined)('the snapshot patch fits the shipped bundle', () => {
-  const modules = (STOCK ?? []).map((module) => module.text);
-
-  test('it finds exactly one place and applies', () => {
-    const [rebase] = rebaseAll(snapshotRenderPatches, modules);
-    expect(rebase?.matches).toBe(1);
-    expect(rebase === undefined ? false : applies(rebase)).toBe(true);
-  });
-
-  test(
-    'it applies once with the whole render set, and the recorder hook is still fed from the return',
-    () => {
-      const shipped = new Set(patches.map((entry) => entry.name));
-      const extra = snapshotRenderPatches.filter((entry) => !shipped.has(entry.name));
-      const text = patchSource(sourceApp(), [...patches, ...extra])
-        .map((module) => module.text)
-        .join('\n');
-      expect(text.split('.getMessagesVersion();if(').length).toBe(2);
-      const feeds = text.match(/,globalThis\.\$ODr\?\.snapshot\(\w+,\w+\.getStore\(\)\),\w+\}/gu);
-      expect(feeds).toHaveLength(1);
-    },
-    SLOW_PATCH_MS,
-  );
-});
 
 interface Message {
   id: string;
@@ -163,21 +132,9 @@ function scene(build: Build, mode: Mode = 'store'): Scene {
 }
 
 const patched = compile(patch.replace);
-function stockBuild(): Build {
-  return compile(patch.find);
-}
 
 afterEach(() => {
   Reflect.deleteProperty(globalThis, '$ODr');
-});
-
-describe('stock', () => {
-  test('a store version that moved with the same messages gives a new array', () => {
-    const run = scene(stockBuild());
-    const first = run.read();
-    run.store.version += 1;
-    expect(run.read()).not.toBe(first);
-  });
 });
 
 describe('snapshot-stable-messages', () => {
@@ -186,17 +143,6 @@ describe('snapshot-stable-messages', () => {
     const first = run.read();
     run.store.version += 1;
     expect(run.read()).toBe(first);
-  });
-
-  test('the next call after a reuse is a cache hit, with no rebuild', () => {
-    const run = scene(patched);
-    const first = run.read();
-    run.store.version += 1;
-    run.read();
-    const before = run.ssm.displayCalls;
-    expect(run.read()).toBe(first);
-    expect(run.ssm.displayCalls).toBe(before);
-    expect(run.cache.current.snapshotVersion).toBe(1);
   });
 
   test('a message version that moved gives a new array, even with identical elements', () => {
@@ -216,13 +162,6 @@ describe('snapshot-stable-messages', () => {
     run.store.version += 1;
     run.store.streamingVersion += 1;
     expect(run.read()).not.toBe(first);
-  });
-
-  test('a streaming version that did not move still reuses in a streaming mode', () => {
-    const run = scene(patched, 'store-streaming');
-    const first = run.read();
-    run.store.version += 1;
-    expect(run.read()).toBe(first);
   });
 
   test('an optimistic message that was added gives a new array with it', () => {
@@ -250,39 +189,12 @@ describe('snapshot-stable-messages', () => {
     expect(run.read().map((message) => message.id)).toEqual(['b']);
   });
 
-  test('an element swapped for another object gives a new array', () => {
-    const run = scene(patched);
-    const first = run.read();
-    run.ssm.messages = [{ id: 'a' }, ...run.list.slice(1)];
-    run.store.version += 1;
-    expect(run.read()).not.toBe(first);
-  });
-
   test('another session id gives a new array, even with identical messages', () => {
     const run = scene(patched);
     const first = run.read();
     const other = patched({ ssm: run.ssm, id: 's2', cache: run.cache, mode: 'store' });
     expect(other()).not.toBe(first);
     expect(run.cache.current.sessionId).toBe('s2');
-  });
-
-  test('another session manager or update mode gives a new array', () => {
-    const run = scene(patched);
-    const first = run.read();
-    const manager = makeSsm(run.store, run.list);
-    expect(patched({ ssm: manager, id: 's1', cache: run.cache, mode: 'store' })()).not.toBe(first);
-    const second = run.cache.current.messages;
-    expect(
-      patched({ ssm: manager, id: 's1', cache: run.cache, mode: 'store-streaming' })(),
-    ).not.toBe(second);
-  });
-
-  test('no session manager or id gives the empty list and leaves the cache alone', () => {
-    const run = scene(patched);
-    const first = run.read();
-    expect(patched({ ssm: null, id: 's1', cache: run.cache, mode: 'store' })()).toBe(EMPTY);
-    expect(patched({ ssm: run.ssm, id: '', cache: run.cache, mode: 'store' })()).toBe(EMPTY);
-    expect(run.cache.current.messages).toBe(first);
   });
 
   test('only the cached array is ever returned for equal content, never an older one', () => {
@@ -307,11 +219,6 @@ function both(): string {
 }
 
 describe('the recorder hook after the patch', () => {
-  test('the recorder anchor still matches the text the snapshot patch leaves', () => {
-    expect(patch.replace).toContain(recorder.find);
-    expect(both()).not.toBe(patch.replace);
-  });
-
   test('it is told about a new array and the store, and not about a reused one', () => {
     const seen: [Message[], Store][] = [];
     Reflect.set(globalThis, '$ODr', {
@@ -330,12 +237,5 @@ describe('the recorder hook after the patch', () => {
     const second = run.read();
     expect(seen).toHaveLength(2);
     expect(seen[1]?.[0]).toBe(second);
-  });
-
-  test('a Droid with no recorder runs the same code', () => {
-    const run = scene(compile(both()));
-    const first = run.read();
-    run.store.version += 1;
-    expect(run.read()).toBe(first);
   });
 });

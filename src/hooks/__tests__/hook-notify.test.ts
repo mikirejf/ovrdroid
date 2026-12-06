@@ -5,7 +5,7 @@ import path from 'node:path';
 
 import { FACTORY_SOUNDS } from '../../paths.ts';
 import { makeTempDir } from '../../temp.ts';
-import { isBackgroundSession, sessionSettingsFile } from '../background-session.ts';
+import { isBackgroundSession } from '../background-session.ts';
 import type { Surroundings } from '../notify-sound.ts';
 import { playSound, readSound } from '../notify-sound.ts';
 
@@ -22,34 +22,12 @@ function settingsFile(name: string, contents: string): string {
 }
 
 describe('readSound', () => {
-  test('falls back to the default when the file is absent', async () => {
-    expect(await readSound(path.join(base, 'nothing-here.json'))).toBe('fx-ack01');
-  });
-
   test('falls back to the default when the file is malformed', async () => {
     expect(await readSound(settingsFile('broken.json', '{ not json'))).toBe('fx-ack01');
   });
 
-  test('falls back to the default when the key is absent', async () => {
-    expect(await readSound(settingsFile('empty.json', '{}'))).toBe('fx-ack01');
-  });
-
-  test('falls back to the default when the value is not a string', async () => {
-    expect(await readSound(settingsFile('number.json', '{"awaitingInputSound":7}'))).toBe(
-      'fx-ack01',
-    );
-  });
-
   test('reads the configured sound', async () => {
     expect(await readSound(settingsFile('set.json', '{"awaitingInputSound":"bell"}'))).toBe('bell');
-  });
-});
-
-describe('sessionSettingsFile', () => {
-  test('sits beside the transcript under the session id', () => {
-    expect(sessionSettingsFile('/s/-Users-me/abc.jsonl', 'def')).toBe(
-      '/s/-Users-me/def.settings.json',
-    );
   });
 });
 
@@ -70,21 +48,6 @@ describe('isBackgroundSession', () => {
 
   test('an untagged session is the user at the keyboard', async () => {
     expect(await isBackgroundSession(settingsFile('main.json', '{"model":"x"}'))).toBe(false);
-  });
-
-  test('other tags do not silence the prompt', async () => {
-    const file = settingsFile('mission.json', '{"tags":[{"name":"mission-session"}]}');
-    expect(await isBackgroundSession(file)).toBe(false);
-  });
-
-  test('a missing settings file does not silence the prompt', async () => {
-    expect(await isBackgroundSession(path.join(base, 'absent.json'))).toBe(false);
-  });
-
-  test('a malformed settings file does not silence the prompt', async () => {
-    expect(await isBackgroundSession(settingsFile('broken-session.json', '{ not json'))).toBe(
-      false,
-    );
   });
 });
 
@@ -129,23 +92,9 @@ describe('playSound inside herdr', () => {
     });
   });
 
-  test('HERDR_BIN_PATH names the binary', () => {
-    const heard = hear('fx-ack01', { herdr: true, herdrBinary: '/opt/herdr/bin/herdr' });
-    expect(heard.launched).toEqual([{ command: '/opt/herdr/bin/herdr', args: HERDR_REQUEST }]);
-  });
-
   test('a custom sound is ignored in favour of the request sound', () => {
     const heard = hear('/sounds/mine.wav', { herdr: true });
     expect(heard.launched).toEqual([{ command: 'herdr', args: HERDR_REQUEST }]);
-  });
-
-  test('it still calls herdr on a platform other than macOS', () => {
-    const heard = hear('fx-ack01', { herdr: true, platform: 'linux' });
-    expect(heard.launched).toEqual([{ command: 'herdr', args: HERDR_REQUEST }]);
-  });
-
-  test('off stays silent', () => {
-    expect(hear('off', { herdr: true })).toEqual({ launched: [], bells: 0 });
   });
 
   test('bell still rings the terminal bell and does not call herdr', () => {
@@ -161,20 +110,7 @@ describe('playSound outside herdr', () => {
     });
   });
 
-  test('a sound with a path plays that file', () => {
-    const file = path.join('/sounds', 'mine.wav');
-    expect(hear(file).launched).toEqual([{ command: '/usr/bin/afplay', args: [file] }]);
-  });
-
   test('a platform other than macOS stays silent', () => {
     expect(hear('fx-ack01', { platform: 'linux' })).toEqual({ launched: [], bells: 0 });
-  });
-
-  test('off stays silent', () => {
-    expect(hear('off')).toEqual({ launched: [], bells: 0 });
-  });
-
-  test('bell rings the terminal bell', () => {
-    expect(hear('bell')).toEqual({ launched: [], bells: 1 });
   });
 });

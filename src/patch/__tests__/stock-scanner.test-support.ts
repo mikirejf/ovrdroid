@@ -4,7 +4,6 @@ import { parse } from '@babel/parser';
 import traverse from '@babel/traverse';
 import { isMetaProperty, traverseFast } from '@babel/types';
 
-import { patchSource } from '../../binary/apply.ts';
 import type { App, AppModule } from '../../binary/graph.ts';
 import { embedName, readApp } from '../../binary/graph.ts';
 import { backupPath, INSTALLED_DROID } from '../../paths.ts';
@@ -51,10 +50,7 @@ export function shipped(patches: readonly Patch[]) {
     patches,
     (stockDroid ?? []).map((module) => module.text),
   );
-  return {
-    patchedText: stockDroid === undefined ? '' : joinApp(patchSource(stockDroid, patches)),
-    rebasedNamed: (name: string) => rebasedIn(rebased, name),
-  };
+  return { rebasedNamed: (name: string) => rebasedIn(rebased, name) };
 }
 
 const SCANNER_ANCHOR = '"(?<name>(?<!\\\\w)(?=\\\\w*?(?:key|token|secret|pass"';

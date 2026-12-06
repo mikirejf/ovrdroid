@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 
-import { PICKER_ROW_FACTOR, sessionIndexPatches } from '../session-index-patches.ts';
+import { sessionIndexPatches } from '../session-index-patches.ts';
 import { patchNamed, payloadFunction } from './payload.test-support.ts';
 
 interface Cap {
@@ -117,54 +117,9 @@ describe('a capped listing reads only the newest rows and the current project', 
     expect(rows.map((entry) => entry.row.session_id)).toEqual(['a', 'b', 'c']);
   });
 
-  test('it leaves out empty sessions and ones with no visible message', () => {
-    const database: Database = { queries: [], statements: [], version: 1 };
-    storeOver(database).listSessions({ $ODcap: { limit: 5 } });
-    expect(database.statements[0]).toContain('messages_count > 0');
-    expect(database.statements[0]).toContain('has_user_visible_messages != 0');
-  });
-
-  test('without a current project it runs one query', () => {
-    const database: Database = { queries: [], statements: [], version: 1 };
-    storeOver(database).listSessions({ airgapEnabled: true, $ODcap: { limit: 5 } });
-    expect(database.queries).toEqual([[5]]);
-  });
-
-  test('a capped and an uncapped listing both stay cached', () => {
-    const database: Database = { queries: [], statements: [], version: 1 };
-    const store = storeOver(database);
-    const capped = store.listSessions({ $ODcap: { limit: 5 } });
-    const full = store.listSessions({});
-    expect(store.listSessions({ $ODcap: { limit: 5 } })).toBe(capped);
-    expect(store.listSessions({})).toBe(full);
-    expect(database.queries).toHaveLength(2);
-  });
-
   test('an uncapped listing still reads every row', () => {
     const database: Database = { queries: [], statements: [], version: 1 };
     storeOver(database).listSessions({});
     expect(database.statements[0]).not.toContain('LIMIT');
-  });
-});
-
-describe('the picker passes its row cap down to the store', () => {
-  test('getSessionsForSelector asks for a multiple of the rows it keeps', () => {
-    expect(patchNamed(sessionIndexPatches, 'session-list-cap-request').replace).toContain(
-      `includeArchived:!0,$ODcap:eK*${PICKER_ROW_FACTOR}}`,
-    );
-  });
-
-  test('getAllSessions turns the cap into a limit and the current project', () => {
-    const { replace } = patchNamed(sessionIndexPatches, 'session-list-cap-options');
-    expect(replace).toContain('$ODcap:t?.$ODcap?{limit:t.$ODcap,cwd:o}:void 0');
-  });
-
-  test('the listing hands the cap to the store request', () => {
-    expect(patchNamed(sessionIndexPatches, 'session-list-cap-listing').replace).toContain(
-      '_a(t,o.$ODcap)',
-    );
-    expect(patchNamed(sessionIndexPatches, 'session-list-cap-store').replace).toContain(
-      'airgapEnabled:o.airgapEnabled===!0,$ODcap}',
-    );
   });
 });

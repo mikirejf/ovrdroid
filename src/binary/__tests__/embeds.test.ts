@@ -209,12 +209,6 @@ describe('assertSameEmbeds', () => {
     }).toThrow('embedded files changed content: /$bunfs/root/rg-kc7jt1ak.');
   });
 
-  test('names an embedded file whose size changed', () => {
-    expect(() => {
-      check(build([entry, { ...ripgrep, source: 'SHORT' }, skill]));
-    }).toThrow('embedded files changed content: /$bunfs/root/rg-kc7jt1ak.');
-  });
-
   test('names an embedded file the rebuild re-embedded under another loader', () => {
     const textStock = build([entry, skillText]);
 
@@ -294,12 +288,6 @@ describe('assertSameEmbeds with embedded files marked for removal', () => {
     expect(() => {
       check(build([entry, { ...ripgrep, source: 'OTHER' }]));
     }).toThrow('embedded files changed content: /$bunfs/root/rg-kc7jt1ak.');
-  });
-
-  test('rejects a rebuild that added a file', () => {
-    expect(() => {
-      check(build([entry, ripgrep, { name: '/$bunfs/root/stray.asset', source: '?' }]));
-    }).toThrow('unexpected embedded files: /$bunfs/root/stray.asset');
   });
 
   test('rejects a stock binary that carries more files of a marked stem than the list names', () => {

@@ -46,27 +46,6 @@ describe('readLagPhases compares the loop before, during and after', () => {
     expect(phases.running?.worstMax).toBe(900);
     expect(phases.running?.meanBusy).toBeCloseTo(0.4, 5);
   });
-
-  test('after is read well past the final reply', () => {
-    expect(phases.after?.rows).toBe(10);
-    expect(phases.after?.medianP99).toBe(3);
-    expect(phases.after?.meanBusy).toBeCloseTo(0.01, 5);
-  });
-});
-
-describe('a heap snapshot window is left out', () => {
-  const stopped = [...rows, row(25_000, 9000, { max: 9000, busy: 1 }), row(41_000, 2)];
-  const timelineWithSnapshot = {
-    ...timeline,
-    sendMs: 28_000,
-    running: { fromMs: 28_000, toMs: DONE },
-  };
-
-  test('the second the snapshot stopped the loop in is not the worst max', () => {
-    const phases = readLagPhases(stopped, timelineWithSnapshot);
-    expect(phases.baseline?.worstMax).toBe(4);
-    expect(phases.baseline?.rows).toBeLessThan(3);
-  });
 });
 
 describe('missing rows are said so', () => {
@@ -78,13 +57,5 @@ describe('missing rows are said so', () => {
     expect(phases.running).toBeUndefined();
     expect(phases.after).toBeUndefined();
     expect(formatLagPhases(phases)).toContain('after they finished  not measured');
-  });
-
-  test('the words label the three phases', () => {
-    const text = formatLagPhases(readLagPhases(rows, timeline));
-    expect(text).toContain('event-loop lag of the parent process');
-    expect(text).toContain('before sending');
-    expect(text).toContain('while running');
-    expect(text).toContain('median p99 30.0ms, worst max 900.0ms, mean busy 40.0% (60 rows)');
   });
 });

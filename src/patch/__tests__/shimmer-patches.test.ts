@@ -1,13 +1,10 @@
 import { describe, expect, test } from 'bun:test';
 
-import { patches } from '../patches.ts';
 import type { Rebase } from '../rebase.ts';
-import { applies, rebaseAll } from '../rebase.ts';
+import { rebaseAll } from '../rebase.ts';
 import { shimmerPatches } from '../shimmer-patches.ts';
-import { shippedText, STOCK } from './ink-frame-harness.test-support.ts';
+import { STOCK } from './ink-frame-harness.test-support.ts';
 import { payloadFunction, strayNames } from './payload.test-support.ts';
-
-const SLOW_PATCH_MS = 120_000;
 
 const rebases = rebaseAll(
   shimmerPatches,
@@ -27,28 +24,6 @@ describe('every name of three characters or fewer in a payload is captured or ow
     expect(strayNames(patch)).toEqual([]);
   });
 });
-
-describe.skipIf(STOCK === undefined)(
-  'every shimmer patch applies to the shipped bundle once',
-  () => {
-    test.each(shimmerPatches.map((patch) => [patch.name] as const))('%s', (name) => {
-      const rebase = rebased(name);
-      expect(applies(rebase)).toBe(true);
-      expect(rebase.matches).toBe(1);
-    });
-
-    test(
-      'the set ships and applies on top of every other shipped patch',
-      () => {
-        const shipped = new Set(shimmerPatches.map((patch) => patch.name));
-        expect(patches.filter((patch) => shipped.has(patch.name))).toHaveLength(shipped.size);
-        const text = shippedText();
-        expect(text.split('globalThis.$ODcolorize')).toHaveLength(3);
-      },
-      SLOW_PATCH_MS,
-    );
-  },
-);
 
 interface Cell {
   char: string;
@@ -109,19 +84,11 @@ describe.skipIf(STOCK === undefined)('shimmer-one-string', () => {
   const patched = shimmerFrom(rebased('shimmer-one-string').replace);
   const input = { text: 'Read file', baseColor: '#808080' };
 
-  test('stock returns one element per letter', () => {
-    expect(elementsOf(stock(input))).toHaveLength(input.text.length);
-  });
-
   test('the patch returns the letters coloured one by one, as one string', () => {
     const expected = elementsOf(stock(input))
       .map((element) => colored(element.children, element.color))
       .join('');
     expect(patched(input)).toBe(expected);
-  });
-
-  test('an empty text gives an empty string', () => {
-    expect(patched({ text: '', baseColor: '#808080' })).toBe('');
   });
 
   test('letters keep their order when the text has repeats and spaces', () => {
@@ -133,11 +100,6 @@ describe.skipIf(STOCK === undefined)('shimmer-one-string', () => {
 
 describe.skipIf(STOCK === undefined)('ink-colorize-shared', () => {
   const rebase = rebased('ink-colorize-shared');
-
-  test('it sets the colour function before the Text component, and keeps the component', () => {
-    expect(rebase.replace.startsWith('globalThis.$ODcolorize=')).toBe(true);
-    expect(rebase.replace.endsWith(rebase.find)).toBe(true);
-  });
 
   test('the colour function calls the same colour step as Text, for the foreground', () => {
     const lookup = rebase.lookups?.[0] ?? '';

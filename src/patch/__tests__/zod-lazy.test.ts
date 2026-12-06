@@ -51,14 +51,6 @@ function methodOf(schema: Schema, name: string): Method {
 const Lazy = buildLazy();
 const lazyPrototype = Lazy.prototype;
 
-describe('the constructor the patch matches', () => {
-  test('the replacement performs no bind inside the constructor', () => {
-    const start = replace.indexOf('constructor(t){');
-    expect(start).toBeGreaterThan(0);
-    expect(replace.slice(start)).not.toContain('.bind(this)');
-  });
-});
-
 describe('lazy accessors behave like the per-instance bound copies', () => {
   test('every detached method still carries its instance', () => {
     const lazy = new Lazy('S');

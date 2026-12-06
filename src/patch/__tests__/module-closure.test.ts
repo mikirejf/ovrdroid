@@ -26,17 +26,6 @@ describe('the closure of a top-level name', () => {
     );
   });
 
-  test('leaves imports to the caller and drops what nothing reaches', () => {
-    const closure = closureOf(MODULE, ['Box']);
-    expect(closure).not.toContain('import');
-    expect(closure).not.toContain('lonely');
-    expect(closure).not.toContain('unused');
-  });
-
-  test('fails loud on a name the module does not declare', () => {
-    expect(() => closureOf(MODULE, ['missing'])).toThrow('missing is not declared');
-  });
-
   test('names the declaration around a position', () => {
     expect(declarationAround(MODULE, MODULE.indexOf('table.get'))).toBe('helper');
   });

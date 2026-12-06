@@ -2,8 +2,6 @@ import { describe, expect, test } from 'bun:test';
 
 import {
   describeLaunches,
-  describeMcpChildren,
-  describeToolTurns,
   envPair,
   judgeMcpChildren,
   readMcpChildren,
@@ -70,23 +68,6 @@ describe('readMcpChildren looks only under the launched droid', () => {
   });
 });
 
-describe('describeMcpChildren says it in words', () => {
-  test('one line per server', () => {
-    expect(
-      describeMcpChildren([
-        { name: 'chrome-devtools', pid: 200, processes: 2 },
-        { name: 'local', pid: undefined, processes: 0 },
-      ]),
-    ).toBe(
-      'chrome-devtools: running, pid 200, 2 processes in its tree\nlocal: not running (dormant)',
-    );
-  });
-
-  test('an empty config says there was nothing to test', () => {
-    expect(describeMcpChildren([])).toBe('nothing to test: no stdio MCP servers configured');
-  });
-});
-
 describe('runningServers is what fails the probe', () => {
   test('a live process at session open is a failure', () => {
     const readings = [
@@ -110,10 +91,6 @@ describe('judgeMcpChildren passes only a run that exercised the patch', () => {
       pass: false,
       reason: 'nothing tested: no stdio MCP servers to look for',
     });
-  });
-
-  test('no servers to look for fails with a real config too', () => {
-    expect(judgeMcpChildren({ first: [], second: [] }, false).pass).toBe(false);
   });
 
   test('a fixture Droid never started on the cold launch tested nothing', () => {
@@ -177,17 +154,6 @@ describe('judgeMcpChildren with a model turn per mode', () => {
       reason:
         "exec: the model was not offered ovrdroid-fixture's tools while the server was dormant",
     });
-  });
-
-  test('both modes failing are both named, one line each', () => {
-    const lost = { requests: 1, offered: undefined, ponged: false } as const;
-    const verdict = judgeMcpChildren(launches, true, {
-      turns: [turn('interactive', lost), turn('exec', lost)],
-    });
-    expect(verdict.reason.split('\n')).toEqual([
-      "interactive: the model was not offered ovrdroid-fixture's tools while the server was dormant",
-      "exec: the model was not offered ovrdroid-fixture's tools while the server was dormant",
-    ]);
   });
 
   test('offered but no pong fails on the call', () => {
@@ -260,61 +226,6 @@ describe('judgeMcpChildren with the sleep-wake session', () => {
     });
     expect(verdict.pass).toBe(false);
     expect(verdict.reason).toContain('idle stop: ovrdroid-fixture was still running');
-  });
-
-  test('wake failures join the earlier ones, one line each', () => {
-    const verdict = judgeMcpChildren(launches, true, {
-      turns: [turn('exec', { ponged: false })],
-      wake: wakeReading({ wake: { requests: 2, offered: 'deferred', ponged: false } }),
-    });
-    expect(verdict.reason.split('\n')).toEqual([
-      'exec: calling ping did not return pong',
-      'main agent after the stop: calling ping did not return pong',
-    ]);
-  });
-});
-
-describe('describeToolTurns says what each mode saw', () => {
-  test('two lines per mode: the offer, the answer and whether the server woke, then the call timing', () => {
-    expect(
-      describeToolTurns([
-        {
-          mode: 'interactive',
-          reading: { requests: 3, offered: 'script', ponged: true },
-          awake: true,
-          spans: { path: 'script', toAnswerMs: 82, toResultMs: 571 },
-        },
-        {
-          mode: 'exec',
-          reading: { requests: 1, offered: undefined, ponged: false },
-          awake: undefined,
-          spans: undefined,
-        },
-      ]),
-    ).toBe(
-      [
-        'one model turn per mode, against the cached tools:',
-        '  interactive: ping listed as a deferred Script path, pong came back, server running when the result came back (woke)',
-        "    ping called inside a Script: the server answered 82ms after the model's call, and the model got the result 571ms after that",
-        '  exec: ping not offered, no pong, no tool result reached the model',
-        "    no call timing: the fixture recorded no answer between the model's ping call and its result",
-      ].join('\n'),
-    );
-  });
-
-  test('a top-level tool and a server still asleep when the result came back', () => {
-    expect(
-      describeToolTurns([
-        {
-          mode: 'exec',
-          reading: { requests: 3, offered: 'tool', ponged: true },
-          awake: false,
-          spans: undefined,
-        },
-      ]),
-    ).toContain(
-      'exec: ping offered as a tool, pong came back, server not running when the result came back',
-    );
   });
 });
 

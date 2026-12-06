@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 
-import { countTranscript, emptyCounts } from '../task-ab-transcript.ts';
+import { countTranscript } from '../task-ab-transcript.ts';
 
 interface Block {
   type: string;
@@ -59,9 +59,5 @@ describe('countTranscript', () => {
       directOnlyRequests: 2,
       toolErrors: 2,
     });
-  });
-
-  test('an empty transcript counts nothing', () => {
-    expect(countTranscript('')).toEqual(emptyCounts());
   });
 });

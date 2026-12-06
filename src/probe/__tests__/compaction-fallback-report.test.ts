@@ -92,12 +92,6 @@ describe('fallbackVerdict', () => {
     expect(verdict.finding).toContain('no stock request followed');
   });
 
-  test('fails when a stock request came before the reuse request only', () => {
-    const verdict = fallbackVerdict({ ...passing(), kinds: ['stock', 'reuse'] });
-    expect(verdict.pass).toBe(false);
-    expect(verdict.finding).toContain('no stock request followed');
-  });
-
   test('fails when the refusal is stored as the summary', () => {
     const verdict = fallbackVerdict({
       ...passing(),

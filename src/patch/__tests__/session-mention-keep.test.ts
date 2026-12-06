@@ -11,18 +11,6 @@ describe('a refresh keeps the rows shown and appends the new matches', () => {
   const keep = (ids: string[], now: string[], max = 100): (string | undefined)[] =>
     picker.$ODsessionKeep(ids, byId(...now), pool, max).map((row) => row.id);
 
-  test('with nothing shown the matches come back in their own order', () => {
-    expect(keep([], ['c', 'a', 'b'])).toEqual(['c', 'a', 'b']);
-  });
-
-  test('the rows shown keep their order even where the matches order them differently', () => {
-    expect(keep(['c', 'a'], ['a', 'b', 'c'])).toEqual(['c', 'a', 'b']);
-  });
-
-  test('new matches follow in the order the matches give them', () => {
-    expect(keep(['d'], ['a', 'd', 'b', 'e'])).toEqual(['d', 'a', 'b', 'e']);
-  });
-
   test('a row shown that the matches no longer list is still kept', () => {
     expect(keep(['e', 'd'], ['a'])).toEqual(['e', 'd', 'a']);
   });

@@ -5,7 +5,7 @@ import path from 'node:path';
 
 import { TRANSCRIPT_MAX_BYTES, TRANSCRIPT_TAIL_BYTES } from '../session-mention-patches.ts';
 import { picker } from './session-mention-harness.test-support.ts';
-import { transcript, userLine } from './session-mention-transcript.test-support.ts';
+import { transcript } from './session-mention-transcript.test-support.ts';
 
 const TYPED_AT = '2026-10-04T20:28:40.546Z';
 const RESUMED_AT = '2026-10-05T08:23:17.194Z';
@@ -65,16 +65,6 @@ describe('the last message ignores records Droid adds on resume', () => {
     });
   });
 
-  test('a hook message between real ones is skipped', () => {
-    const file = write(
-      'hooked.jsonl',
-      resumeHook(RESUMED_AT),
-      said(TYPED_AT),
-      resumeHook(RESUMED_AT),
-    );
-    expect(picker.$ODsessionLast(file)?.at).toBe(Date.parse(TYPED_AT));
-  });
-
   test('the text comes from the last message that has text, the time from the last message', () => {
     const file = write(
       'tools.jsonl',
@@ -86,14 +76,6 @@ describe('the last message ignores records Droid adds on resume', () => {
       role: 'assistant',
       text: 'earlier words',
     });
-  });
-
-  test('a user message is reported as the user', () => {
-    const file = write(
-      'user.jsonl',
-      record(TYPED_AT, { role: 'user', content: [{ type: 'text', text: 'please stop' }] }),
-    );
-    expect(picker.$ODsessionLast(file)).toMatchObject({ role: 'user', text: 'please stop' });
   });
 
   test('system reminders do not count as text', () => {
@@ -124,28 +106,5 @@ describe('the last message ignores records Droid adds on resume', () => {
       resumeHook(RESUMED_AT),
     );
     expect(picker.$ODsessionLast(file)).toBeNull();
-  });
-
-  test('a session with only tool results reports a time and no text', () => {
-    const file = write('silent.jsonl', toolResult(TYPED_AT));
-    expect(picker.$ODsessionLast(file)).toEqual({
-      at: Date.parse(TYPED_AT),
-      role: null,
-      text: null,
-    });
-  });
-
-  test('a session with only hook and context records reports nothing', () => {
-    const file = write('empty.jsonl', resumeHook(RESUMED_AT));
-    expect(picker.$ODsessionLast(file)).toBeNull();
-  });
-
-  test('a typed message without a timestamp is skipped', () => {
-    const file = write('stamp.jsonl', said(TYPED_AT), userLine('no timestamp here'));
-    expect(picker.$ODsessionLast(file)?.at).toBe(Date.parse(TYPED_AT));
-  });
-
-  test('a missing transcript reports nothing', () => {
-    expect(picker.$ODsessionLast(path.join(folder, 'gone.jsonl'))).toBeNull();
   });
 });

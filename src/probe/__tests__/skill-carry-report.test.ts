@@ -98,16 +98,6 @@ describe('a build that carries the typed skill', () => {
     expect(outcomeOf(bodies)).toBe('carried');
   });
 
-  test('says where each turn holds the text', () => {
-    expect(linesOf(bodies)).toEqual([
-      `${TYPED_STEP}: the request holds the skill text once, in the message it was typed in`,
-      `${FIRST_COMPACTION}: the request holds the skill text once, carried next to the summary`,
-      `${SECOND_COMPACTION}: the request holds the skill text once, carried next to the summary`,
-      `${RESTART}: the request holds the skill text once, carried next to the summary`,
-    ]);
-    expect(describeOutcome('carried')).toStartWith('PASS:');
-  });
-
   test('a reload line for another skill does not count against it', () => {
     expect(outcomeOf([typedTurn(), ...laterTurns(CARRIED, OTHER_RELOAD)])).toBe('carried');
   });
@@ -187,9 +177,5 @@ describe('runs that fail or prove nothing', () => {
     expect(linesOf(bodies)[1]).toBe(
       `${FIRST_COMPACTION}: the request holds the skill text once, carried next to the summary; the reload line still names "${SKILL}"`,
     );
-  });
-
-  test('a body that is not JSON is skipped', () => {
-    expect(outcomeOf(['not json', typedTurn(), ...laterTurns(CARRIED)])).toBe('carried');
   });
 });

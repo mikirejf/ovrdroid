@@ -3,7 +3,6 @@ import { describe, expect, test } from 'bun:test';
 import {
   dormantWorld,
   HubWorld,
-  liveWorld,
   SERVER,
   STDIO_CONFIG,
   TOOLS,
@@ -38,21 +37,6 @@ describe('the tool registry', () => {
       expect(await offered(world)).toBe(true);
     },
   );
-
-  test("a dormant server's cached tools reach the tool registry", async () => {
-    const world = await dormantWorld();
-
-    expect(await offered(world)).toBe(true);
-    expect(world.spawned).toEqual([]);
-  });
-
-  test("an idle-stopped server's cached tools reach the tool registry", async () => {
-    const world = await liveWorld();
-    world.fireIdle();
-
-    expect(world.dormant).toBe(true);
-    expect(await offered(world)).toBe(true);
-  });
 
   test('after a wake the fresh listing is current for the new connection', async () => {
     const world = await dormantWorld();

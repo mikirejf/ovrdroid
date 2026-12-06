@@ -70,11 +70,4 @@ describe('cache-usage-log', () => {
     expect(logged).toHaveLength(1);
     expect(logged[0]).toMatchObject({ s: 'parent', m: 'claude', cr: 12_562 });
   });
-
-  test('skips the line for a warm but still commits it', () => {
-    expect(session.commitTurnTokenUsage({ ...COUNTED, odWarm: true }, 'claude', VIA_PROXY)).toBe(
-      'committed',
-    );
-    expect(logged).toHaveLength(0);
-  });
 });

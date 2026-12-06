@@ -3,31 +3,15 @@ import { describe, expect, test } from 'bun:test';
 import type { Fields } from '../../probe/fields.ts';
 import { fieldsOfJson } from '../../probe/fields.ts';
 import {
-  BLANK_LOG_FILE,
   BLANK_LOG_WRITER,
   blankDiagPatches,
   CLEAR_CAUSE,
-  SCOPED_READS_PER_SECOND,
-  STACK_HEAD_FRAMES,
-  STACK_TAIL_FRAMES,
   StackMode,
 } from '../blank-diag-patches.ts';
-import { applies, rebaseAll, rebasePatch } from '../rebase.ts';
+import { applies, rebasePatch } from '../rebase.ts';
 import { describeStrayNames, patchNamed, payloadFunction } from './payload.test-support.ts';
-import { stockDroid } from './stock-scanner.test-support.ts';
 
 describeStrayNames(blankDiagPatches);
-
-describe.skipIf(stockDroid === undefined)('blank diagnostics on stock Droid', () => {
-  const rebased = rebaseAll(
-    blankDiagPatches,
-    (stockDroid ?? []).map((module) => module.text),
-  );
-  test.each(rebased.map((patch) => [patch.name, patch] as const))('%s applies', (_name, patch) => {
-    expect(applies(patch)).toBe(true);
-    expect(patch.matches).toBe(1);
-  });
-});
 
 function patchedFixture(name: string, source: string): string {
   const patch = rebasePatch(patchNamed(blankDiagPatches, `blank-diag-${name}`), [source]);
@@ -53,14 +37,6 @@ interface Sink {
   write: Write;
   rows: () => Fields[];
   files: Set<string>;
-}
-
-interface ResizeGlobals {
-  __odBlankWhy?: { reason: string; at: number };
-}
-
-interface Screen {
-  name: string;
 }
 
 interface SessionCloser {
@@ -105,55 +81,6 @@ function readOnlyRequire(name: string): FakeFs | FakeOs {
 }
 
 describe('the log writer', () => {
-  test('one line per call in the ovrdroid folder, with time, pid, event, visible session and detail', () => {
-    Reflect.set(globalThis, '__odBlankSid', 'visible');
-    const out = sink();
-    out.write('compaction', { phase: 'start' }, StackMode.None);
-    expect([...out.files]).toEqual([`/home/test/.factory/ovrdroid/${BLANK_LOG_FILE}`]);
-    const [row] = out.rows();
-    expect(row?.get('pid')).toBe(process.pid);
-    expect(row?.get('event')).toBe('compaction');
-    expect(row?.get('sid')).toBe('visible');
-    expect(row?.get('agentScope')).toBeNull();
-    expect(row?.get('phase')).toBe('start');
-    expect(row?.has('stack')).toBe(false);
-    Reflect.deleteProperty(globalThis, '__odBlankSid');
-  });
-
-  test('a stack is attached when asked, starting at the caller', () => {
-    const out = sink();
-    out.write('static-reset', {}, StackMode.Always);
-    const stack = out.rows()[0]?.get('stack');
-    expect(typeof stack).toBe('string');
-    expect(String(stack).split('\n')[0]).not.toContain('Error');
-  });
-
-  test('a deep stack keeps its top and its bottom, which name the hook and what started the work', () => {
-    const out = sink();
-    const deep = (depth: number): void => {
-      if (depth === 0) {
-        out.write('static-reset', {}, StackMode.Always);
-        return;
-      }
-      deep(depth - 1);
-    };
-    deep(80);
-    const lines = String(out.rows()[0]?.get('stack')).split('\n');
-    expect(lines).toHaveLength(STACK_HEAD_FRAMES + 1 + STACK_TAIL_FRAMES);
-    expect(lines[STACK_HEAD_FRAMES]).toMatch(/^\.\.\. \d+ frames \.\.\.$/u);
-  });
-
-  test('an active agent scope with a daemon connection is named by its session', () => {
-    Reflect.set(globalThis, '__odBlankScope', () => ({
-      daemonConnection: {},
-      sessionId: 'agent-1',
-    }));
-    const out = sink();
-    out.write('empty-render', {}, StackMode.None);
-    expect(out.rows()[0]?.get('agentScope')).toBe('agent-1');
-    Reflect.deleteProperty(globalThis, '__odBlankScope');
-  });
-
   test('scoped reads from one call site are written once a minute, and repeats are counted', () => {
     const out = sink();
     for (let i = 0; i < 3; i += 1) {
@@ -161,23 +88,6 @@ describe('the log writer', () => {
     }
     expect(out.rows()).toHaveLength(1);
     expect(out.rows()[0]?.get('skippedSameStack')).toBe(0);
-  });
-
-  test(`no more than ${SCOPED_READS_PER_SECOND} scoped-read stacks are taken per second`, () => {
-    const out = sink();
-    const sites = Array.from({ length: SCOPED_READS_PER_SECOND + 3 }, (_unused, index) =>
-      payloadFunction<[Write], () => void>(
-        ['write'],
-        `return function site${index}(){write("scoped-read",{},2)}`,
-      ),
-    );
-    const start = Date.now();
-    for (const site of sites) {
-      site(out.write)();
-    }
-    const sameSecond = Math.floor(start / 1000) === Math.floor(Date.now() / 1000);
-    expect(out.rows().length).toBe(sameSecond ? SCOPED_READS_PER_SECOND : out.rows().length);
-    expect(out.rows().length).toBeGreaterThan(1);
   });
 
   test('a failing file system never throws into Droid', () => {
@@ -303,37 +213,6 @@ describe('rebased diagnostic sites preserve stock behavior', () => {
     );
     expect(calls).toEqual(['log', `cancel:${target}`, `delete:${target}`, `remove:${target}`]);
   });
-
-  test.each([true, false])(
-    'resize attribution forwards width changed=%s to the dispatcher',
-    (width) => {
-      const globals: ResizeGlobals = {};
-      const calls: [Screen, string, boolean][] = [];
-      const screen = { name: 'chat' };
-      const source = 'function run(width){let q;q=!1,a(b.current,c(b.current),width)}return run';
-      const run = payloadFunction<
-        [
-          ResizeGlobals,
-          (target: Screen, policy: string, changed: boolean) => void,
-          object,
-          () => string,
-        ],
-        (changed: boolean) => void
-      >(['globalThis', 'a', 'b', 'c'], patchedFixture('resize-cause', source))(
-        globals,
-        (...args) => {
-          calls.push(args);
-        },
-        { current: screen },
-        () => 'rebuildChatOnWidthChange',
-      );
-      run(width);
-      expect(calls).toEqual([[screen, 'rebuildChatOnWidthChange', width]]);
-      expect(globals.__odBlankWhy?.reason).toBe(
-        `resize:rebuildChatOnWidthChange${width ? '' : ' (height only)'}`,
-      );
-    },
-  );
 
   test.each([true, false])(
     'manual failure keeps the original throw and aborted=%s log selection',

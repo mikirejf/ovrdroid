@@ -205,10 +205,6 @@ function isClock(value: unknown): value is Pick<ClockRuntime, 'listen'> {
   );
 }
 
-function isSessionSet(value: unknown): value is Set<string> {
-  return value instanceof Set;
-}
-
 export function listenToClock(listener: () => void): void {
   const clock: unknown = Object.getOwnPropertyDescriptor(
     globalThis,
@@ -218,14 +214,6 @@ export function listenToClock(listener: () => void): void {
     throw new TypeError(`${CACHE_CLOCK_RUNTIME_KEY} was never defined`);
   }
   clock.listen(listener);
-}
-
-export function keepWarmSessions(): ReadonlySet<string> {
-  const sessions: unknown = Object.getOwnPropertyDescriptor(globalThis, KEEP_WARM_SET_KEY)?.value;
-  if (!isSessionSet(sessions)) {
-    throw new TypeError(`${KEEP_WARM_SET_KEY} was never defined`);
-  }
-  return sessions;
 }
 
 export function keepWarm(argument?: string): string {

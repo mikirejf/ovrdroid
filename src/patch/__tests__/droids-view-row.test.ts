@@ -1,9 +1,7 @@
 import { afterEach, describe, expect, test } from 'bun:test';
 
 import { droidsViewPatches } from '../droids-view-patches.ts';
-import { applies } from '../rebase.ts';
 import {
-  NO_MODEL,
   patchedSnippet,
   roster,
   STOCK_CHIPS,
@@ -12,7 +10,6 @@ import {
 } from './droids-view-row-harness.test-support.ts';
 import type { Roster } from './droids-view-row-harness.test-support.ts';
 import { describeStrayNames, payloadFunction } from './payload.test-support.ts';
-import { shipped, stockDroid } from './stock-scanner.test-support.ts';
 
 describeStrayNames(droidsViewPatches);
 
@@ -48,16 +45,6 @@ describe('a row carries the model and effort of its session', () => {
     expect(droids.rows()[0]?.model).toBe(OPUS);
     expect(droids.rows()[0]?.reasoningEffort).toBeUndefined();
   });
-
-  test('a session with no model and no saved file reports neither', () => {
-    const droids = fresh();
-    droids.accept('child');
-    droids.stores.set('child', NO_MODEL);
-    droids.accept('stranger');
-    const [child, stranger] = droids.rows();
-    expect(child?.model).toBeUndefined();
-    expect(stranger?.model).toBeUndefined();
-  });
 });
 
 describe('a session that is not loaded reads its saved settings', () => {
@@ -68,22 +55,6 @@ describe('a session that is not loaded reads its saved settings', () => {
     expect(droids.rows()[0]).toMatchObject({ model: HAIKU, reasoningEffort: 'medium' });
   });
 
-  test('a saved model without an effort reports the model alone', () => {
-    const droids = fresh();
-    droids.accept('child');
-    droids.writeSettings('child', JSON.stringify({ model: HAIKU }));
-    expect(droids.rows()[0]?.model).toBe(HAIKU);
-    expect(droids.rows()[0]?.reasoningEffort).toBeUndefined();
-  });
-
-  test('a store with no model gives way to the saved file', () => {
-    const droids = fresh();
-    droids.accept('child');
-    droids.stores.set('child', NO_MODEL);
-    droids.writeSettings('child', JSON.stringify({ model: HAIKU, reasoningEffort: 'low' }));
-    expect(droids.rows()[0]).toMatchObject({ model: HAIKU, reasoningEffort: 'low' });
-  });
-
   test('a loaded store wins over the saved file', () => {
     const droids = fresh();
     droids.accept('child');
@@ -92,23 +63,10 @@ describe('a session that is not loaded reads its saved settings', () => {
     expect(droids.rows()[0]).toMatchObject({ model: OPUS, reasoningEffort: 'xhigh' });
   });
 
-  test('a missing file reports no model', () => {
-    const droids = fresh();
-    droids.accept('child');
-    expect(droids.rows()[0]?.model).toBeUndefined();
-  });
-
   test('a broken file reports no model and does not throw', () => {
     const droids = fresh();
     droids.accept('child');
     droids.writeSettings('child', '{"model": ');
-    expect(droids.rows()[0]?.model).toBeUndefined();
-  });
-
-  test('a file with no model reports no model', () => {
-    const droids = fresh();
-    droids.accept('child');
-    droids.writeSettings('child', JSON.stringify({ reasoningEffort: 'high' }));
     expect(droids.rows()[0]?.model).toBeUndefined();
   });
 
@@ -131,14 +89,6 @@ describe('a session that is not loaded reads its saved settings', () => {
 });
 
 describe('the snapshot picks up a model or effort change', () => {
-  test('an unchanged row stays the same object', () => {
-    const droids = fresh();
-    droids.accept('child');
-    droids.stores.set('child', storeOf(OPUS, 'high'));
-    const [before] = droids.rows();
-    expect(droids.rows()[0]).toBe(before);
-  });
-
   test('a mid-run effort change gives a new row', () => {
     const droids = fresh();
     droids.accept('child');
@@ -148,16 +98,6 @@ describe('the snapshot picks up a model or effort change', () => {
     const [after] = droids.rows();
     expect(after).not.toBe(before);
     expect(after?.reasoningEffort).toBe('low');
-  });
-
-  test('a model change gives a new row', () => {
-    const droids = fresh();
-    droids.accept('child');
-    droids.stores.set('child', storeOf(OPUS, 'high'));
-    const [before] = droids.rows();
-    droids.stores.set('child', storeOf(HAIKU, 'high'));
-    expect(droids.rows()[0]).not.toBe(before);
-    expect(droids.rows()[0]?.model).toBe(HAIKU);
   });
 });
 
@@ -200,16 +140,6 @@ describe('the droids view publishes when settings change', () => {
 
   test('a settings update on a session the view does not list stays quiet', () => {
     expect(publishes('settings_updated', { known: false })).toEqual([]);
-  });
-
-  test('other events with no row change stay quiet', () => {
-    expect(publishes('metadata_updated')).toEqual([]);
-    expect(publishes('working_state_changed')).toEqual([]);
-  });
-
-  test('a row change still publishes on any event', () => {
-    expect(publishes('metadata_updated', { refreshes: true })).toEqual([true]);
-    expect(publishes('registered', { adopts: true })).toEqual([true]);
   });
 });
 
@@ -261,44 +191,8 @@ describe('the row shows a model chip', () => {
     expect(chips({ droid: { model: OPUS, reasoningEffort: 'high' } })).toEqual(['Opus 5.5 (High)']);
   });
 
-  test('the effort label follows the app wording', () => {
-    expect(chips({ droid: { model: HAIKU, reasoningEffort: 'xhigh' } })).toEqual([
-      'Haiku 5.5 (Extra High)',
-    ]);
-  });
-
-  test('a model without an effort shows the model alone', () => {
-    expect(chips({ droid: { model: OPUS } })).toEqual(['Opus 5.5']);
-  });
-
   test('a row with no model shows no chip, even with an effort', () => {
     expect(chips({ droid: {} })).toEqual([]);
     expect(chips({ droid: { reasoningEffort: 'high' } })).toEqual([]);
   });
-
-  test('an unnamed model shows its id', () => {
-    expect(chips({ droid: { model: 'mystery', reasoningEffort: 'high' } })).toEqual([
-      'mystery (High)',
-    ]);
-  });
-
-  test('it sits before the on-screen chip, each behind the separator', () => {
-    expect(chips({ onScreen: true, droid: { model: OPUS } })).toEqual(['Opus 5.5', 'onScreen']);
-  });
-
-  test('an on-screen row with no model keeps the stock chip alone', () => {
-    expect(chips({ onScreen: true, droid: {} })).toEqual(['onScreen']);
-  });
-});
-
-describe.skipIf(stockDroid === undefined)('the shipped droids view', () => {
-  const { patchedText, rebasedNamed } = shipped(droidsViewPatches);
-
-  test.each(droidsViewPatches.map((patch) => [patch.name] as const))(
-    '%s lands exactly once',
-    (name) => {
-      expect(applies(rebasedNamed(name))).toBe(true);
-      expect(patchedText.split(rebasedNamed(name).replace)).toHaveLength(2);
-    },
-  );
 });

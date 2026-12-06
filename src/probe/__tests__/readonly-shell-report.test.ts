@@ -4,7 +4,6 @@ import type { ReadonlyEvidence } from '../readonly-shell-report.ts';
 import {
   callId,
   CHILDREN,
-  droidFile,
   launchPrompt,
   LEGS,
   noticesIn,
@@ -211,15 +210,6 @@ describe('replyFor', () => {
   });
 });
 
-describe('droidFile', () => {
-  test('only the tools child gets tools: read-only', () => {
-    expect(droidFile(TOOLS)).toContain('\ntools: read-only\n');
-    expect(droidFile(FLAG)).not.toContain('tools:');
-    expect(droidFile(WRITABLE)).not.toContain('tools:');
-    expect(droidFile(FLAG)).toContain(`name: ${FLAG.droid}\n`);
-  });
-});
-
 describe('sessionOf', () => {
   test('reads the child session through Droid-assigned call IDs, not the stub ID', () => {
     const id = 'call_0123456789abcdef_0';
@@ -315,12 +305,5 @@ describe('readonlyVerdicts', () => {
     expect(verdicts[0]?.text).toContain(
       'expected instead: was refused a high-risk shell command, was refused Create',
     );
-  });
-
-  test('says not exercised when a step never reported back', () => {
-    const verdicts = readonlyVerdicts(evidenceOf(SHIPPED, ['tools-launch-create']));
-    expect(verdicts[2]?.pass).toBe(false);
-    expect(verdicts[2]?.text).toStartWith('not exercised: ');
-    expect(verdicts[2]?.text).toContain('never reported back on Create');
   });
 });

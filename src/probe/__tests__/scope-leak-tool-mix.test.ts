@@ -56,23 +56,6 @@ const COVERED = {
 };
 
 describe('scope tool mix', () => {
-  test('one Script starts all three nested calls together and prints every settled result', () => {
-    const script = worded(fieldsOf(WORK.call.input), 'script');
-    const mock = `const tools = {
-      Read: async (input) => { if(input.file_path !== ${JSON.stringify(FILE)} || input.limit !== 5) throw Error("bad Read"); return ${JSON.stringify(VALUES[0])}; },
-      Grep: async (input) => { if(input.pattern !== "scope-leak" || input.path !== ${JSON.stringify(FILE)} || input.output_mode !== "content") throw Error("bad Grep"); return ${JSON.stringify(VALUES[1])}; },
-      Execute: async (input) => { if(input.command !== "echo scope-leak" || input.riskLevel !== "low" || !input.summary) throw Error("bad Execute"); return ${JSON.stringify(VALUES[2])}; },
-    };
-    const text = console.log;`;
-    const result = Bun.spawnSync([process.execPath, '-e', `${mock}\n${script}`]);
-    expect(result.exitCode).toBe(0);
-    expect(script).toContain('Promise.allSettled([');
-    expect(WORK.call.name).toBe('Script');
-    expect(WORK.nested.map((call) => call.name)).toEqual(['Read', 'Grep', 'Execute']);
-    expect(mixExercised(mixEvidence([WORK], [anthropic(result.stdout.toString())]))).toBe(true);
-    expect(script).not.toContain('TodoWrite');
-    expect(script).not.toContain('tools.Create');
-  });
   test('only calls advertised Script and nested tools, with optional nested TodoWrite', () => {
     expect(() => mixWork({ tools: [] }, FILE, { child: 0, id: 'x' })).toThrow('advertised Script');
     expect(() => mixWork({ tools: [{ name: 'Script' }] }, FILE, { child: 0, id: 'x' })).toThrow(

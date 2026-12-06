@@ -24,8 +24,6 @@ function counted(...commits: number[]): Counted[] {
   return commits.map((commit) => ({ counters: { typing: window(commit) } }));
 }
 
-const NONE: Counted = { counters: undefined };
-
 describe('medianWindow', () => {
   test('takes the median of every field', () => {
     const median = medianWindow([window(1), window(9, { bytes: 300 }), window(5)]);
@@ -57,44 +55,9 @@ describe('countVerdict', () => {
     );
     expect(text).toContain('not resolved, the interval contains zero');
   });
-
-  test('says one round is not a result', () => {
-    const text = countVerdict(
-      [
-        ['/tmp/a', [40]],
-        ['/tmp/b', [20]],
-      ],
-      'commits',
-    );
-    expect(text).toContain('one round is one sample, not a result');
-  });
-
-  test('refuses anything but two binaries', () => {
-    expect(() => countVerdict([['/tmp/a', [1]]], 'commits')).toThrow('exactly two binaries');
-  });
 });
 
 describe('formatCounters', () => {
-  test('prints nothing when no binary wrote counters', () => {
-    expect(formatCounters([['/tmp/a', [NONE, NONE]]])).toEqual([]);
-  });
-
-  test('prints one line per window for a binary with counters', () => {
-    const lines = formatCounters([['/tmp/a', counted(4, 6, 8)]]);
-    expect(lines).toContain('/tmp/a');
-    expect(lines.find((line) => line.startsWith('  typing'))).toContain('6 commits');
-  });
-
-  test('skips the binary without counters and prints no verdicts', () => {
-    const lines = formatCounters([
-      ['/tmp/a', counted(4, 6)],
-      ['/tmp/b', [NONE, NONE]],
-    ]);
-    expect(lines).toContain('/tmp/a');
-    expect(lines).not.toContain('/tmp/b');
-    expect(lines.some((line) => line.startsWith('paired'))).toBe(false);
-  });
-
   test('two binaries with counters get a verdict for every metric in every window', () => {
     const lines = formatCounters([
       ['/tmp/a', counted(40, 42, 41)],

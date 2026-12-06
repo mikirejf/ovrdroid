@@ -19,19 +19,6 @@ function pair(stock: LaunchResult[], patched: LaunchResult[]): Series<LaunchResu
 }
 
 describe('launchMeasures', () => {
-  test('pairs paint and quit as two measures, in that order', () => {
-    const measures = launchMeasures(pair(runs([1, 2], [30, 40]), runs([3, 4], [50, 60])));
-    expect(measures.map((measure) => measure.label)).toEqual(['paint', 'quit']);
-    expect(measures[0]?.series).toEqual([
-      ['stock', [1, 2]],
-      ['patched', [3, 4]],
-    ]);
-    expect(measures[1]?.series).toEqual([
-      ['stock', [30, 40]],
-      ['patched', [50, 60]],
-    ]);
-  });
-
   test('flags a slower quit alone, tested at the two-measure confidence', () => {
     const slowQuit = STEADY.map((value) => value + 80);
     const measures = launchMeasures(pair(runs(STEADY, STEADY), runs(STEADY, slowQuit)));

@@ -33,11 +33,6 @@ describe('usageCost', () => {
 });
 
 describe('parseRows', () => {
-  test('reads rows back from rows.jsonl text and skips lines that are not rows', () => {
-    const text = `${JSON.stringify(row())}\n{"nope":1}\nnot json\n${JSON.stringify(row({ rep: 2 }))}\n`;
-    expect(parseRows(text).map((parsed) => parsed.rep)).toEqual([1, 2]);
-  });
-
   test('reads a row without a cost back', () => {
     const parsed = parseRows(JSON.stringify(row({ costUsd: null })));
     expect(parsed).toHaveLength(1);

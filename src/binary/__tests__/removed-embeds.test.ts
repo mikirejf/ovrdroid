@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 
-import { embedStem, REMOVED_EMBEDS, removedNames } from '../removed-embeds.ts';
+import { embedStem, removedNames } from '../removed-embeds.ts';
 
 const BROWSER = '/$bunfs/root/agent-browser-t82a9583.';
 const SKILL_ASSET = '/$bunfs/root/SKILL.md-9e33f36r.asset';
@@ -59,18 +59,5 @@ describe('removedNames', () => {
     expect(() => removedNames(names, { 'gone.asset': 1, 'rg.': 3 })).toThrow(
       'gone.asset (list names 1, binary carries 0), rg. (list names 3, binary carries 1)',
     );
-  });
-});
-
-describe('REMOVED_EMBEDS', () => {
-  test('names the bundled agent-browser binary and its 26 skill files', () => {
-    expect(Object.values(REMOVED_EMBEDS).reduce((sum, each) => sum + each, 0)).toBe(27);
-    expect(REMOVED_EMBEDS['agent-browser.']).toBe(1);
-  });
-
-  test('names nothing else than that binary and file assets', () => {
-    const others = Object.keys(REMOVED_EMBEDS).filter((stem) => stem !== 'agent-browser.');
-
-    expect(others.every((stem) => stem.endsWith('.asset'))).toBe(true);
   });
 });

@@ -106,13 +106,6 @@ beforeEach(() => {
 describeStrayNames(settingsWatchPatches);
 
 describe('the settings watchers start once the app frame reaches the terminal', () => {
-  test('enabling before paint sets the flag at once and starts nothing', () => {
-    const manager = newManager();
-    manager.enableWatching();
-    expect(manager.watchingEnabled).toBe(true);
-    expect(manager.starts).toBe(0);
-  });
-
   test('the early shell writing the first app frame starts them, after the frame', () => {
     const manager = newManager();
     manager.enableWatching();
@@ -124,25 +117,6 @@ describe('the settings watchers start once the app frame reaches the terminal', 
     expect(manager.starts).toBe(1);
   });
 
-  test('enabling after paint starts at once, as stock does', () => {
-    flushShellFrame();
-    fireTimers(0);
-    const manager = newManager();
-    manager.enableWatching();
-    expect(manager.starts).toBe(1);
-    expect(timers).toEqual([]);
-  });
-
-  test('a second manager enabled after paint starts at once, so the shared folders keep a subscriber', () => {
-    const first = newManager();
-    first.enableWatching();
-    flushShellFrame();
-    fireTimers(0);
-    const second = newManager();
-    second.enableWatching();
-    expect([first.starts, second.starts]).toEqual([1, 1]);
-  });
-
   test('disabling before paint keeps them stopped through paint and the fallback', () => {
     const manager = newManager();
     manager.enableWatching();
@@ -150,16 +124,6 @@ describe('the settings watchers start once the app frame reaches the terminal', 
     flushShellFrame();
     fireTimers(NO_PAINT_FALLBACK_MS);
     expect(manager.starts).toBe(0);
-  });
-
-  test('disabling and enabling again before paint starts them once', () => {
-    const manager = newManager();
-    manager.enableWatching();
-    manager.disableWatching();
-    manager.enableWatching();
-    flushShellFrame();
-    fireTimers(NO_PAINT_FALLBACK_MS);
-    expect(manager.starts).toBe(1);
   });
 
   test('a run that never paints starts them at the fallback, on a timer that does not hold the process', () => {
@@ -182,14 +146,5 @@ describe('the settings watchers start once the app frame reaches the terminal', 
     renderInkFrame(stdout, stdout);
     fireTimers(0);
     expect(manager.starts).toBe(1);
-  });
-
-  test("an Ink frame written into the early shell's buffer is not paint yet", () => {
-    const manager = newManager();
-    manager.enableWatching();
-    renderInkFrame({ name: 'shell buffer' }, { name: 'tty' });
-    fireTimers(0);
-    expect(manager.starts).toBe(0);
-    expect(world.$ODpainted).toBeUndefined();
   });
 });

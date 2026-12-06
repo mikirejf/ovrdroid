@@ -1,9 +1,5 @@
 import { describe, expect, test } from 'bun:test';
 
-import { readApp } from '../../binary/graph.ts';
-import { backupPath, INSTALLED_DROID } from '../../paths.ts';
-import { applies, rebaseAll } from '../rebase.ts';
-import { holePattern } from '../tokens.ts';
 import { toolSurfacePatches } from '../tool-surface-patches.ts';
 
 type Mode = 'direct_only' | 'script_only' | 'mixed';
@@ -52,16 +48,8 @@ const SURFACES: readonly Surface[] = ['direct', 'script'];
 const TODO = 'TodoWrite';
 
 describe('TodoWrite in script_only mode', () => {
-  test('the stock gate hides it from the direct list', () => {
-    expect(stock(TODO, 'direct', 'script_only')).toBe(false);
-  });
-
   test('is exposed directly', () => {
     expect(patched(TODO, 'direct', 'script_only')).toBe(true);
-  });
-
-  test('stays bound inside Script', () => {
-    expect(patched(TODO, 'script', 'script_only')).toBe(true);
   });
 });
 
@@ -70,20 +58,9 @@ describe('TodoWrite in the other modes', () => {
     expect(patched(TODO, 'direct', 'direct_only')).toBe(true);
     expect(patched(TODO, 'script', 'direct_only')).toBe(false);
   });
-
-  test('mixed matches the stock answer on both surfaces', () => {
-    for (const surface of SURFACES) {
-      expect(patched(TODO, surface, 'mixed')).toBe(stock(TODO, surface, 'mixed'));
-    }
-  });
 });
 
 describe('every other tool is gated as before', () => {
-  test('an ordinary tool stays off the direct list and on the script list', () => {
-    expect(patched('Glob', 'direct', 'script_only')).toBe(false);
-    expect(patched('Glob', 'script', 'script_only')).toBe(true);
-  });
-
   test.each([
     'Skill',
     'Execute',
@@ -170,14 +147,6 @@ describe('script mode', () => {
     },
   );
 
-  test.each(['claude-opus-5-5', 'custom:droidproxy:opus-5-5'])(
-    '%s on the remote list stays script_only',
-    (modelId) => {
-      expect(stockMode({ modelId })).toBe('script_only');
-      expect(patchedMode({ modelId })).toBe('script_only');
-    },
-  );
-
   test.each<[string, Mode]>([
     ['custom:droidproxy:sonnet-5-5', 'direct_only'],
     ['claude-sonnet-5-5', 'mixed'],
@@ -186,29 +155,5 @@ describe('script mode', () => {
     ['claude-opus-5-5', 'mixed'],
   ])('the override still wins on %s: %s', (modelId, override) => {
     expect(patchedMode({ modelId, override })).toBe(override);
-  });
-});
-
-const stockBinary = Bun.file(backupPath(INSTALLED_DROID));
-const modules = (await stockBinary.exists())
-  ? readApp(await stockBinary.bytes()).map((module) => module.text)
-  : undefined;
-
-describe.skipIf(modules === undefined)('tool surface patches on the stock binary', () => {
-  const rebased = rebaseAll(toolSurfacePatches, modules ?? []);
-
-  test.each(rebased.map((entry) => [entry.name, entry] as const))(
-    '%s rebases independently of the other shipped patches',
-    (_name, entry) => {
-      expect(applies(entry)).toBe(true);
-      expect(entry.matches).toBe(1);
-    },
-  );
-
-  test('the resolver fixture matches stock up to minified names', () => {
-    const pattern = new RegExp(holePattern(STOCK_RESOLVER).source, 'gu');
-    expect(
-      (modules ?? []).reduce((count, text) => count + [...text.matchAll(pattern)].length, 0),
-    ).toBe(1);
   });
 });

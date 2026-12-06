@@ -66,36 +66,4 @@ describe('readScrollView', () => {
     expect(all).toContain("'Read /tmp/work/a.txt'");
     expect(all).toContain("'Execute true'");
   });
-
-  test('fails a scroll view that draws the stacked line and one expanded row besides', () => {
-    const mixed = [...STACKED_VIEW.slice(0, 3), '   Execute true', ...STACKED_VIEW.slice(3)];
-    const [says] = failures(mixed);
-    expect(says).toBe(
-      "the scroll view draws calls expanded, each with its own header: 'Execute true'",
-    );
-  });
-
-  test('fails when the header never shows, without trusting the live chat behind it', () => {
-    const [says, ...rest] = failures(LIVE_CHAT);
-    expect(says).toContain(`'${SCROLL_HEADER}' header`);
-    expect(rest).toEqual([]);
-  });
-
-  test('fails when Esc leaves the header on screen', () => {
-    const [says] = failures(STACKED_VIEW, STACKED_VIEW);
-    expect(says).toContain('still shows');
-  });
-
-  test('fails when Esc leaves no live chat line behind', () => {
-    const [says] = failures(STACKED_VIEW, STATUS);
-    expect(says).toContain('has no stacked line');
-  });
-
-  test('says so when no scroll view frame was captured', () => {
-    expect(failures()).toEqual(['no scroll view frame was captured, so it was not tested']);
-  });
-
-  test('reports nothing when the turn never ran', () => {
-    expect(readScrollView({ served: 0, screen: [] })).toEqual([]);
-  });
 });

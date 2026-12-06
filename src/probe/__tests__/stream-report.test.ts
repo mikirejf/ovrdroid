@@ -1,16 +1,11 @@
 import { describe, expect, test } from 'bun:test';
 
 import type { Sample } from '../idle.ts';
-import type { StreamReading } from '../stream-report.ts';
-import { formatRuns, readStream, treeCpuMs } from '../stream-report.ts';
+import { readStream, treeCpuMs } from '../stream-report.ts';
 import { STUB_END } from '../stub-model.ts';
 
 function sample(pid: number, cpuMs: number): Sample {
   return { pid, atMs: 0, cpuMs, rssKib: 0 };
-}
-
-function reading(frames: number, bytes: number): StreamReading {
-  return { cpuMs: 500, wallMs: 1000, askMs: 100, lagMs: 50, frames, bytes, streamMs: 900 };
 }
 
 describe('treeCpuMs', () => {
@@ -58,15 +53,5 @@ describe('readStream', () => {
         streamEndMs: 0,
       }),
     ).toThrow('never showed in a frame');
-  });
-});
-
-describe('formatRuns', () => {
-  test('prints one line per metric and the bytes each frame cost', () => {
-    const text = formatRuns('/tmp/a', [reading(40, 81_920)]);
-    expect(text).toContain('/tmp/a');
-    expect(text).toContain('cpu');
-    expect(text).toContain('frames');
-    expect(text).toContain('80.0 KB in 40 frames, 2.0 KB per frame');
   });
 });

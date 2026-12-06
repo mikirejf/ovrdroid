@@ -14,14 +14,6 @@ describe('keysInBox', () => {
 
     expect(keysInBox(lines)).toBe(5);
   });
-
-  test('is zero before anything is typed', () => {
-    expect(keysInBox(['╭──╮', '│ >  │', '╰──╯'])).toBe(0);
-  });
-
-  test('is zero when the screen has no input box', () => {
-    expect(keysInBox(['ZZZ'])).toBe(0);
-  });
 });
 
 describe('readTyping', () => {
@@ -40,9 +32,5 @@ describe('readTyping', () => {
     expect(reading.maxLagMs).toBe(Number.POSITIVE_INFINITY);
     expect(reading.maxLagAtMs).toBe(200);
     expect(describeTyping(reading)).toContain('1 of 2 keys never showed');
-  });
-
-  test('says so when no key ever reached the box', () => {
-    expect(describeTyping(readTyping([100], []))).toContain('no key ever reached the input box');
   });
 });

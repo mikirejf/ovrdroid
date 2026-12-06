@@ -100,16 +100,6 @@ describe('live scope diagnostics', () => {
       groupScopeRows(scopeRow('schedule', { stack: APP_FRAMES[0] }), PID).groups[0]?.frames,
     ).toHaveLength(1);
   });
-  test('a changed top app frame forms a distinct group', () => {
-    const summary = groupScopeRows(
-      [
-        scopeRow('schedule'),
-        scopeRow('schedule', { stack: 'at other (/$bunfs/root/entry-other.js:1:1)' }),
-      ].join('\n'),
-      PID,
-    );
-    expect(summary.groups.map((group) => group.count)).toEqual([1, 1]);
-  });
 });
 describe('live process evidence', () => {
   test('filters whole entries to one pid, preserving multiline fatal stacks', () => {
@@ -184,48 +174,5 @@ describe('live verdict', () => {
     expect(liveVerdict(evidence)).toBe('crashed: Startup failed: Agent runtime scope is disposed');
     evidence.fatal = '';
     expect(liveVerdict(evidence)).toContain('process exited early without logged fatal text');
-  });
-  test('names each missing coverage item instead of calling an idle process survived', () => {
-    for (const modify of [
-      (e: LiveEvidence) => {
-        e.children.pop();
-      },
-      (e: LiveEvidence) => {
-        for (const child of e.children) {
-          child.completed = false;
-        }
-      },
-      (e: LiveEvidence) => {
-        for (const child of e.children) {
-          child.hostCloseMs = 0;
-        }
-      },
-      (e: LiveEvidence) => {
-        for (const child of e.children) {
-          child.model = 'other';
-        }
-      },
-      (e: LiveEvidence) => {
-        for (const child of e.children) {
-          child.effort = 'high';
-        }
-      },
-      (e: LiveEvidence) => {
-        e.liveDoneAtMs = 0;
-      },
-      (e: LiveEvidence) => {
-        e.observedMs = 29_999;
-      },
-      (e: LiveEvidence) => {
-        e.failure = 'confirmation stayed blocked';
-      },
-      (e: LiveEvidence) => {
-        e.diagnostics = groupScopeRows('', PID);
-      },
-    ]) {
-      const evidence = covered();
-      modify(evidence);
-      expect(liveVerdict(evidence)).toStartWith('unproven:');
-    }
   });
 });

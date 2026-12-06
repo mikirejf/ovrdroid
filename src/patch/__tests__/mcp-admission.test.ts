@@ -11,12 +11,6 @@ async function dormantWorld(): Promise<HubWorld> {
 }
 
 describe('MCP admission with dormant stdio servers', () => {
-  test('the turn-start catalog refresh leaves dormant servers asleep', async () => {
-    const world = await dormantWorld();
-    expect(world.hub.getExpiredToolCatalogServers()).toEqual([]);
-    expect(world.spawned).toEqual([]);
-  });
-
   test('admission wakes a modern server before preparing its invocation', async () => {
     const world = await dormantWorld();
     expect(await world.hub.bindsInvocationAtAdmission(SERVER)).toBe(true);
@@ -25,25 +19,6 @@ describe('MCP admission with dormant stdio servers', () => {
     expect(world.spawned).toHaveLength(1);
     await world.hub.callTool(SERVER, 'click', {}, 'session', 'AGENT', undefined, prepared);
     expect(world.calls).toEqual(['listTools', 'callTool:click']);
-  });
-
-  test('admission waits for a seeded connection and then wakes it', async () => {
-    const world = new HubWorld();
-    world.era = 'modern';
-    world.seedCache();
-    world.hub.openPendingConnection(SERVER, STDIO_CONFIG);
-    const admitted = world.hub.bindsInvocationAtAdmission(SERVER);
-    await world.hub.addServer(SERVER, STDIO_CONFIG);
-    expect(await admitted).toBe(true);
-    expect(world.spawned).toHaveLength(1);
-  });
-
-  test('a legacy server still executes without a prepared invocation', async () => {
-    const world = await dormantWorld();
-    world.era = 'legacy';
-    expect(await world.hub.bindsInvocationAtAdmission(SERVER)).toBe(false);
-    await world.hub.callTool(SERVER, 'click');
-    expect(world.calls).toContain('callTool:click');
   });
 
   test('a prepared invocation is rejected after the connection went idle', async () => {

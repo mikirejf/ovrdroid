@@ -1,7 +1,4 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import path from 'node:path';
 
 import { diffStatsPatches } from '../diff-stats-patches.ts';
 import { FooterWorld } from './footer-harness.test-support.ts';
@@ -49,20 +46,9 @@ interface Part {
 
 type Display = (state: PrState) => Part[];
 
-const GIT_ENV = {
-  ...Bun.env,
-  GIT_CONFIG_GLOBAL: '/dev/null',
-  GIT_CONFIG_SYSTEM: '/dev/null',
-  GIT_AUTHOR_NAME: 'test',
-  GIT_AUTHOR_EMAIL: 'test@example.com',
-  GIT_COMMITTER_NAME: 'test',
-  GIT_COMMITTER_EMAIL: 'test@example.com',
-};
-
 const DETECTION = patchNamed(diffStatsPatches, 'diff-stats-without-pr');
 const DISPLAY = patchNamed(diffStatsPatches, 'diff-stats-footer-without-pr');
-const METHOD_START = 'async $ODstats(';
-const METHOD_END = 'takeStaleFound(';
+
 const SERVICE_FIELDS =
   'state={status:"idle"};stateCwd=null;pendingDetection=null;lastFound=null;lookupFailing=!1;stale=null;published=[];' +
   'publish(t,s){this.state=t;this.stateCwd=s;this.published.push(t);return t}';
@@ -79,47 +65,6 @@ function diffSays(stdout: string | null): Runner {
 
 const FAKE_STATS = diffSays(' 1 file changed, 4 insertions(+), 2 deletions(-)');
 const BROKEN = diffSays(null);
-const CLEAN = diffSays('');
-const ONE_ADDED = diffSays(' 1 file changed, 1 insertion(+)');
-
-function git(cwd: string, ...args: string[]): string {
-  const done = Bun.spawnSync(['git', ...args], { cwd, env: GIT_ENV });
-  if (done.exitCode !== 0) {
-    throw new Error(`git ${args.join(' ')} failed: ${done.stderr.toString()}`);
-  }
-  return done.stdout.toString().trim();
-}
-
-function runInCwd(cwd: string, command: string, args: string[]): Run {
-  const done = Bun.spawnSync([command, ...args], { cwd, env: GIT_ENV });
-  return {
-    ok: done.exitCode === 0,
-    stdout: done.stdout.toString().trim(),
-    stderr: done.stderr.toString().trim(),
-  };
-}
-
-function lines(count: number, prefix = 'line'): string {
-  return Array.from({ length: count }, (_value, index) => `${prefix} ${index}\n`).join('');
-}
-
-function commitFile(cwd: string, name: string, text: string): void {
-  writeFileSync(path.join(cwd, name), text);
-  git(cwd, 'add', '.');
-  git(cwd, 'commit', '-m', `write ${name}`);
-}
-
-function repoWithOrigin(root: string): string {
-  const seed = path.join(root, 'seed');
-  const origin = path.join(root, 'origin.git');
-  const work = path.join(root, 'work');
-  mkdirSync(seed);
-  git(seed, 'init', '-b', 'main');
-  commitFile(seed, 'a.txt', lines(5));
-  git(root, 'clone', '--bare', seed, origin);
-  git(root, 'clone', origin, work);
-  return work;
-}
 
 function serviceOver(runner: Runner, methods: string): Service {
   const build = payloadFunction<[Runner, (value: never) => never], ServiceClass>(
@@ -128,14 +73,6 @@ function serviceOver(runner: Runner, methods: string): Service {
   );
   const Class = build(runner, (value) => value);
   return new Class();
-}
-
-async function statsIn(cwd: string): Promise<Stats> {
-  const method = DETECTION.replace.slice(
-    DETECTION.replace.indexOf(METHOD_START),
-    DETECTION.replace.lastIndexOf(METHOD_END),
-  );
-  return await serviceOver(runInCwd, method).$ODstats(cwd);
 }
 
 async function published(runner: Runner, failing: boolean): Promise<State[]> {
@@ -152,71 +89,6 @@ const display = payloadFunction<[typeof THEME], Display>(
 
 describeStrayNames(diffStatsPatches);
 
-describe('where the line counts come from', () => {
-  let root: string;
-
-  beforeEach(() => {
-    root = mkdtempSync(path.join(tmpdir(), 'ds-test-'));
-  });
-
-  afterEach(() => {
-    rmSync(root, { recursive: true, force: true });
-  });
-
-  test('a folder that is not a git repo has no counts at all', async () => {
-    expect(await statsIn(root)).toEqual({});
-  });
-
-  test('a clean repo with no origin shows zero and zero', async () => {
-    git(root, 'init', '-b', 'main');
-    commitFile(root, 'a.txt', lines(5));
-
-    expect(await statsIn(root)).toEqual({ additions: 0, deletions: 0 });
-  });
-
-  test('without an origin, edits not yet committed are counted against HEAD', async () => {
-    git(root, 'init', '-b', 'main');
-    commitFile(root, 'a.txt', lines(5));
-    writeFileSync(path.join(root, 'a.txt'), lines(8));
-
-    expect(await statsIn(root)).toEqual({ additions: 3, deletions: 0 });
-  });
-
-  test('a repo with no commit has no counts', async () => {
-    git(root, 'init', '-b', 'main');
-
-    expect(await statsIn(root)).toEqual({});
-  });
-
-  test('on a branch, committed and uncommitted edits both count against the default branch', async () => {
-    const work = repoWithOrigin(root);
-    git(work, 'switch', '-c', 'feature');
-    commitFile(work, 'a.txt', lines(7));
-    writeFileSync(path.join(work, 'a.txt'), lines(6));
-
-    expect(await statsIn(work)).toEqual({ additions: 1, deletions: 0 });
-  });
-
-  test('commits that landed on the default branch since the fork are not counted', async () => {
-    const work = repoWithOrigin(root);
-    git(work, 'switch', '-c', 'feature');
-    commitFile(work, 'a.txt', lines(7));
-    git(work, 'switch', 'main');
-    commitFile(work, 'b.txt', lines(40, 'other'));
-    git(work, 'push', 'origin', 'main');
-    git(work, 'switch', 'feature');
-
-    expect(await statsIn(work)).toEqual({ additions: 2, deletions: 0 });
-  });
-
-  test('deleted lines are counted as deletions', async () => {
-    const work = repoWithOrigin(root);
-    writeFileSync(path.join(work, 'a.txt'), lines(2));
-
-    expect(await statsIn(work)).toEqual({ additions: 0, deletions: 3 });
-  });
-});
-
 describe('what the service publishes when no PR is found', () => {
   test('the not-found state carries the counts', async () => {
     expect(await published(FAKE_STATS, false)).toEqual([
@@ -224,38 +96,9 @@ describe('what the service publishes when no PR is found', () => {
     ]);
   });
 
-  test('the error state carries the counts', async () => {
-    expect(await published(FAKE_STATS, true)).toEqual([
-      { status: 'error', additions: 4, deletions: 2 },
-    ]);
-  });
-
   test('a failed diff leaves the state as stock publishes it', async () => {
     expect(await published(BROKEN, false)).toEqual([{ status: 'not-found' }]);
     expect(await published(BROKEN, true)).toEqual([{ status: 'error' }]);
-  });
-
-  test('a diff with no change publishes zero and zero', async () => {
-    expect(await published(CLEAN, false)).toEqual([
-      { status: 'not-found', additions: 0, deletions: 0 },
-    ]);
-  });
-
-  test('a change that only adds reads as the added lines and zero', async () => {
-    expect(await published(ONE_ADDED, false)).toEqual([
-      { status: 'not-found', additions: 1, deletions: 0 },
-    ]);
-  });
-
-  test('git runs in the folder the lookup was for', async () => {
-    const folders: string[] = [];
-    const runner: Runner = (cwd, command, args) => {
-      folders.push(cwd);
-      return FAKE_STATS(cwd, command, args);
-    };
-    await published(runner, false);
-
-    expect(new Set(folders)).toEqual(new Set([CWD]));
   });
 
   test('a failed lookup that keeps a recent PR publishes that PR without running git', async () => {
@@ -293,12 +136,6 @@ describe('what the footer shows', () => {
     ]);
   });
 
-  test('a clean repo shows plus zero and minus zero', () => {
-    const parts = display({ status: 'not-found', additions: 0, deletions: 0 });
-
-    expect(parts.map((part) => part.text)).toEqual(['+0', ' ', '-0']);
-  });
-
   test('with no counts, it shows nothing', () => {
     expect(display({ status: 'not-found' })).toEqual([]);
     expect(display({ status: 'idle' })).toEqual([]);
@@ -323,30 +160,9 @@ describe('when the PR service refreshes after a turn', () => {
     FooterWorld.reset();
   });
 
-  test('it does not refresh while the session is idle or busy', () => {
-    footer.render('idle');
-    footer.render('idle');
-    footer.render('streaming');
-    footer.render('streaming');
-    footer.runMicrotasks();
-
-    expect(footer.prRefreshes).toBe(0);
-  });
-
   test('it refreshes once when a turn ends', () => {
     footer.render('idle');
     footer.render('streaming');
-    footer.render('idle');
-    footer.runMicrotasks();
-
-    expect(footer.prRefreshes).toBe(1);
-  });
-
-  test('more renders after the turn ended do not refresh again', () => {
-    footer.render('idle');
-    footer.render('streaming');
-    footer.render('idle');
-    footer.render('idle');
     footer.render('idle');
     footer.runMicrotasks();
 

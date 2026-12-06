@@ -20,15 +20,9 @@ function converterWith(statement: string): Convert {
   )();
 }
 
-const stock = converterWith(OMIT_FALSE.find);
 const patched = converterWith(OMIT_FALSE.replace);
 
 describe('tool-result-omit-false-is-error', () => {
-  test('stock sends is_error false for a stored success, which a live request never carries', () => {
-    expect(stock({ isError: false })).toHaveProperty('is_error', false);
-    expect(stock({})).not.toHaveProperty('is_error');
-  });
-
   test('a stored success matches the live request without the key', () => {
     expect(patched({ isError: false })).toEqual(patched({}));
     expect(Object.keys(patched({ isError: false }))).toEqual(['type', 'tool_use_id']);

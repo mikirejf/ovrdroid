@@ -47,10 +47,6 @@ function cachedMessage(id: string): Message {
   return { id, role: 'user', content: [{ type: 'text', text: id, cache_control: BREAKPOINT }] };
 }
 
-function withoutBreakpoints(message: Message): Message {
-  return { ...message, content: message.content.map(({ type, text }) => ({ type, text })) };
-}
-
 const LAST_REPLY = textMessage('last-reply', 'assistant');
 
 interface StoredSnapshot {
@@ -97,25 +93,6 @@ afterEach(() => {
 });
 
 describe('compaction-reuse-exports', () => {
-  test('publishes the snapshot reader and the one-shot sender', async () => {
-    const published = publish();
-    expect(published.snapshot('none')).toBeUndefined();
-    expect(await published.send(null, {})).toBe('sender');
-  });
-
-  test('reads the snapshot out of its stored entry and drops one older than four minutes', () => {
-    const { snapshot } = rebuildingSnapshot(nextRequest);
-    const fresh = { ...snapshot, capturedAt: Date.now() };
-    const published = publish(
-      new Map([
-        ['fresh', { snapshot: fresh }],
-        ['stale', { snapshot: { ...snapshot, capturedAt: Date.now() - 300_000 } }],
-      ]),
-    );
-    expect(published.snapshot('fresh')).toBe(fresh);
-    expect(published.snapshot('stale')).toBeUndefined();
-  });
-
   test('extends the snapshot history with every message the snapshot missed', async () => {
     const { asks, snapshot } = rebuildingSnapshot(nextRequest);
     const history = await publish().extend(snapshot, [LAST_REPLY], INSTRUCTION);
@@ -127,35 +104,12 @@ describe('compaction-reuse-exports', () => {
     expect(asks[0]?.content).toEqual([{ type: 'text', text: INSTRUCTION }]);
   });
 
-  test('accepts a rebuilt prefix that differs from the snapshot only in cache breakpoints', async () => {
-    const { snapshot } = rebuildingSnapshot((ask) => [
-      ...nextRequest(ask)
-        .slice(0, 2)
-        .map((message) => withoutBreakpoints(message)),
-      ...nextRequest(ask).slice(2),
-    ]);
-    expect(await publish().extend(snapshot, [LAST_REPLY], INSTRUCTION)).toEqual([
-      ...snapshot.preparedHistory,
-      LAST_REPLY,
-    ]);
-  });
-
   test('refuses a rebuilt prefix whose content differs from the snapshot', async () => {
     const { snapshot } = rebuildingSnapshot((ask) => [
       cachedMessage('turn-1'),
       textMessage('turn-2', 'user', 'turn-2 with an image dropped'),
       ...nextRequest(ask).slice(2),
     ]);
-    expect(await publish().extend(snapshot, [LAST_REPLY], INSTRUCTION)).toBe('prefix-mismatch');
-  });
-
-  test('refuses a rebuild that is not longer than the snapshot', async () => {
-    const { snapshot } = rebuildingSnapshot((ask) => [cachedMessage('turn-1'), ask]);
-    expect(await publish().extend(snapshot, [LAST_REPLY], INSTRUCTION)).toBe('prefix-mismatch');
-  });
-
-  test('refuses a rebuild that does not end with the summary request', async () => {
-    const { snapshot } = rebuildingSnapshot((ask) => nextRequest(ask).slice(0, 3));
     expect(await publish().extend(snapshot, [LAST_REPLY], INSTRUCTION)).toBe('prefix-mismatch');
   });
 

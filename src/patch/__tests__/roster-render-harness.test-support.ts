@@ -239,21 +239,3 @@ export function helpers(Store: RosterClass): Helpers {
     `${patchNamed(rosterRenderPatches, 'roster-render-split').replace};return{$ODrosterStore,$ODrosterLive,$ODRosterLine}`,
   )(useMemoStandIn, Store, useStoreStandIn, jsx, statusLine);
 }
-
-export interface ControllerArgs {
-  model: Model | null;
-  currentSessionId: string;
-}
-
-export function controllerArgs(store: Roster | undefined, rendered: Model | null): ControllerArgs {
-  const { replace } = patchNamed(rosterRenderPatches, 'roster-render-split-controller');
-  return payloadFunction<
-    [(args: ControllerArgs) => ControllerArgs, Roster | undefined, Model | null, string],
-    ControllerArgs
-  >(['SZ', '$ODrl', 'qoe', 'Fo'], `let lu;${replace}});return lu`)(
-    (args) => args,
-    store,
-    rendered,
-    's1',
-  );
-}

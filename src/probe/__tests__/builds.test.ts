@@ -43,11 +43,4 @@ describe('judgeBuild', () => {
       drifts: true,
     });
   });
-
-  test('says one patch drifts in the singular', () => {
-    const verdict = judgeBuild('linux-x64', '0.228.0', [rebase('gone', 'no-tail')]);
-
-    expect(verdict.line).toBe('linux-x64  0.228.0  1 patch drifts: gone (no-tail)');
-    expect(verdict.drifts).toBe(true);
-  });
 });

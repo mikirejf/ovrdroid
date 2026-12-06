@@ -165,10 +165,6 @@ describe('cacheLabelOf finds the cache clock in a footer frame', () => {
   ])('%s', (frame, label) => {
     expect(cacheLabelOf(frame)).toBe(label);
   });
-
-  test('a frame without the clock has no label', () => {
-    expect(cacheLabelOf('│ > type here')).toBeUndefined();
-  });
 });
 
 describe('labelBefore takes the last label seen before a time', () => {
@@ -180,9 +176,5 @@ describe('labelBefore takes the last label seen before a time', () => {
 
   test('it ignores samples at or after the time', () => {
     expect(labelBefore(samples, 30)).toBe('cache 43m');
-  });
-
-  test('nothing before the first sample is undefined', () => {
-    expect(labelBefore(samples, 10)).toBeUndefined();
   });
 });

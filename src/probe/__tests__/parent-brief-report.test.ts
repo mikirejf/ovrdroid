@@ -10,7 +10,6 @@ import {
   briefFindings,
   briefState,
   briefStates,
-  describeBriefs,
   noticeBeforeBrief,
   taskBriefOf,
   userTexts,
@@ -158,20 +157,5 @@ describe('briefFindings', () => {
       "droid-a: 1 of 5 compaction summaries ended with a block that is not the helper's task brief",
       "droid-a: 1 of 5 compaction summaries ended with no parent's-task block",
     ]);
-  });
-});
-
-describe('describeBriefs', () => {
-  test('says nothing for a run without compactions', () => {
-    expect(describeBriefs([])).toBeUndefined();
-  });
-
-  test('counts the matches and names the rest', () => {
-    expect(describeBriefs(['matches', 'matches'])).toBe(
-      "2 of 2 summaries end with the helper's task",
-    );
-    expect(describeBriefs(['matches', 'differs', 'differs', 'missing'])).toBe(
-      "1 of 4 summaries end with the helper's task (2 differs, 1 missing)",
-    );
   });
 });

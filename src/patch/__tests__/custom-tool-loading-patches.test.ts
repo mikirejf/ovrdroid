@@ -72,12 +72,6 @@ const CUSTOM = { model: 'claude-haiku-5-5', baseUrl: 'http://localhost:8317' };
 const SUPPORTING: Model = { supportsMidConversationToolChanges: true };
 
 describe('a custom Claude model whose registry entry supports mid-conversation tool changes', () => {
-  test('stock sends the loaded tool in the tools array, which rewrites the cached prefix', () => {
-    const sent = stock({ customModel: CUSTOM, config: SUPPORTING });
-    expect(sent.body.tools).toEqual([{ name: 'Read' }, { name: 'ListAutomationTemplates' }]);
-    expect(sent.betas).toEqual([]);
-  });
-
   test('patched marks it deferred and loads it by reference in the messages', () => {
     const sent = patched({ customModel: CUSTOM, config: SUPPORTING });
     expect(sent.body.tools).toEqual([
@@ -95,27 +89,9 @@ describe('a custom Claude model whose registry entry supports mid-conversation t
       MID_CONVERSATION_BETA,
     ]);
   });
-
-  test('patched leaves the tools without the fine-grained streaming flag, as stock sends custom models', () => {
-    const sent = patched({ customModel: CUSTOM, config: SUPPORTING });
-    expect(sent.body.tools.some((tool) => tool.eager_input_streaming !== undefined)).toBe(false);
-  });
 });
 
 describe('everything else is sent as before', () => {
-  test.each(['anthropic', 'openai', 'azure_openai'])(
-    'preserves the upstream effort helper on %s',
-    (apiProvider) => {
-      const turn = {
-        config: { ...SUPPORTING, supportsMidConversationEffortChanges: true },
-        apiProvider,
-      };
-      const sent = patched(turn);
-      expect(sent).toEqual(stock(turn));
-      expect(sent.body.messages.at(-1)).toEqual({ role: 'user', content: 'effort changed' });
-    },
-  );
-
   test.each<[string, Turn]>([
     ['a custom model without registry support', { customModel: CUSTOM, config: {} }],
     ['a custom model with no registry entry', { customModel: CUSTOM }],

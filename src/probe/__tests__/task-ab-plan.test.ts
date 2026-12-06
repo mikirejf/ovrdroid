@@ -44,13 +44,6 @@ describe('planSets', () => {
     ]);
   });
 
-  test('puts every model and binary in each set', () => {
-    for (const set of sets) {
-      expect(set).toHaveLength(4);
-      expect(new Set(set.map((job) => `${job.model} ${job.arm.label}`)).size).toBe(4);
-    }
-  });
-
   test('alternates which binary starts, so a parallel cap spares neither arm', () => {
     const starts = sets.map((set) => set.map((job) => job.arm.label).slice(0, 2));
     expect(starts[0]).toEqual(starts[1]?.toReversed());

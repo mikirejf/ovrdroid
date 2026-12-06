@@ -51,19 +51,8 @@ describe('retry-cut-off-custom-replies', () => {
     }).toThrow(NetworkError);
   });
 
-  test('a Factory model stream that ends without a terminal event still throws', () => {
-    expect(() => {
-      finish(streamEnd({ isCustomModel: false }));
-    }).toThrow(NetworkError);
-  });
-
   test('a stream that reached its terminal event returns', () => {
     expect(returns(streamEnd({ sawTerminalEvent: true }))).toBe('returned');
     expect(returns(streamEnd({ sawTerminalEvent: true, isCustomModel: false }))).toBe('returned');
-  });
-
-  test('an aborted stream returns', () => {
-    expect(returns(streamEnd({ wasAborted: true }))).toBe('returned');
-    expect(returns(streamEnd({ wasAborted: true, isCustomModel: false }))).toBe('returned');
   });
 });

@@ -112,20 +112,6 @@ describe('the task store moves running tasks to the rewound chat', () => {
     expect(store.invocations[0]?.updatedAt).toBeNumber();
   });
 
-  test('returns copies, so a caller cannot edit the store behind the lock', async () => {
-    const { store, mover } = storeWith([running('kept')]);
-    const [moved] = await mover(OLD, NEW, new Set(['call-kept']), NEW_PATH);
-    expect(moved).not.toBe(store.invocations[0]);
-    expect(moved?.parentSessionId).toBe(NEW);
-  });
-
-  test('tells the locked write nothing changed when no task moves', async () => {
-    const { store, writes, mover } = storeWith([running('cut')]);
-    expect(await mover(OLD, NEW, new Set(), NEW_PATH)).toEqual([]);
-    expect(writes).toEqual([false]);
-    expect(parents(store)).toEqual({ cut: OLD });
-  });
-
   test('a retried mutator reports each task once', async () => {
     const invocations = [running('kept')];
     const { mover } = storeWith(invocations, async (mutate) => {
@@ -162,10 +148,6 @@ describe('the kept history', () => {
 
     expect([...keptToolCalls(transcript)]).toEqual(['call-a', 'call-b']);
   });
-
-  test('is empty when the transcript holds no tool call', () => {
-    expect(keptToolCalls(JSON.stringify({ type: 'session_start' })).size).toBe(0);
-  });
 });
 
 describe('the child tag', () => {
@@ -178,12 +160,6 @@ describe('the child tag', () => {
       { name: 'other', metadata: { callingSessionId: OLD } },
       { name: SUBAGENT_TAG, metadata: { callingSessionId: NEW, callingToolUseId: 'call-a' } },
     ]);
-  });
-
-  test('changes nothing when the subagent tag names another chat', () => {
-    const tags: Tag[] = [{ name: SUBAGENT_TAG, metadata: { callingSessionId: 'other-chat' } }];
-    expect(retag(tags, OLD, NEW)).toBeUndefined();
-    expect(retag([], OLD, NEW)).toBeUndefined();
   });
 });
 

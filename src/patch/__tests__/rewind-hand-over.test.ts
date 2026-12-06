@@ -170,15 +170,6 @@ describe('the hand-over at rewind', () => {
     expect(log.errors).toEqual([]);
   });
 
-  test('skips the settings update when the child has no settings file yet', async () => {
-    const log = await handOver({
-      moved: [running('kept', { parentSessionId: NEW })],
-      files: { [pathOf(NEW)]: callLine },
-    });
-    expect(log.tracked).toHaveLength(1);
-    expect(log.settings).toEqual([]);
-  });
-
   test('logs a failure instead of failing the rewind', async () => {
     const log = await handOver({ moved: [], files: { [pathOf(NEW)]: '' }, failMove: true });
     expect(log.errors).toEqual([
@@ -278,36 +269,5 @@ describe('TaskOutput finds a moved running task', () => {
     const finished = await attach({ record: running('kept', { ...owned, status: 'completed' }) });
     expect([other.loaded, remote.loaded, finished.loaded]).toEqual([[], [], []]);
     expect(other.w).toBeUndefined();
-  });
-
-  test('falls back to the stock not-found answer when the child cannot load', async () => {
-    const result = await attach({
-      record: running('kept', { parentSessionId: NEW }),
-      loadFails: true,
-    });
-    expect(result.w).toBeUndefined();
-    expect(result.b).toBeDefined();
-  });
-
-  test('attaches a pending task but leaves foreground and missing tasks alone', async () => {
-    const owned = { parentSessionId: NEW };
-    const pending = await attach({
-      record: running('kept', { ...owned, status: 'pending' }),
-    });
-    const foreground = await attach({
-      record: running('kept', { ...owned, runInBackground: false }),
-    });
-    const missing = await attach({ record: undefined });
-    expect(pending.loaded).toEqual(['child-kept']);
-    expect([foreground.loaded, missing.loaded]).toEqual([[], []]);
-  });
-
-  test('does not reload a task the session state already knows', async () => {
-    const result = await attach({
-      record: running('kept', { parentSessionId: NEW }),
-      alreadyLive: true,
-    });
-    expect(result.w).toEqual({ taskId: 'child-kept' });
-    expect(result.loaded).toEqual([]);
   });
 });

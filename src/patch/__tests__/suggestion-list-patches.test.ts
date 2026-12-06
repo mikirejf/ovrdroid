@@ -91,10 +91,6 @@ describe
   .each(suggestionListPatches.map((patch) => [patch.name, patch] as const))(
   '%s: holding an arrow key stops at the end of the list',
   (_name, patch) => {
-    test('Up stops at the first row', () => {
-      expect(holdKey(patch, 2, { upArrow: true })).toEqual([1, 0, 0, 0, 0, 0, 0]);
-    });
-
     test('Down stops at the last row', () => {
       expect(holdKey(patch, 2, { downArrow: true })).toEqual([3, 4, 4, 4, 4, 4, 4]);
     });

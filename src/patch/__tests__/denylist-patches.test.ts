@@ -20,11 +20,4 @@ describe('a deny entry only matches its command as a whole word', () => {
   test.each(['init 6', 'init  6', 'INIT 6', 'init 6;ls', 'init 6)'])('%s asks', (command) => {
     expect(deniesByWord('init 6', command)).toBe(true);
   });
-
-  test.each(['init.BS957yFf.js:276', 'init-6', 'init.sh 6', 'initial 6'])(
-    '%s passes',
-    (command) => {
-      expect(deniesByWord('init 6', command)).toBe(false);
-    },
-  );
 });

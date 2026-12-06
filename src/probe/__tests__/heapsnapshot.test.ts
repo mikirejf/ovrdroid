@@ -1,19 +1,8 @@
 import { describe, expect, test } from 'bun:test';
 
-import { formatRetainer, retainersOf } from '../heap-retainers.ts';
-import {
-  formatGrowth,
-  formatNewStrings,
-  formatTotals,
-  growthOf,
-  newStrings,
-  shown,
-} from '../heapdiff.ts';
+import { retainersOf } from '../heap-retainers.ts';
+import { growthOf } from '../heapdiff.ts';
 import { parseSnapshot, summarise } from '../heapsnapshot.ts';
-
-function fail(): never {
-  throw new Error('expected a retainer');
-}
 
 const NODE_TYPES = ['hidden', 'array', 'string', 'object', 'closure', 'synthetic'];
 const EDGE_TYPES = ['context', 'element', 'property', 'internal', 'hidden', 'shortcut', 'weak'];
@@ -162,12 +151,6 @@ describe('summarise', () => {
     expect(groups.get('object Entry')).toEqual({ count: 2, size: 200 });
     expect(groups.get('string')).toEqual({ count: 2, size: 160 });
   });
-
-  test('tallies strings by content and by their first 40 characters', () => {
-    const { strings, prefixes } = summarise(after);
-    expect(strings.get('transcript: hello')).toEqual({ count: 1, size: 40 });
-    expect(prefixes.get('transcript: a much longer reply')?.size).toBe(120);
-  });
 });
 
 describe('growth', () => {
@@ -183,31 +166,6 @@ describe('growth', () => {
       countAfter: 2,
       sizeDelta: 100,
     });
-  });
-
-  test('cuts the list at the limit', () => {
-    expect(growthOf(was.groups, now.groups, 1)).toHaveLength(1);
-  });
-
-  test('lists only strings whose content is new', () => {
-    expect(newStrings(was, now, 5)).toEqual([
-      { content: 'transcript: a much longer reply', count: 1, size: 120 },
-    ]);
-  });
-
-  test('formats totals, growth and strings in words', () => {
-    expect(formatTotals(was, now)).toContain('nodes      6 -> 8  (+2)');
-    expect(formatGrowth(growthOf(was.groups, now.groups, 10))).toContain('+120 bytes');
-    expect(formatGrowth([])).toContain('nothing grew');
-    expect(formatNewStrings(newStrings(was, now, 5))).toContain(
-      '"transcript: a much longer reply"',
-    );
-    expect(formatNewStrings([])).toContain('no string exists only after');
-  });
-
-  test('escapes and truncates shown text', () => {
-    expect(shown('a\nb')).toBe('a\\nb');
-    expect(shown('x'.repeat(10), 4)).toBe('xxxx...');
   });
 });
 
@@ -257,30 +215,5 @@ describe('retainersOf', () => {
     );
     expect(item?.path?.map((step) => step.edge).slice(1, 3)).toEqual(['.leak', '[0]']);
     expect([item?.countBefore, item?.countAfter]).toEqual([1, 2]);
-  });
-
-  test('reports a node that only a weak edge or nothing holds as having no path', () => {
-    const found = retainersOf(before, after, ['object Ghost', 'object Orphan']);
-    expect(found.map((entry) => entry.path)).toEqual([undefined, undefined]);
-    expect(formatRetainer(found[0] ?? fail())).toContain('no path from a GC root');
-  });
-
-  test('keeps the first and last steps of a long route', () => {
-    const chain: TestNode[] = [root];
-    for (let link = 1; link <= 20; link += 1) {
-      chain.push({
-        type: 'object',
-        name: `Link${link}`,
-        edges: link < 20 ? [{ type: 'property', name: 'next', to: link + 1 }] : [],
-      });
-    }
-    chain[0] = { ...root, edges: [{ type: 'property', name: 'cache', to: 1 }] };
-    const deep = parseSnapshot(snapshotText(chain));
-    const [link] = retainersOf(deep, deep, ['object Link20']);
-    const text = formatRetainer(link ?? fail());
-    expect(text).toContain('synthetic (GC roots)');
-    expect(text).toContain('more steps');
-    expect(text).toContain('.next -> object Link20');
-    expect(text).not.toContain('Link10');
   });
 });

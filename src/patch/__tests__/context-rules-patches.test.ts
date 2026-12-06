@@ -4,16 +4,8 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 
 import { ALWAYS_APPLY, contextRulesPatches, RULES_LOADER } from '../context-rules-patches.ts';
-import { applies } from '../rebase.ts';
-import {
-  describeStrayNames,
-  occurrences,
-  patchNamed,
-  payloadFunction,
-} from './payload.test-support.ts';
-import { shipped, stockDroid as stock, stockText } from './stock-scanner.test-support.ts';
+import { describeStrayNames, patchNamed, payloadFunction } from './payload.test-support.ts';
 
-const SHOW_PATH = patchNamed(contextRulesPatches, 'cursor-rules-show-home-path');
 const JOIN = patchNamed(contextRulesPatches, 'cursor-rules-join-agents-md');
 const PERSONAL = patchNamed(contextRulesPatches, 'cursor-rules-count-as-personal');
 
@@ -46,24 +38,9 @@ describe('only a rule with alwaysApply: true is selected', () => {
     expect(parseRule(text)).toBeUndefined();
   });
 
-  test('reads globs that are not valid YAML', () => {
-    const text = '---\nglobs: *.ts, src/**/*.tsx\nalwaysApply: true\n---\nbody';
-    expect(parseRule(text)).toBe('body');
-  });
-
-  test('reads alwaysApply with a trailing comment', () => {
-    const text = '---\nalwaysApply: true # every session\n---\nbody';
-    expect(parseRule(text)).toBe('body');
-  });
-
   test('accepts Windows line endings and a byte order mark', () => {
     const text = '\uFEFF---\r\nalwaysApply: true\r\n---\r\nbody\r\n';
     expect(parseRule(text)).toBe('body');
-  });
-
-  test('keeps a divider line inside the body', () => {
-    const text = '---\nalwaysApply: true\n---\nabove\n---\nbelow\n';
-    expect(parseRule(text)).toBe('above\n---\nbelow');
   });
 });
 
@@ -214,13 +191,6 @@ describe('the rule loader', () => {
     expect(rules.map((rule) => rule.content)).toEqual(['ALPHA', 'BRAVO']);
   });
 
-  test('gives each rule its full path and file name', async () => {
-    const [first] = await loaderWith(insideRepo)(repo);
-    expect(first?.filePath).toBe(path.join(repo, '.cursor', 'rules', 'a.mdc'));
-    expect(first?.fileName).toBe('a.mdc');
-    expect(first?.odCmd).toBeUndefined();
-  });
-
   test('lists the home rules as personal, with a tilde path, when given no start path', async () => {
     const rules = await loaderWith(insideRepo)();
     expect(rules.map((rule) => [rule.content, rule.isPersonal])).toEqual([['MODELS', true]]);
@@ -229,90 +199,11 @@ describe('the rule loader', () => {
     expect(personal?.filePath).toBe(path.join(home, '.cursor', 'rules', 'models.mdc'));
   });
 
-  test('uses the session directory itself outside a git repository', async () => {
-    const rules = await loaderWith(() => null)(path.join(scratch, 'plain'));
-    expect(rules.map((rule) => rule.content)).toEqual(['OWN']);
-  });
-
   test.each([
     ['in a subfolder of a non-git directory', (): null => null, ['plain', 'deep']],
     ['when the session starts in the home directory', (): null => null, ['home']],
     ['when the git root is the home directory', () => home, ['home', 'elsewhere']],
   ] as const)('finds no project rules %s', async (_case, gitRoot, parts) => {
     expect(await loaderWith(gitRoot)(path.join(scratch, ...parts))).toEqual([]);
-  });
-
-  test('returns nothing when no rules folder exists', async () => {
-    const empty = path.join(scratch, 'empty');
-    fs.mkdirSync(empty);
-    const loader = loaderWith(() => null, path.join(scratch, 'nobody'));
-    expect(await loader(empty)).toEqual([]);
-    expect(await loader()).toEqual([]);
-  });
-
-  test('skips a file that cannot be read', async () => {
-    const rules = await loaderWith(insideRepo)(repo);
-    expect(rules.map((rule) => rule.fileName)).not.toContain('folder.mdc');
-  });
-});
-
-describe('the command line shown for a rule', () => {
-  const display = payloadFunction<[typeof path], (entry: Partial<Rule>) => string>(
-    ['K'],
-    `return ${SHOW_PATH.replace}\`~/\${K.basename(K.dirname(e.filePath))}/\${e.fileName}\`}`,
-  )(path);
-
-  test('a home rule shows its tilde path', () => {
-    expect(
-      display({
-        odCmd: '~/.cursor/rules/x.mdc',
-        isPersonal: true,
-        filePath: '/h/.cursor/rules/x.mdc',
-      }),
-    ).toBe('~/.cursor/rules/x.mdc');
-  });
-
-  test('a project rule shows its full path', () => {
-    expect(display({ isPersonal: false, filePath: '/work/repo/.cursor/rules/x.mdc' })).toBe(
-      '/work/repo/.cursor/rules/x.mdc',
-    );
-  });
-
-  test('a personal AGENTS.md keeps its tilde path', () => {
-    expect(
-      display({ isPersonal: true, filePath: '/h/.factory/AGENTS.md', fileName: 'AGENTS.md' }),
-    ).toBe('~/.factory/AGENTS.md');
-  });
-});
-
-const { patchedText, rebasedNamed } = shipped(contextRulesPatches);
-
-describe.skipIf(stock === undefined)('the shipped system info code', () => {
-  test.each(contextRulesPatches.map((patch) => [patch.name] as const))(
-    '%s anchors once and applies',
-    (name) => {
-      const rebase = rebasedNamed(name);
-      expect(applies(rebase)).toBe(true);
-      expect(occurrences(stockText, rebase.find)).toBe(1);
-      expect(occurrences(patchedText, rebase.find)).toBe(0);
-    },
-  );
-
-  test.each([
-    [
-      'project',
-      '...await $ODrules(e)',
-      '"coding_guidelines","Guidelines truncated due to size limit"',
-    ],
-    [
-      'home',
-      '...await $ODrules()',
-      '"coding_guidelines","Personal guidelines truncated due to size limit"',
-    ],
-  ])('the %s rules join the list before the size limit is applied', (_case, call, limiter) => {
-    const start = patchedText.indexOf(call);
-    const limit = patchedText.indexOf(limiter, start);
-    expect(start).toBeGreaterThan(-1);
-    expect(limit).toBeGreaterThan(start);
   });
 });

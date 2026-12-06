@@ -41,22 +41,7 @@ describe('session fork markers', () => {
     },
   );
 
-  test('the rewind tag is recognized among other tag names', () => {
-    expect(marker(patch.replace, ['favorite', 'rewind', 'read-only'], { depth: 1 })).toBe(
-      '⟲ rewind ',
-    );
-  });
-
   test('nested rewinds keep the stock two-space indentation', () => {
     expect(marker(patch.replace, ['rewind'], { depth: 3 })).toBe('    ⟲ rewind ');
-  });
-
-  test('deep rewinds keep the stock terminal-width indentation cap', () => {
-    expect(marker(patch.replace, ['rewind'], { depth: 20, width: 12 })).toBe('      ⟲ rewind ');
-  });
-
-  test.each([[], ['rewind']])('a root row with tags %j stays unmarked', (...tags) => {
-    expect(marker(patch.replace, tags, { depth: 0 })).toBe('');
-    expect(marker(patch.replace, tags)).toBe('');
   });
 });

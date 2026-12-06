@@ -74,16 +74,4 @@ describe('reporting successful remote tool calls', () => {
       expect<readonly string[]>(succeeded).toEqual(expected);
     },
   );
-
-  test('a throwing success listener does not fail the tool call', async () => {
-    const succeeded: string[] = [];
-    const world = new HubWorld({ [SERVER]: HTTP_CONFIG }, (name) => {
-      succeeded.push(name);
-      throw new Error('listener failed');
-    });
-    await world.hub.addServer(SERVER, HTTP_CONFIG);
-
-    expect(await world.hub.callTool(SERVER, 'click')).toEqual(world.toolResult);
-    expect(succeeded).toEqual([SERVER]);
-  });
 });

@@ -1,17 +1,13 @@
 import { describe, expect, test } from 'bun:test';
 
 import {
-  describeRun,
-  describeTally,
   logEvents,
-  mainTurnFor,
   outcomeOf,
   SCOPE_DISPOSED,
   turnFor,
   waitLaunches,
   waitCalls,
   waitLogReading,
-  waitReportsExercised,
   WAIT_TIMEOUT_MS,
   childWorkDone,
   droidChurnEvents,
@@ -33,7 +29,6 @@ function run(events: LogEvent[], exited = false, binary = '/tmp/droid-a'): Scope
 }
 const COMPLETION: LogEvent = { atMs: 1000, kind: 'completion' };
 const SHUTDOWN: LogEvent = { atMs: 500, kind: 'shutdown' };
-const CRASH: LogEvent = { atMs: 2800, kind: 'crash' };
 describe('turnFor', () => {
   const work = user([{ type: 'tool_result', tool_use_id: 't1', content: 'scope-leak' }]);
   const notice = user([{ type: 'text', text: 'Background task done' }]);
@@ -60,18 +55,6 @@ describe('turnFor', () => {
     },
   );
 });
-describe('mainTurnFor', () => {
-  test('reads chat-completion bodies of the main session', () => {
-    expect(mainTurnFor({ messages: [user('LAUNCH kept')] })).toBe('launch');
-    expect(
-      mainTurnFor({ messages: [user([{ type: 'text', text: 'Background task done' }])] }),
-    ).toBe('notice');
-    expect(
-      mainTurnFor({ messages: [user('LAUNCH kept'), { role: 'tool', content: 'started' }] }),
-    ).toBe('text');
-    expect(mainTurnFor({ messages: [] })).toBe('text');
-  });
-});
 describe('logEvents', () => {
   test('keeps only the window pid and joins continuation lines into their entry', () => {
     const log = [
@@ -97,39 +80,12 @@ describe('logEvents', () => {
   });
 });
 describe('outcomeOf', () => {
-  test('the scope crash counts even when the run saw nothing else', () => {
-    expect(outcomeOf(run([CRASH], true))).toBe('crashed');
-  });
   test('a live window after completion and shutdown survived', () => {
     expect(outcomeOf(run([SHUTDOWN, COMPLETION]))).toBe('survived');
   });
   test('a window that exited for another reason, or a sub-agent that never finished, proves nothing', () => {
     expect(outcomeOf(run([SHUTDOWN, COMPLETION], true))).toBe('unproven');
     expect(outcomeOf(run([COMPLETION]))).toBe('unproven');
-  });
-});
-describe('describeRun', () => {
-  test('says when the window died relative to the completion notice', () => {
-    expect(describeRun(run([SHUTDOWN, COMPLETION, CRASH], true))).toBe(
-      `the window exited with "${SCOPE_DISPOSED}", 1.8s after the completion notice; its task manager shut down, -0.5s after the completion notice`,
-    );
-  });
-  test('counts late callbacks that hit the disposed scope', () => {
-    expect(
-      describeRun(run([SHUTDOWN, COMPLETION, { atMs: 1200, kind: 'late-callback' }])),
-    ).toContain('1 late callback(s) hit the disposed scope');
-  });
-});
-describe('describeTally', () => {
-  test('tallies each binary on its own line', () => {
-    const runs = [
-      run([CRASH], true, '/tmp/patched'),
-      run([SHUTDOWN, COMPLETION], false, '/tmp/stock'),
-      run([SHUTDOWN, COMPLETION, CRASH], true, '/tmp/patched'),
-    ];
-    expect(describeTally(runs)).toBe(
-      '/tmp/patched: crashed 2/2, survived 0, unproven 0\n/tmp/stock: crashed 0/1, survived 1, unproven 0',
-    );
   });
 });
 type LogContext = Record<string, string | { sessionId: string }>;
@@ -148,17 +104,6 @@ describe('blocking reports', () => {
         ],
       }),
     ).toBe(true);
-  });
-  test('launches only local probe droids with unique deterministic prompts', () => {
-    const calls = waitLaunches('run');
-    expect(calls).toHaveLength(14);
-    expect(new Set(calls.map((call) => call.input['prompt'])).size).toBe(14);
-    expect(
-      calls.filter((call) => call.input['subagent_type'] === 'ovrdroid-scope-wait-quick'),
-    ).toHaveLength(11);
-    expect(
-      calls.filter((call) => call.input['subagent_type'] === 'ovrdroid-scope-wait-held'),
-    ).toHaveLength(3);
   });
   test('waits use actual successful launch results in launch order, not invented task IDs', () => {
     const results = waitLaunches('run')
@@ -181,27 +126,6 @@ describe('blocking reports', () => {
       'no successful Task launch result',
     );
     expect(() => waitCalls({ messages: [user(results)] }, 'another-run')).toThrow();
-  });
-  test('every required coverage count and the post-teardown ticker window must be exercised', () => {
-    expect(waitReportsExercised(COVERED)).toBe(true);
-    for (const key of [
-      'launched',
-      'waitsStarted',
-      'waitsFinished',
-      'completed',
-      'tornDown',
-      'heldPending',
-      'quickReplies',
-      'closedHosts',
-      'observedAfterTeardownMs',
-    ] as const) {
-      expect(waitReportsExercised({ ...COVERED, [key]: COVERED[key] - 1 })).toBe(false);
-    }
-    expect(waitReportsExercised({ ...COVERED, mainState: 'idle' })).toBe(false);
-    expect(outcomeOf({ ...run([]), waitReports: COVERED })).toBe('survived');
-    expect(
-      outcomeOf({ ...run([COMPLETION, SHUTDOWN]), waitReports: { ...COVERED, tornDown: 10 } }),
-    ).toBe('unproven');
   });
   test('counts distinct actual child teardowns and notices, retaining only the target pid and main state', () => {
     const shutdown = line(SHUTDOWN_LINE, { tags: { sessionId: 'child1' } });

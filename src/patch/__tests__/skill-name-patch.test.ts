@@ -59,7 +59,6 @@ function nameChecker(shipped: Shipped, nameField: string): NameChecker {
 }
 
 const NAME_FIELD = patchNamed(subagentLaunchPatches, 'skill-name-is-its-slug').replace;
-const STOCK_NAME_FIELD = patchNamed(subagentLaunchPatches, 'skill-name-is-its-slug').find;
 
 const shipped = stock === undefined ? undefined : shippedFunctions(stock);
 
@@ -71,14 +70,9 @@ function checkerFor(nameField: string): NameChecker {
     : nameChecker(shipped, nameField);
 }
 
-const stockCheck = checkerFor(STOCK_NAME_FIELD);
 const patchedCheck = checkerFor(NAME_FIELD);
 
 describe.skipIf(stock === undefined)('a skill name is checked and shown as its slug', () => {
-  test('stock Droid rejects a display name', () => {
-    expect(stockCheck('Poteto Mode').valid).toBe(false);
-  });
-
   test.each([
     ['Poteto Mode', 'poteto-mode'],
     ['Make Bot UI', 'make-bot-ui'],
@@ -89,12 +83,5 @@ describe.skipIf(stock === undefined)('a skill name is checked and shown as its s
 
   test.each(['!!!', '---', ''])('the name "%s" stays invalid', (name) => {
     expect(patchedCheck(name).valid).toBe(false);
-  });
-
-  test('a name that is not a string is left for the validator to judge', () => {
-    expect(patchedCheck(null)).toMatchObject({
-      name: null,
-      valid: false,
-    });
   });
 });

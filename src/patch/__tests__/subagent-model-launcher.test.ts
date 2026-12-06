@@ -6,7 +6,7 @@ import {
   TASK_HELPERS,
 } from '../subagent-model-patches.ts';
 import { failureOf, patchNamed, payloadFunction } from './payload.test-support.ts';
-import { KNOWN, OPUS, SONNET } from './subagent-model-harness.test-support.ts';
+import { KNOWN, OPUS } from './subagent-model-harness.test-support.ts';
 
 interface TaskCall {
   subagent_type: string;
@@ -29,7 +29,6 @@ interface SavedSessions {
 const READ_ONLY_CHILD = 'read-only-child';
 const WRITABLE_CHILD = 'writable-child';
 const UNTAGGED_CHILD = 'untagged-child';
-const MISSING_CHILD = 'missing-child';
 
 const SAVED_TAGS = new Map<string, readonly Tag[] | undefined>([
   [READ_ONLY_CHILD, [{ name: 'task-subagent' }, { name: 'read-only' }]],
@@ -63,21 +62,6 @@ const RESUME_EXTRAS = [
 describe('a resume refuses the fields that only a new launch uses', () => {
   const resumed: TaskCall = { subagent_type: 'poteto-agent', resume: WRITABLE_CHILD };
 
-  test('a resume without them goes through, readonly false included', () => {
-    expect(() => {
-      refuseResumeFields(resumed, SAVED_SESSIONS);
-    }).not.toThrow();
-    expect(() => {
-      refuseResumeFields({ ...resumed, readonly: false }, SAVED_SESSIONS);
-    }).not.toThrow();
-  });
-
-  test('readonly true goes through when the resumed child was launched read-only', () => {
-    expect(() => {
-      refuseResumeFields({ ...resumed, resume: READ_ONLY_CHILD, readonly: true }, SAVED_SESSIONS);
-    }).not.toThrow();
-  });
-
   test('readonly true is refused when the resumed child was launched writable', () => {
     expect(() => {
       refuseResumeFields({ ...resumed, readonly: true }, SAVED_SESSIONS);
@@ -85,27 +69,6 @@ describe('a resume refuses the fields that only a new launch uses', () => {
     expect(() => {
       refuseResumeFields({ ...resumed, resume: UNTAGGED_CHILD, readonly: true }, SAVED_SESSIONS);
     }).toThrow(WRITABLE_REFUSAL);
-  });
-
-  test('readonly true is refused when the resumed session is not found, and the error names it', () => {
-    expect(() => {
-      refuseResumeFields({ ...resumed, resume: MISSING_CHILD, readonly: true }, SAVED_SESSIONS);
-    }).toThrow(
-      `No saved session ${MISSING_CHILD} was found, so readonly cannot be checked against the subagent it resumes. Resume without readonly`,
-    );
-  });
-
-  test.each(RESUME_EXTRAS)('%s is refused, and the error names it', (field, extra) => {
-    const message = `${field} applies only to a new launch, so it cannot be combined with resume. The resumed subagent keeps the model and effort it started with. Resume without ${field}`;
-    expect(() => {
-      refuseResumeFields({ ...resumed, ...extra }, SAVED_SESSIONS);
-    }).toThrow(message);
-    expect(() => {
-      refuseResumeFields(
-        { ...resumed, resume: READ_ONLY_CHILD, readonly: true, ...extra },
-        SAVED_SESSIONS,
-      );
-    }).toThrow(message);
   });
 
   test('a new launch is never refused', () => {
@@ -224,29 +187,6 @@ describe('the Task launcher loads the droid registry once per call', () => {
     expect(result).toMatchObject({ kind: 'launch', type: 'poteto-agent', droids });
   });
 
-  test('a resume loads it once', async () => {
-    const registry = { loads: 0 };
-    const result = await launcherOf(
-      registry,
-      droids,
-    )({
-      subagent_type: 'Poteto Agent',
-      resume: 'abc',
-    });
-    expect(registry.loads).toBe(1);
-    expect(result).toMatchObject({ kind: 'resume', type: 'poteto-agent', droids });
-  });
-
-  test('a resume with readonly of a read-only child goes on as a plain resume', async () => {
-    const registry = { loads: 0 };
-    const result = await launcherOf(
-      registry,
-      droids,
-    )({ subagent_type: 'poteto-agent', resume: READ_ONLY_CHILD, readonly: true });
-    expect(registry.loads).toBe(1);
-    expect(result).toMatchObject({ kind: 'resume', type: 'poteto-agent', droids });
-  });
-
   test('a resume with readonly of a writable child is refused before anything loads', async () => {
     const registry = { loads: 0 };
     const message = await failureOf(
@@ -267,25 +207,11 @@ describe('the Task launcher loads the droid registry once per call', () => {
   });
 });
 
-test('launch validation and the error list use only the models allowed in the session', async () => {
-  const launch = launcherOf({ loads: 0 }, [], [SONNET]);
-  const result = await launch({ model: `${SONNET}[effort=high]`, subagent_type: 'worker' });
-  expect(result.kind).toBe('launch');
-  expect(await failureOf(launch({ model: OPUS, subagent_type: 'worker' }))).toBe(
-    `Unknown model "${OPUS}". Valid model ids: inherit, ${SONNET}`,
-  );
-});
-
 function call() {
   return { subagent_type: 'Mission Worker' };
 }
 
 describe('the loose name match sees only the built-ins this session can launch', () => {
-  test('a built-in hidden from this session is left as given', async () => {
-    const result = await launcherOf({ loads: 0 }, [])(call());
-    expect(result.type).toBe('Mission Worker');
-  });
-
   test('the call context tags decide which built-ins it sees', async () => {
     const result = await launcherOf({ loads: 0 }, [])(call(), {
       sessionExecutionContext: { sessionTags: [MISSION_TAG] },

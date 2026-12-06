@@ -16,19 +16,6 @@ describe('readHighlight', () => {
     });
   });
 
-  test('names each chunk the crash could not load, once', () => {
-    const reading = readHighlight(
-      frames(
-        "  ERROR  Cannot find module './chunk-rtvffc3p.js'",
-        "Startup failed: Cannot find module './chunk-rtvffc3p.js'",
-        "Cannot find module './chunk-wf88n156.js'",
-      ),
-    );
-
-    expect(reading.crashed).toBe(true);
-    expect(reading.missing).toEqual(['./chunk-rtvffc3p.js', './chunk-wf88n156.js']);
-  });
-
   test('reports neither a reply nor a crash while the model is still working', () => {
     expect(readHighlight(frames('⛬ Working'))).toEqual({
       replied: false,

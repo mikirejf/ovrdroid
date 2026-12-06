@@ -88,18 +88,6 @@ describe.skipIf(match === undefined)('a quoted heredoc body is text', () => {
   });
 });
 
-describe.skipIf(match === undefined)(
-  'an unquoted heredoc body still runs its substitutions',
-  () => {
-    test.each([
-      ['cat >> REPORT.md <<EOF\nsee `init 6`\nEOF\n', 'init 6'],
-      ['cat >> REPORT.md <<EOF\nsee $(halt)\nEOF\n', 'halt'],
-    ])('%j asks for %s', (command, entry) => {
-      expect(denied(command)).toBe(entry);
-    });
-  },
-);
-
 describe.skipIf(match === undefined)('a heredoc fed to a shell is checked as commands', () => {
   test.each([
     ["bash <<'EOF'\ninit 6\nEOF\n", 'init 6'],

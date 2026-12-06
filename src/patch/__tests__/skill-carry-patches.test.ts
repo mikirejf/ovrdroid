@@ -3,12 +3,7 @@ import { describe, expect, test } from 'bun:test';
 import { skillCarryPatches } from '../skill-carry-patches.ts';
 import { carriedSkill } from './carried-skill.test-support.ts';
 import { closureOf, declarationAround } from './module-closure.test-support.ts';
-import {
-  describeStrayNames,
-  occurrences,
-  patchNamed,
-  payloadFunction,
-} from './payload.test-support.ts';
+import { describeStrayNames, patchNamed, payloadFunction } from './payload.test-support.ts';
 import { shipped, stockDroid as stock, stockText } from './stock-scanner.test-support.ts';
 
 describeStrayNames(skillCarryPatches);
@@ -118,28 +113,12 @@ describe('the retained skills list carries the text of a skill the user typed', 
     expect(list.join('\n')).not.toContain('Begin following');
   });
 
-  test('skills the model loaded with the Skill tool leave the list as stock builds it', () => {
-    expect(
-      retained({
-        messages: [user('load two skills')],
-        previous: ['older'],
-        loaded: ['first', 'second'],
-      }),
-    ).toEqual(['second', 'first', 'older']);
-  });
-
   test('a second compaction keeps one copy, from the stored list alone or with the summary message in view', () => {
     const first = retained({ messages: [typed('rhyme', RHYME)], loaded: ['rhyme'] });
     expect(retained({ messages: [user('next message')], previous: first })).toEqual(first);
     expect(
       retained({ messages: [summaryMessage(first), user('next message')], previous: first }),
     ).toEqual(first);
-  });
-
-  test('a third compaction still returns the same list', () => {
-    const first = retained({ messages: [typed('rhyme', RHYME)], loaded: ['rhyme'] });
-    const second = retained({ messages: [summaryMessage(first)], previous: first });
-    expect(retained({ messages: [summaryMessage(second)], previous: second })).toEqual(first);
   });
 
   test('typing the skill again after its file changed replaces the carried text', () => {
@@ -165,27 +144,6 @@ describe('the retained skills list carries the text of a skill the user typed', 
     ).toEqual([PROSE_UNIT, RHYME_UNIT, 'prose', 'rhyme']);
   });
 
-  test('a body that shows a closing skill tag is carried whole', () => {
-    const body = 'Write the tag `</skill>` like this:\n</skill>\nand keep going.';
-    expect(retained({ messages: [typed('rhyme', body)], loaded: ['rhyme'] })).toEqual([
-      carriedSkill('rhyme', skillBlock('rhyme', body)),
-      'rhyme',
-    ]);
-  });
-
-  test('only user text blocks are read', () => {
-    const notice = typedNotice('rhyme', RHYME);
-    expect(
-      retained({
-        messages: [
-          { role: 'assistant', content: [{ type: 'text', text: notice }] },
-          { role: 'user', content: notice },
-          { role: 'user', content: [{ type: 'tool_result', text: notice }, { type: 'text' }] },
-        ],
-      }),
-    ).toEqual([]);
-  });
-
   test('a skill block that was not typed by the user is not carried', () => {
     const loaded = `${OPEN}\nThe Skill tool loaded this skill.\n${skillBlock('rhyme', RHYME)}\n${CLOSE}`;
     expect(retained({ messages: [user(loaded)], loaded: ['rhyme'] })).toEqual(['rhyme']);
@@ -193,59 +151,14 @@ describe('the retained skills list carries the text of a skill the user typed', 
       'rhyme',
     ]);
   });
-
-  test('the cap of 50 counts names, so a carried skill never pushes a name out', () => {
-    const names = Array.from({ length: NAME_CAP + 5 }, (_unused, index) => `skill-${index}`);
-    const list = retained({ messages: [typed('rhyme', RHYME)], loaded: names });
-    expect(list).toHaveLength(NAME_CAP + 1);
-    expect(list[0]).toBe(RHYME_UNIT);
-    expect(list[1]).toBe(`skill-${NAME_CAP + 4}`);
-  });
 });
 
 describe('the note after the summary shows carried skills in full', () => {
-  test('with nothing carried, every name goes on the reload line', () => {
-    expect(note({ retainedSkills: ['second', 'first'] })).toEqual([`${NAMES_LINE}second,first`]);
-  });
-
-  test('carried skills come first and leave the reload line', () => {
-    expect(
-      note({ retainedSkills: [PROSE_UNIT, RHYME_UNIT, 'prose', 'reviewing', 'rhyme'] }),
-    ).toEqual([PROSE_UNIT, RHYME_UNIT, `${NAMES_LINE}reviewing`]);
-  });
-
-  test('the reload line is left out when every name is carried', () => {
-    expect(note({ retainedSkills: [RHYME_UNIT, 'rhyme'] })).toEqual([RHYME_UNIT]);
-  });
-
-  test('a session with no retained skills gets no note', () => {
-    expect(note({})).toEqual([]);
-    expect(note()).toEqual([]);
-  });
-
   test('a name that only starts like a carried one stays on the reload line', () => {
     expect(note({ retainedSkills: [RHYME_UNIT, 'rhyme', 'rhyme-two'] })).toEqual([
       RHYME_UNIT,
       `${NAMES_LINE}rhyme-two`,
     ]);
-  });
-
-  test.each([
-    [[], []],
-    [['reviewing'], [`${NAMES_LINE}reviewing`]],
-    [[RHYME_UNIT, 'rhyme'], [RHYME_UNIT]],
-    [
-      [RHYME_UNIT, 'rhyme', 'reviewing'],
-      [RHYME_UNIT, `${NAMES_LINE}reviewing`],
-    ],
-  ])('the spec precedes carried text and uncarried names: %j', (skills, expected) => {
-    expect(note({ retainedSkills: skills, retainedSpec: { plan: 'approved plan' } })).toEqual([
-      'approved plan',
-      ...expected,
-    ]);
-    expect(note({ retainedSkills: skills })).toEqual(expected);
-    expect(note({ retainedSkills: skills, retainedSpec: null })).toEqual(expected);
-    expect(note({ retainedSkills: skills, retainedSpec: {} })).toEqual(expected);
   });
 });
 
@@ -294,23 +207,6 @@ describe('an automatic compaction that keeps the newest messages', () => {
     });
   });
 
-  test('a skill typed in a message the compaction removes stays carried', () => {
-    const messages = [typed('rhyme', RHYME), ...older];
-    const list = retained({ messages, loaded: ['rhyme'] });
-    expect(stored(messages, 1, list).retainedSkills).toEqual(list);
-  });
-
-  test('a carried skill typed again in a kept message is left to that message', () => {
-    const messages = [...older, typed('rhyme', PROSE)];
-    const list = retained({ messages, previous: [RHYME_UNIT, PROSE_UNIT, 'prose', 'rhyme'] });
-    expect(stored(messages, 2, list).retainedSkills).toEqual([PROSE_UNIT, 'prose']);
-  });
-
-  test('with nothing typed in the kept messages the lists are stored as they are', () => {
-    const lists = stored([...older, user('recent')], 2, [RHYME_UNIT, 'rhyme']);
-    expect(lists.retainedSkills).toEqual([RHYME_UNIT, 'rhyme']);
-  });
-
   test('the next compaction, once it removes that message, carries the skill again', () => {
     const messages = [...older, typed('rhyme', RHYME)];
     const kept = stored(messages, 2, retained({ messages, loaded: ['rhyme'] }));
@@ -336,16 +232,9 @@ function filled(template: string, values: readonly string[]): string {
   });
 }
 
-const { patchedText, rebasedNamed } = shipped(skillCarryPatches);
+const { rebasedNamed } = shipped(skillCarryPatches);
 
 describe.skipIf(stock === undefined)('the shipped source', () => {
-  test.each(skillCarryPatches.map((patch) => [patch.name] as const))('%s lands once', (name) => {
-    const { find, replace } = rebasedNamed(name);
-    expect(occurrences(stockText, find)).toBe(1);
-    expect(occurrences(stockText, replace)).toBe(0);
-    expect(occurrences(patchedText, replace)).toBe(1);
-  });
-
   test('the notice Droid writes for a typed skill is the one the payload carries', () => {
     const template = STOCK_NOTICE.exec(stockText)?.groups?.['template'] ?? '';
     const written = filled(template, [

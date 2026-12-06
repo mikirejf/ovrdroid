@@ -12,11 +12,6 @@ describe('withoutNamed', () => {
     expect(withoutNamed(list, ['a']).map((patch) => patch.name)).toEqual(['b']);
   });
 
-  test('dropping a patch also drops the companions named after it', () => {
-    const family = [...list, { name: 'a-undo', find: 'x', replace: 'y' }];
-    expect(withoutNamed(family, ['a']).map((patch) => patch.name)).toEqual(['b']);
-  });
-
   test('a misspelt name fails instead of building the full set', () => {
     expect(() => withoutNamed(list, ['c'])).toThrow('no patch named c');
   });

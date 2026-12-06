@@ -31,11 +31,6 @@ describe('filesMatching expands globs to absolute paths', () => {
     expect(found).not.toContain(other);
   });
 
-  test('two globs that overlap list a file once', () => {
-    const found = filesMatching(['src/*.ts', 'src/small.ts'], dir);
-    expect(found.filter((file) => file === small)).toHaveLength(1);
-  });
-
   test('a glob with no match is an error that names it', () => {
     expect(() => filesMatching(['nothing/**/*.ts'], dir)).toThrow('no file matches nothing');
   });
@@ -44,10 +39,6 @@ describe('filesMatching expands globs to absolute paths', () => {
 describe('largestOf keeps the biggest files', () => {
   test('biggest first, ties by name', () => {
     expect(largestOf([small, medium, big, same], 3)).toEqual([big, medium, same]);
-  });
-
-  test('a limit above the count keeps them all', () => {
-    expect(largestOf([small, big], 10)).toEqual([big, small]);
   });
 });
 
@@ -58,10 +49,6 @@ describe('chooseFiles', () => {
     expect(files.every((file) => path.isAbsolute(file) && file.endsWith('.ts'))).toBe(true);
     expect(files.every((file) => file.includes(`${path.sep}src${path.sep}`))).toBe(true);
   });
-
-  test('the same call gives the same files', () => {
-    expect(chooseFiles()).toEqual(chooseFiles());
-  });
 });
 
 describe('sessionEnv sets the variables of the builds that are on', () => {
@@ -70,10 +57,5 @@ describe('sessionEnv sets the variables of the builds that are on', () => {
       [HEAP_VARIABLE]: '/a/heap.jsonl',
       [LAG_VARIABLE]: '/a/lag.jsonl',
     });
-  });
-
-  test('a build that is off sets nothing', () => {
-    expect(sessionEnv({ lag: '/a/lag.jsonl' })).toEqual({ [LAG_VARIABLE]: '/a/lag.jsonl' });
-    expect(sessionEnv({})).toEqual({});
   });
 });

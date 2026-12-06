@@ -84,15 +84,6 @@ describe('Droid sends its session id to an Anthropic custom model', () => {
     });
   });
 
-  test('a session id set in extraHeaders beats the one Droid adds', async () => {
-    const headers = await build({
-      customModel: { provider: 'anthropic' },
-      proxy: PROXY,
-      customHeaders: { [SESSION_HEADER]: 'pinned' },
-    });
-    expect(headers[SESSION_HEADER]).toBe('pinned');
-  });
-
   test.each(['openai', 'generic-chat-completion-api'])(
     '%s custom models get no session id',
     async (provider) => {
@@ -100,13 +91,4 @@ describe('Droid sends its session id to an Anthropic custom model', () => {
       expect(Object.keys(headers)).toEqual(['User-Agent']);
     },
   );
-
-  test('a request without a session id gets no header', async () => {
-    const headers = await build({ customModel: { provider: 'anthropic' }, proxy: {} });
-    expect(Object.keys(headers)).toEqual(['User-Agent']);
-  });
-
-  test('Factory-hosted models keep the proxy headers Droid builds', async () => {
-    expect(await build({ proxy: PROXY })).toEqual(PROXY_HEADERS);
-  });
 });

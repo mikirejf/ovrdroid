@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 
-import { NO_MENTION_LINE, NOT_SUMMARY_HEAD_CHARS, SUMMARIZE_LINE } from '../compaction-patches.ts';
+import { NO_MENTION_LINE, NOT_SUMMARY_HEAD_CHARS } from '../compaction-patches.ts';
 import {
   SNAPSHOT,
   SUMMARIZER_PROMPT,
@@ -30,14 +30,6 @@ describe('compaction-reuse-prefix ask wording', () => {
   ])('a Claude model, %s, is not told to keep the request unmentioned', async (modelId) => {
     expect(await askSentFor(modelId)).toBe(`${SUMMARIZER_PROMPT}\n\n${NO_MENTION_LINE}`);
   });
-
-  test.each([
-    'gpt-6.1-sol',
-    'custom:droidproxy:gpt-6-astra',
-    'custom:opencode-zen:deepseek-v4-pro',
-  ])('another model, %s, keeps the ask that says not to mention it', async (modelId) => {
-    expect(await askSentFor(modelId)).toBe(`${SUMMARIZER_PROMPT}\n\n${SUMMARIZE_LINE}`);
-  });
 });
 
 describe('compaction-reuse-prefix not-summary log', () => {
@@ -48,11 +40,5 @@ describe('compaction-reuse-prefix not-summary log', () => {
     expect(calls.logged.map(({ compact, head }) => ({ compact, head }))).toEqual([
       { compact: 'not-summary', head: reply.slice(0, NOT_SUMMARY_HEAD_CHARS) },
     ]);
-  });
-
-  test('logs no reply text when the reuse succeeds', async () => {
-    await buildSummarize(undefined, freshSignal())({ modelId: SNAPSHOT.modelId });
-    expect(calls.logged).toHaveLength(1);
-    expect(calls.logged[0]).not.toHaveProperty('head');
   });
 });

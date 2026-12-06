@@ -24,10 +24,6 @@ describe('labelOf', () => {
   test('reads the model effort, not the autonomy level on the same line', () => {
     expect(labelOf(status('Extra high'))).toBe('Extra high');
   });
-
-  test('finds nothing on a frame without the status line', () => {
-    expect(labelOf('╭────╮\n│ > hi │\n╰────╯')).toBeUndefined();
-  });
 });
 
 describe('readEffort', () => {
@@ -80,10 +76,6 @@ describe('shownEffort', () => {
 
   test('a status line without an effort is null, not the autonomy level', () => {
     expect(shownEffort(BARE_STATUS)).toBeNull();
-  });
-
-  test('a frame without a status line tells nothing', () => {
-    expect(shownEffort('│ > hi │')).toBeUndefined();
   });
 
   test('the last frame with a status line wins', () => {

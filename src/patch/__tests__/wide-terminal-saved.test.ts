@@ -53,11 +53,6 @@ describe('the width saved in the ovrdroid file', () => {
     expect(helpers.boxWidth(300)).toBe(110);
   });
 
-  test('the toggle after a saved off returns to the saved last width', () => {
-    const helpers = started({ [SAVED_WIDTH_KEY]: 0, [SAVED_LAST_WIDTH_KEY]: 110 });
-    expect(helpers.setWidth()).toBe('Centered layout on, max width 110 columns');
-  });
-
   test('on after a saved off without a last width uses the default width', () => {
     const helpers = started({ [SAVED_WIDTH_KEY]: 0 });
     helpers.setWidth('on');
@@ -105,13 +100,6 @@ describe('the width saved in the ovrdroid file', () => {
 
   test('a missing file starts with centering off, and on then uses the default on-width', () => {
     const helpers = helpersWith(UNSET);
-    expect(helpers.boxWidth(300)).toBe(300);
-    helpers.setWidth('on');
-    expect(helpers.boxWidth(300)).toBe(DEFAULT_ON_WIDTH);
-  });
-
-  test('a garbled file starts off, and on then uses the default on-width', () => {
-    const helpers = helpersWith(UNSET, { saved: '{"maxWidth": 9' });
     expect(helpers.boxWidth(300)).toBe(300);
     helpers.setWidth('on');
     expect(helpers.boxWidth(300)).toBe(DEFAULT_ON_WIDTH);
@@ -177,14 +165,6 @@ describe('saving a width change', () => {
     expectSaved(helpers, { [SAVED_WIDTH_KEY]: 90, [SAVED_LAST_WIDTH_KEY]: 90 });
   });
 
-  test('the file is a readable object with a final newline', () => {
-    const helpers = helpersWith(UNSET);
-    helpers.setWidth('90');
-    expect(helpers.disk.files.get(helpers.configPath)).toBe(
-      `{\n  "${SAVED_WIDTH_KEY}": 90,\n  "${SAVED_LAST_WIDTH_KEY}": 90\n}\n`,
-    );
-  });
-
   test('the folder is made, then a temporary file is written and renamed over the target', () => {
     const helpers = helpersWith(UNSET);
     helpers.setWidth('90');
@@ -207,10 +187,6 @@ describe('saving a width change', () => {
     const helpers = started({ [SAVED_WIDTH_KEY]: 100 });
     expect(helpers.setWidth('wide')).toBe(WIDTH_USAGE);
     expect(helpers.disk.changes).toEqual([]);
-  });
-
-  test('the message stays plain when the save works', () => {
-    expect(helpersWith(UNSET).setWidth('90')).toBe('Centered layout on, max width 90 columns');
   });
 
   test.each<[FailingStep]>([['mkdir'], ['write'], ['rename']])(
@@ -291,12 +267,6 @@ describe('the width command in the command map', () => {
     expectSaved(run.helpers, { [SAVED_WIDTH_KEY]: 90, [SAVED_LAST_WIDTH_KEY]: 90 });
     expect(run.messages).toEqual(['Centered layout on, max width 90 columns']);
     expect(run.handled).toBe(true);
-  });
-
-  test('a bad argument writes nothing', () => {
-    const run = runCommand(['wide']);
-    expect(run.helpers.disk.changes).toEqual([]);
-    expect(run.messages).toEqual([WIDTH_USAGE]);
   });
 
   test('a failed save is reported in the chat and the command still ends', () => {

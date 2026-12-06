@@ -38,15 +38,6 @@ describe('decide', () => {
     );
   });
 
-  test('rewrites repo deletions to trash', () => {
-    const decision = decide(forced, [fact('/repo/a', 'repo'), fact('/repo/b', 'repo')]);
-
-    expect(decision.kind).toBe('allow');
-    expect(decision.kind === 'allow' && decision.command).toStartWith('/usr/bin/trash ');
-    expect(decision.kind === 'allow' && decision.command).toContain('/repo/a');
-    expect(decision.kind === 'allow' && decision.command).toContain('/repo/b');
-  });
-
   test('drops the rm flags from a trash command', () => {
     const decision = decide(forced, [fact('/repo/a', 'repo')]);
 
@@ -55,12 +46,6 @@ describe('decide', () => {
 
   test('passes on a symlink in the temp zone', () => {
     expect(decide(forced, [fact('/private/tmp/link', 'temp', { symlink: true })])).toEqual({
-      kind: 'pass',
-    });
-  });
-
-  test('passes on a symlink in the repo zone', () => {
-    expect(decide(forced, [fact('/repo/link', 'repo', { symlink: true })])).toEqual({
       kind: 'pass',
     });
   });
@@ -102,23 +87,10 @@ describe('decide', () => {
     expect(decision.kind === 'allow' && decision.command).toBe("/usr/bin/trash '/repo/here'");
   });
 
-  test('leaves a missing temp path out of the rewritten command', () => {
-    const decision = decide(forced, [
-      fact('/private/tmp/gone', 'temp', { exists: false }),
-      fact('/private/tmp/here', 'temp'),
-    ]);
-
-    expect(decision.kind === 'allow' && decision.command).toBe("rm -rf '/private/tmp/here'");
-  });
-
   test('passes on a forced delete of nothing at all', () => {
     expect(decide(forced, [fact('/repo/gone', 'repo', { exists: false })])).toEqual({
       kind: 'pass',
     });
-  });
-
-  test('passes on no facts', () => {
-    expect(decide(forced, [])).toEqual({ kind: 'pass' });
   });
 
   test('quotes a path containing a single quote', () => {

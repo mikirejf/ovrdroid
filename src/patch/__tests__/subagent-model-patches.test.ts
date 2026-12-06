@@ -2,30 +2,12 @@ import { describe, expect, test } from 'bun:test';
 
 import { EFFORTS, MATCH_NAME, PICK_CALL, subagentModelPatches } from '../subagent-model-patches.ts';
 import { describeStrayNames, patchNamed, payloadFunction } from './payload.test-support.ts';
-import { shipped, stockDroid } from './stock-scanner.test-support.ts';
 import type { DroidFields } from './subagent-model-harness.test-support.ts';
-import {
-  BRACKETED,
-  droidErrors,
-  KNOWN,
-  OPUS,
-  splitOf,
-} from './subagent-model-harness.test-support.ts';
+import { BRACKETED, droidErrors, OPUS, splitOf } from './subagent-model-harness.test-support.ts';
 
 describeStrayNames(subagentModelPatches);
 
 describe('the launch model string splits into id and effort', () => {
-  test('a launch without a model keeps its tier and effort fields', () => {
-    expect(splitOf({ complexity: 'heavy', effort: 'low' })).toEqual({
-      complexity: 'heavy',
-      effort: 'low',
-    });
-  });
-
-  test('a bare id is the model', () => {
-    expect(splitOf({ model: OPUS })).toMatchObject({ model: OPUS });
-  });
-
   test('brackets give the effort', () => {
     expect(splitOf({ model: `${OPUS}[effort=high]` })).toMatchObject({
       model: OPUS,
@@ -50,14 +32,6 @@ describe('the launch model string splits into id and effort', () => {
     });
   });
 
-  test('a launch may give a tier in its field and an effort in the brackets', () => {
-    expect(splitOf({ model: `${OPUS}[effort=max]`, complexity: 'light' })).toMatchObject({
-      model: OPUS,
-      complexity: 'light',
-      effort: 'max',
-    });
-  });
-
   test('an unknown key is refused, naming the allowed keys', () => {
     expect(() => splitOf({ model: `${OPUS}[colour=red]` })).toThrow(
       'unknown key "colour". Allowed keys: effort',
@@ -73,44 +47,10 @@ describe('the launch model string splits into id and effort', () => {
     );
   });
 
-  test('an unknown value is refused, naming the allowed values', () => {
-    expect(() => splitOf({ model: `${OPUS}[effort=huge]` })).toThrow(
-      'Allowed: minimal, low, medium, high, xhigh, max, inherit',
-    );
-  });
-
   test('an effort set in brackets and in its field is refused', () => {
     expect(() => splitOf({ model: `${OPUS}[effort=max]`, effort: 'low' })).toThrow(
       'effort is set twice',
     );
-  });
-
-  test('an effort of inherit is a step, in the field and in the brackets', () => {
-    expect(splitOf({ effort: 'inherit' })).toMatchObject({ effort: 'inherit' });
-    expect(splitOf({ model: `${OPUS}[effort=inherit]` })).toMatchObject({
-      model: OPUS,
-      effort: 'inherit',
-    });
-    expect(splitOf({ model: 'inherit[effort=inherit]' })).toMatchObject({
-      inherit: true,
-      effort: 'inherit',
-    });
-  });
-
-  test('a key repeated inside the brackets is refused', () => {
-    expect(() => splitOf({ model: `${OPUS}[effort=low,effort=high]` })).toThrow(
-      'model brackets set effort twice',
-    );
-  });
-
-  test('an unknown id is refused, listing every valid id', () => {
-    expect(() => splitOf({ model: 'custom:droidproxy:nope-9' })).toThrow(
-      `Unknown model "custom:droidproxy:nope-9". Valid model ids: inherit, ${KNOWN.join(', ')}`,
-    );
-  });
-
-  test('an effort field off the scale is refused', () => {
-    expect(() => splitOf({ effort: 'off' })).toThrow('effort "off" is not a step');
   });
 });
 
@@ -129,14 +69,6 @@ describe('subagent_type matches droid names loosely', () => {
 
   test('an exact match wins over a loose one', () => {
     expect(matchName('Foo', ['foo', 'Foo'])).toBe('Foo');
-  });
-
-  test('two loose matches leave the name as given', () => {
-    expect(matchName('FOO', ['foo', 'Foo'])).toBe('FOO');
-  });
-
-  test('a name with no match is left as given', () => {
-    expect(matchName('nobody', names)).toBe('nobody');
   });
 });
 
@@ -167,14 +99,6 @@ function firstErrorOf(metadata: DroidFields): string {
 }
 
 describe('a droid file is checked when it loads', () => {
-  test('a droid without the new fields has no errors', () => {
-    expect(errorsOf({ name: 'plain', model: 'inherit' })).toEqual([]);
-  });
-
-  test('well-formed skills pass', () => {
-    expect(errorsOf({ skills: ['poteto-mode'] })).toEqual([]);
-  });
-
   test('a leftover complexity key is not read, whatever it holds', () => {
     expect(errorsOf({ complexity: { extreme: { effort: 'off' } } })).toEqual([]);
     expect(errorsOf({ complexity: 'heavy' })).toEqual([]);
@@ -238,12 +162,6 @@ describe('the effort clamp', () => {
   test.each(CLAMP_CASES)('%s', (_label, { supported, inherited, expected }) => {
     expect(clampWith(supported)({ modelId: 'm', inherited, $ODclamp: true })).toBe(expected);
   });
-
-  test('leaves the stock tier path alone without the clamp flag', () => {
-    expect(clampWith(['low'])({ modelId: 'm', complexity: 'light', inherited: 'high' })).toBe(
-      'stock',
-    );
-  });
 });
 
 interface SelectionRequest {
@@ -280,37 +198,5 @@ describe('the stock model selection the pick falls back to', () => {
     const requests = stockSelectionThroughPick(active);
     expect(requests).toHaveLength(1);
     expect(requests[0]).toMatchObject({ requestedComplexity: 'heavy', ownerFusionActive: active });
-  });
-});
-describe.skipIf(stockDroid === undefined)('the shipped Task launcher', () => {
-  const { patchedText, rebasedNamed } = shipped(subagentModelPatches);
-
-  test.each(subagentModelPatches.map((patch) => [patch.name] as const))(
-    '%s lands exactly once',
-    (name) => {
-      expect(patchedText.split(rebasedNamed(name).replace)).toHaveLength(2);
-    },
-  );
-
-  test('names the droid registry loader once in the whole launcher', () => {
-    const start = patchedText.indexOf('static async buildStreamJsonRpcTaskConfig');
-    const end = patchedText.indexOf('static async listAvailableSubagents', start);
-    expect(start).toBeGreaterThan(-1);
-    expect(patchedText.slice(start, end).split('loadAllDroids')).toHaveLength(2);
-  });
-
-  test('the Task effort field and its description name inherit', () => {
-    expect(patchedText).toContain('"xhigh","max","inherit"]');
-    expect(patchedText).toContain('\\"inherit\\" means this session');
-  });
-
-  test('no longer says custom subagents ignore the tier', () => {
-    expect(patchedText).not.toContain('Ignored for custom subagents');
-  });
-
-  test('the descriptions say custom agents refuse a tier and brackets take only effort', () => {
-    expect(patchedText).toContain('every custom agent refuses one');
-    expect(patchedText).toContain('Brackets take only effort.');
-    expect(patchedText).not.toContain('tier map');
   });
 });

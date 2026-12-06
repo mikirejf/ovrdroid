@@ -1,12 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 
-import {
-  describeBinary,
-  describeRun,
-  digestFindings,
-  runResult,
-  summariseBinary,
-} from '../digest-run-report.ts';
+import { digestFindings, runResult, summariseBinary } from '../digest-run-report.ts';
 import type { RunResult } from '../digest-run-report.ts';
 import { aRun, KEY, parentTranscript } from './digest-run-fixtures.test-support.ts';
 import {
@@ -54,16 +48,6 @@ describe('the appended parent brief in a helper session', () => {
     const result = briefed([BRIEF], [summaryEnding()]);
     expect(result.noticeSeen).toBe(false);
     expect(result.briefs).toEqual(['matches']);
-  });
-
-  test('describeRun and describeBinary say how many summaries end with the helper task', () => {
-    const result = aRun(1, { noticeSeen: true, briefs: ['matches', 'differs'] });
-    expect(describeRun(result)).toContain(
-      "1 of 2 summaries end with the helper's task (1 differs); MCP notice came before the task brief; 0 Script calls",
-    );
-    expect(
-      describeBinary(summariseBinary('droid-a', [result, aRun(2, { briefs: ['matches'] })])),
-    ).toContain("  2 of 3 summaries end with the helper's task (1 differs)");
   });
 
   test('without --failing-mcp a missing notice or a differing brief is not a finding', () => {

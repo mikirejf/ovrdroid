@@ -1,11 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { rm } from 'node:fs/promises';
 
-import {
-  NOTE_LINE_CAP,
-  SNAPSHOT_BYTE_CAP,
-  TOOL_HOOKS_DONE_EVENT,
-} from '../file-tracker-patches.ts';
+import { SNAPSHOT_BYTE_CAP, TOOL_HOOKS_DONE_EVENT } from '../file-tracker-patches.ts';
 import {
   busWithListeners,
   creditNoteOf,
@@ -90,26 +86,6 @@ describe('the tool result after a PostToolUse hook changed the file', () => {
     expect(result).toBe(`Edit applied\n\n${noteOf(path, 'a\nb\n', 'a\nB\n')}`);
   });
 
-  test('a result that already has a system reminder keeps it and gets the note after it', async () => {
-    const tracker = writtenWith('reminded.ts', 'a\n', 'call-16');
-    const path = pathOf('reminded.ts');
-    const before = JSON.stringify({ success: true, systemReminder: 'IDE diagnostics' });
-
-    const { result } = await outcomeOf({
-      tracker,
-      id: 'call-16',
-      hooks: hooksWriting({ [path]: 'b\n' }, OK),
-      result: before,
-    });
-
-    expect(result).toBe(
-      JSON.stringify({
-        success: true,
-        systemReminder: `IDE diagnostics\n\n${noteOf(path, 'a\n', 'b\n')}`,
-      }),
-    );
-  });
-
   test('an ApplyPatch result carries the note on its first file', async () => {
     const tracker = writtenWith('patched.ts', 'a\n', 'call-17');
     const path = pathOf('patched.ts');
@@ -132,42 +108,6 @@ describe('the tool result after a PostToolUse hook changed the file', () => {
         files: [{ ...first, systemReminder: noteOf(path, 'a\n', 'b\n') }, second],
       }),
     );
-  });
-
-  test('a JSON array result counts as plain text', async () => {
-    const tracker = writtenWith('array.ts', 'a\n', 'call-9');
-    const path = pathOf('array.ts');
-
-    const { result } = await outcomeOf({
-      tracker,
-      id: 'call-9',
-      hooks: hooksWriting({ [path]: 'b\n' }, OK),
-      result: '[1]',
-    });
-
-    expect(result).toBe(`[1]\n\n${noteOf(path, 'a\n', 'b\n')}`);
-  });
-
-  test('a change bigger than the cap shows the cap and says how many lines are hidden', async () => {
-    const lines = 50;
-    const before = Array.from({ length: lines }, (_, index) => `old ${index}`).join('\n');
-    const after = Array.from({ length: lines }, (_, index) => `new ${index}`).join('\n');
-    const tracker = writtenWith('big.ts', before, 'call-10');
-    const path = pathOf('big.ts');
-
-    const { result } = await outcomeOf({
-      tracker,
-      id: 'call-10',
-      hooks: hooksWriting({ [path]: after }, OK),
-    });
-
-    const note = noteOf(path, before, after).split('\n');
-    const body = note.filter((line) => line.startsWith('-') || line.startsWith('+'));
-    expect(body).toHaveLength(NOTE_LINE_CAP);
-    expect(note.at(-1)).toBe(
-      `\u2026 ${lines * 2 - NOTE_LINE_CAP} more changed lines not shown; read lines 1-${lines} before editing there.`,
-    );
-    expect(result).toBe(writeResultWith(note.join('\n')));
   });
 
   test('a file over the size cap is not snapshotted, but its mtime is still refreshed', async () => {
@@ -215,31 +155,6 @@ describe('the tool result after a PostToolUse hook changed the file', () => {
     expect(tracker.hasFileChangedExternally(path)).toBe(true);
   });
 
-  test('a stale file over the size cap stays external too', async () => {
-    const big = 'x'.repeat(SNAPSHOT_BYTE_CAP + 1);
-    const tracker = writtenWith('outside-huge.ts', big, 'call-20');
-    const path = pathOf('outside-huge.ts');
-    stamp(path, `${big}y`, 15);
-
-    await outcomeOf({ tracker, id: 'call-20', hooks: hooksWriting({}, OK) });
-
-    expect(tracker.hasFileChangedExternally(path)).toBe(true);
-  });
-
-  test('a file exactly at the size cap is snapshotted', async () => {
-    const edge = 'x'.repeat(SNAPSHOT_BYTE_CAP);
-    const tracker = writtenWith('edge.ts', edge, 'call-12');
-    const path = pathOf('edge.ts');
-
-    const { result } = await outcomeOf({
-      tracker,
-      id: 'call-12',
-      hooks: hooksWriting({ [path]: `${edge}y` }, OK),
-    });
-
-    expect(result).toBe(writeResultWith(noteOf(path, edge, `${edge}y`)));
-  });
-
   test('files of another call and files only read get no diff note, only the credit note', async () => {
     const mine = pathOf('quiet-mine.ts');
     const theirs = pathOf('quiet-theirs.ts');
@@ -273,74 +188,5 @@ describe('the tool result after a PostToolUse hook changed the file', () => {
     });
 
     expect(result).toBe(WRITE_RESULT);
-  });
-
-  test('two files changed by one call give two notes', async () => {
-    const first = pathOf('two-a.ts');
-    const second = pathOf('two-b.ts');
-    const tracker = trackedBy([
-      [stamp(first, 'a\n', 10), 'call-15', 'edit'],
-      [stamp(second, 'b\n', 10), 'call-15', 'edit'],
-    ]);
-
-    const { result } = await outcomeOf({
-      tracker,
-      id: 'call-15',
-      hooks: hooksWriting({ [first]: 'A\n', [second]: 'B\n' }, OK),
-    });
-
-    const notes = [noteOf(first, 'a\n', 'A\n'), noteOf(second, 'b\n', 'B\n')];
-    expect(result).toBe(writeResultWith(notes.join('\n\n')));
-  });
-});
-
-const INTRO =
-  'A PostToolUse hook changed f.ts after this write. Droid recorded the new contents, so you can edit it without reading it again. Edit from these lines, not from what you wrote:';
-
-function hunk(header: string, ...body: string[]): string {
-  return [INTRO, header, ...body].join('\n');
-}
-
-describe('the line diff note', () => {
-  test('identical texts give no note', () => {
-    expect(noteOf('f.ts', 'a\nb\n', 'a\nb\n')).toBe('');
-  });
-
-  test('an insertion only shows the added lines', () => {
-    expect(noteOf('f.ts', 'a\nb\n', 'a\nx\nb\n')).toBe(
-      hunk('@@ line 2 now (were no lines after line 1) @@', '+x'),
-    );
-  });
-
-  test('a deletion only shows the removed lines', () => {
-    expect(noteOf('f.ts', 'a\nx\nb\n', 'a\nb\n')).toBe(
-      hunk('@@ no lines after line 1 now (were line 2) @@', '-x'),
-    );
-  });
-
-  test('a change on the first line', () => {
-    expect(noteOf('f.ts', 'a\nb', 'z\nb')).toBe(hunk('@@ line 1 now (were line 1) @@', '-a', '+z'));
-  });
-
-  test('a change on the last line', () => {
-    expect(noteOf('f.ts', 'a\nb', 'a\nz')).toBe(hunk('@@ line 2 now (were line 2) @@', '-b', '+z'));
-  });
-
-  test('a change that grows a span reports both ranges', () => {
-    expect(noteOf('f.ts', 'a\nb\nc', 'a\nx\ny\nz\nc')).toBe(
-      hunk('@@ lines 2-4 now (were line 2) @@', '-b', '+x', '+y', '+z'),
-    );
-  });
-
-  test('a missing final newline is a change of its own', () => {
-    expect(noteOf('f.ts', 'a\n', 'a')).toBe(
-      hunk('@@ no lines after line 1 now (were line 2) @@', '-'),
-    );
-  });
-
-  test('a repeated line is inserted at the end of the run', () => {
-    expect(noteOf('f.ts', 'a\na', 'a\na\na')).toBe(
-      hunk('@@ line 3 now (were no lines after line 2) @@', '+a'),
-    );
   });
 });

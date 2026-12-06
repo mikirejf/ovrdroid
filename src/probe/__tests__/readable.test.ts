@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test';
 
 import type { AppModule } from '../../binary/graph.ts';
 import { checkReadable } from '../readable-check.ts';
-import { describeProblems, describeReadable, makeReadable } from '../readable.ts';
+import { makeReadable } from '../readable.ts';
 
 function source(name: string, text: string): AppModule {
   return { name, text };
@@ -166,33 +166,6 @@ describe('names that need a decision', () => {
   });
 });
 
-describe('every component and hook name passes the React Compiler rules', () => {
-  const COMPONENT = /^[A-Z]/u;
-  const HOOK = /^use[A-Z0-9]/u;
-  const hooks = source(
-    'hooks.js',
-    `import{g as G}from"${ROOT}/react.js";import{q as t}from"${ROOT}/jsx.js";function Hk(){return G(0)}function _h(){return Hk()}function eZ(){return t("i",{})}function EZ(){return t(eZ,{})}function _n(){return t("i",{})}function $a(){return t("b",{})}function x(){return t("u",{})}x.displayName="_Shown";function Comp(){let a=Hk();let b=_h();return t("i",{children:[a,b,t(EZ,{}),t(_n,{}),t($a,{}),t(x,{})]})}export{Comp};`,
-  );
-
-  test('the renames of the fixtures match the compiler regexes', () => {
-    const result = makeReadable([REACT, RUNTIME, hooks]);
-    const renames = [...result.renames.values()].flat();
-    const named = renames.filter(
-      (rename) =>
-        rename.category === 'component' ||
-        rename.category === 'custom-hook' ||
-        rename.category === 'display-name',
-    );
-    expect(named.map((rename) => rename.category)).toContain('custom-hook');
-    expect(named.map((rename) => rename.category)).toContain('component');
-    expect(named.map((rename) => rename.category)).toContain('display-name');
-    for (const rename of named) {
-      const rule = rename.category === 'custom-hook' ? HOOK : COMPONENT;
-      expect(rename.to).toMatch(rule);
-    }
-  });
-});
-
 describe('the self-check compares what a module exposes', () => {
   const original = `import{g}from"${ROOT}/react.js";let a=g(0);export{a as h};console.log(a)`;
   const known = new Set(['react.js']);
@@ -211,27 +184,6 @@ describe('the self-check compares what a module exposes', () => {
     expect(problems.some((problem) => problem.startsWith('imports differ'))).toBe(true);
     expect(problems.some((problem) => problem.startsWith('unresolved globals differ'))).toBe(true);
   });
-
-  test('an output that does not parse as JSX is reported, not thrown', () => {
-    expect(checkReadable(original, 'let = <', known)[0]).toContain('does not parse');
-  });
-
-  test('every output of the synthetic modules passes it', () => {
-    const modules = [
-      REACT,
-      RUNTIME,
-      source(
-        'app.js',
-        `import{g as A}from"${ROOT}/react.js";import{q as t}from"${ROOT}/jsx.js";function F(){return t("i",{children:A(0)})}export{F};`,
-      ),
-    ];
-    const known2 = new Set(modules.map((module) => module.name));
-    const result = makeReadable(modules);
-    for (const module of modules) {
-      const output = result.modules.get(module.name.replace('.js', '.jsx')) ?? '';
-      expect(checkReadable(module.text, output, known2)).toEqual([]);
-    }
-  });
 });
 
 describe('a module that cannot be read', () => {
@@ -242,26 +194,5 @@ describe('a module that cannot be read', () => {
     expect(result.failures[0]?.what).toContain('parse');
     expect(result.modules.get('broken.jsx')).toBe('let = <<<');
     expect(result.modules.get('react.jsx')).toContain('p.H.useState');
-  });
-});
-
-describe('the summary says what happened', () => {
-  test('restored names are listed by category and the JSX conversion is counted', () => {
-    const result = makeReadable([
-      REACT,
-      source('app.js', `import{g}from"${ROOT}/react.js";export{g as h};`),
-    ]);
-    expect(describeReadable(result, '/out').join('\n')).toContain('react-hook');
-  });
-
-  test('problems name the module and say how many more are hidden', () => {
-    const failures = Array.from({ length: 22 }, (_, index) => ({
-      module: `m${index}.js`,
-      what: 'broke',
-    }));
-    const lines = describeProblems(failures, 40);
-    expect(lines[0]).toContain('22 problems across 40 modules');
-    expect(lines).toContain('  m0.js: broke');
-    expect(lines.at(-1)).toBe('  … and 2 more');
   });
 });

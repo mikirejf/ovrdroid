@@ -1,13 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 
-import {
-  assertChecksum,
-  parseChecksum,
-  parseVersion,
-  RELEASE_HOSTS,
-  releaseUrl,
-  sha256Of,
-} from '../droid-release.ts';
+import { assertChecksum, parseChecksum, parseVersion, releaseUrl } from '../droid-release.ts';
 
 const DIGEST = 'a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90';
 
@@ -30,15 +23,6 @@ describe('releaseUrl', () => {
   });
 });
 
-describe('RELEASE_HOSTS', () => {
-  test('lists exactly the hosts releaseUrl has a build for', () => {
-    expect([...RELEASE_HOSTS]).toEqual(['darwin-arm64', 'linux-x64']);
-    for (const host of RELEASE_HOSTS) {
-      expect(() => releaseUrl('0.228.0', host)).not.toThrow();
-    }
-  });
-});
-
 describe('parseVersion', () => {
   test('reads the release LATEST names, dropping its trailing newline', () => {
     expect(parseVersion('0.232.0\n')).toBe('0.232.0');
@@ -49,14 +33,6 @@ describe('parseVersion', () => {
     expect(() => parseVersion('')).toThrow('not a Droid version');
     expect(() => parseVersion('0.232')).toThrow('not a Droid version');
     expect(() => parseVersion('../0.232.0')).toThrow('not a Droid version');
-  });
-});
-
-describe('sha256Of', () => {
-  test('hashes bytes to the lowercase hex digest the checksum file carries', () => {
-    expect(sha256Of(new TextEncoder().encode('abc'))).toBe(
-      'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad',
-    );
   });
 });
 

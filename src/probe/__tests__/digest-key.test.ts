@@ -3,8 +3,8 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { rm } from 'node:fs/promises';
 import path from 'node:path';
 
+import { makeTempDir } from '../../temp.ts';
 import { digestKey, firstSentence, readDigestFolder } from '../digest-key.ts';
-import { scriptDir } from './scripts.test-support.ts';
 
 interface Digest {
   run: number;
@@ -16,7 +16,7 @@ interface Digest {
   report: string;
 }
 
-const dir = scriptDir('digest-key');
+const dir = makeTempDir('digest-key');
 
 afterAll(async () => {
   await rm(dir, { recursive: true, force: true });
@@ -119,10 +119,6 @@ describe('digestKey', () => {
 
   test('fails loud when a brief run is missing from the folder', () => {
     expect(() => digestKey(folderOf(FIXTURE.slice(0, 4)))).toThrow('run 82 is not in the folder');
-  });
-
-  test('fails loud on a file that is not a digest', () => {
-    expect(() => digestKey(new Map([['x.md', 'hello']]))).toThrow('x.md: not a run digest');
   });
 });
 

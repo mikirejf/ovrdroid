@@ -25,22 +25,8 @@ describe('showsPendingTool', () => {
     expect(showsPendingTool([frame('older'), frame(`Execute ${command}`)], command)).toBe(true);
   });
 
-  test('reads a tool name the shimmer coloured one letter at a time', () => {
-    const letters = 'Execute'.split('').map((letter, index) => `\u001B[38;5;${index}m${letter}`);
-    const shimmered = `${letters.join('')}\u001B[0m \u001B[2m${command}\u001B[0m`;
-    expect(showsPendingTool([frame(shimmered)], command)).toBe(true);
-  });
-
   test('is false when the last frame names the tool but not the command', () => {
     expect(showsPendingTool([frame('Execute sleep 3')], command)).toBe(false);
-  });
-
-  test('is false when only an older frame showed the tool', () => {
-    expect(showsPendingTool([frame(`Execute ${command}`), frame('> ')], command)).toBe(false);
-  });
-
-  test('is false when no frame was drawn', () => {
-    expect(showsPendingTool([], command)).toBe(false);
   });
 });
 

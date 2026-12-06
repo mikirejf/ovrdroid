@@ -48,8 +48,6 @@ type BuilderClass = new () => Builder;
 
 type Names = [() => null, (before: Row, after: Row) => boolean, object];
 
-export const NO_MODEL: Store = storeOf();
-
 export function patchedSnippet(stock: string, name: string): string {
   const { find, replace } = patchNamed(droidsViewPatches, name);
   if (!stock.includes(find)) {

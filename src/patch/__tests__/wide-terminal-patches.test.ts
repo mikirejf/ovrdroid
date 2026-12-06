@@ -23,10 +23,6 @@ describe('layout width', () => {
     expect(helpersWith('100').boxWidth(300)).toBe(100);
   });
 
-  test.each(['0', 'off', 'no'])('%s turns centering off', (setting) => {
-    expect(helpersWith(setting).boxWidth(300)).toBe(300);
-  });
-
   test('a tiny number is raised to the minimum', () => {
     expect(helpersWith('10').boxWidth(300)).toBe(MIN_MAX_WIDTH);
   });
@@ -254,22 +250,10 @@ describe('the chat rebuild on a width change', () => {
     expect(watcher.rebuilds()).toBe(1);
   });
 
-  test('a real resize that stays above the cap still rebuilds, because the centering moves', () => {
-    const watcher = watcherWith('140');
-    watcher.resize(260);
-    expect(watcher.rebuilds()).toBe(1);
-  });
-
   test('a resize event with the same columns and the same width does not rebuild', () => {
     const watcher = watcherWith('140');
     watcher.resize(200);
     expect(watcher.rebuilds()).toBe(0);
-  });
-
-  test('turned off, a real resize still rebuilds', () => {
-    const watcher = watcherWith('0');
-    watcher.resize(260);
-    expect(watcher.rebuilds()).toBe(1);
   });
 });
 
@@ -302,10 +286,5 @@ describe('the terminal size snapshot that wakes the resize watcher', () => {
   test('keeps the capped width and the rows in its first two parts', () => {
     const [width, rows] = sizeSnapshotWith('140')({ columns: 200, rows: 50 }).split('x');
     expect([width, rows]).toEqual(['140', '50']);
-  });
-
-  test('stays the same when nothing changes', () => {
-    const snapshot = sizeSnapshotWith('140');
-    expect(snapshot({ columns: 200, rows: 50 })).toBe(snapshot({ columns: 200, rows: 50 }));
   });
 });

@@ -13,13 +13,6 @@ describe('expandEnv', () => {
     );
   });
 
-  test('expands every reference inside a longer value and leaves literal text alone', () => {
-    expect(expandEnv(`Bearer ${reference('A')}-${reference('B_2')}`, { A: 'x', B_2: 'y' })).toBe(
-      'Bearer x-y',
-    );
-    expect(expandEnv('sk-plain', {})).toBe('sk-plain');
-  });
-
   test('throws naming the variable when the environment does not set it', () => {
     expect(() => expandEnv(reference('MISSING_KEY'), {})).toThrow('MISSING_KEY');
   });

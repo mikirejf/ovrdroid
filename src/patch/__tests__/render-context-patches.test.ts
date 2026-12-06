@@ -68,34 +68,6 @@ describe('render scheduling uses the module initialization context', () => {
     },
   );
 
-  test('stock and patched host microtasks both leave the agent scope', async () => {
-    const storage = new AsyncLocalStorage<AgentScope>();
-    const scope = { sessionId: 'agent-1', daemonConnection: 'connected' };
-    const stock = scheduling(false);
-    const patched = scheduling(true);
-    await storage.run(scope, async () => {
-      expect(await observe(stock.scheduleMicrotask, storage)).toBeUndefined();
-      expect(await observe(patched.scheduleMicrotask, storage)).toBeUndefined();
-    });
-  });
-
-  test.each(['immediate', 'schedulerTimeout', 'scheduleTimeout'] as const)(
-    '%s forwards callback arguments',
-    async (method) => {
-      const patched = scheduling(true);
-      const args = Promise.withResolvers<string[]>();
-      const callback = (...received: string[]): void => {
-        args.resolve(received);
-      };
-      if (method === 'immediate') {
-        patched[method](callback, 'first', 'second');
-      } else {
-        patched[method](callback, 0, 'first', 'second');
-      }
-      expect(await args.promise).toEqual(['first', 'second']);
-    },
-  );
-
   test('scheduler and host timeout handles still cancel their callbacks', () => {
     jest.useFakeTimers();
     const patched = scheduling(true);

@@ -1,29 +1,11 @@
 import { describe, expect, test } from 'bun:test';
 
 import { describeDrift } from '../../binary/apply.ts';
-import type { App } from '../../binary/graph.ts';
-import { readApp } from '../../binary/graph.ts';
-import { backupPath, INSTALLED_DROID } from '../../paths.ts';
 import { STOCK_HUB_HEADER, STOCK_HUB_METHODS } from '../mcp-hub-stock.ts';
-import { CONSTRUCTOR_BINDS, findMarker, patches } from '../patches.ts';
+import { CONSTRUCTOR_BINDS, patches } from '../patches.ts';
 import { applies, rebaseAll } from '../rebase.ts';
 import { holePattern, literalParts } from '../tokens.ts';
-import { joinApp } from './payload.test-support.ts';
-
-async function stockModulesOf(target: string): Promise<App | undefined> {
-  let app: App;
-  try {
-    app = readApp(await Bun.file(target).bytes());
-  } catch {
-    return undefined;
-  }
-  return findMarker(app[0].text) === undefined ? app : undefined;
-}
-
-const modules =
-  (await stockModulesOf(INSTALLED_DROID)) ?? (await stockModulesOf(backupPath(INSTALLED_DROID)));
-
-const source = modules === undefined ? undefined : joinApp(modules);
+import { stockDroid as modules } from './stock-scanner.test-support.ts';
 
 function hubCopiesInBundle(text: string): number {
   const parts = literalParts(text);
@@ -47,7 +29,7 @@ const schemaChunk =
 
 const cases = rebases.map((rebase) => [rebase.name, rebase] as const);
 
-describe.skipIf(source === undefined)(
+describe.skipIf(modules === undefined)(
   'every patch still finds its place in the shipped bundle',
   () => {
     test.each(cases)('%s applies', (_name, rebase) => {
@@ -61,7 +43,7 @@ const hubFixture = [
   ...Object.entries(STOCK_HUB_METHODS),
 ] as const;
 
-describe.skipIf(source === undefined)(
+describe.skipIf(modules === undefined)(
   'the MCP hub fixture is copied from the bundle, up to minified names',
   () => {
     test.each(hubFixture)('%s occurs exactly once', (_name, text) => {

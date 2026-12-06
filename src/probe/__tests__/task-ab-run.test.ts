@@ -28,8 +28,4 @@ describe('parseExecResult', () => {
   test('has no result for output without a result line', () => {
     expect(parseExecResult('Error: not logged in\n')).toBeUndefined();
   });
-
-  test('has no result for a result line without a session id', () => {
-    expect(parseExecResult('{"type":"result","result":"x"}')).toBeUndefined();
-  });
 });

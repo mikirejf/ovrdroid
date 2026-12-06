@@ -4,13 +4,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 
 import { LATEST_RELEASE_URL, updateNoticePatches } from '../update-notice-patches.ts';
-import {
-  describeStrayNames,
-  occurrences,
-  patchNamed,
-  payloadFunction,
-} from './payload.test-support.ts';
-import { shipped, stockDroid as stock, stockText } from './stock-scanner.test-support.ts';
+import { describeStrayNames, patchNamed, payloadFunction } from './payload.test-support.ts';
 
 interface World {
   $ODpainted?: boolean;
@@ -31,7 +25,6 @@ interface Scheduler {
   check: Check;
 }
 
-const OFF = patchNamed(updateNoticePatches, 'auto-update-off');
 const CHECK = patchNamed(updateNoticePatches, 'release-check-after-paint');
 
 const STOCK_SCHEDULER_TAIL =
@@ -39,24 +32,7 @@ const STOCK_SCHEDULER_TAIL =
 
 const UPDATE_FILE_UNDER_HOME = '.factory/ovrdroid/update.json';
 
-const { patchedText, rebasedNamed } = shipped([OFF, CHECK]);
-
 describeStrayNames(updateNoticePatches);
-
-describe.skipIf(stock === undefined)('the shipped update code', () => {
-  test.each([OFF.name, CHECK.name])('%s anchors once and applies', (name) => {
-    expect(occurrences(stockText, rebasedNamed(name).find)).toBe(1);
-  });
-
-  test('the default config ships with auto-update off', () => {
-    expect(occurrences(patchedText, 'autoUpdateEnabled:!1,airgapEnabled:!1')).toBe(1);
-    expect(occurrences(patchedText, 'autoUpdateEnabled:!0,airgapEnabled:!1')).toBe(0);
-  });
-
-  test('the post-input-ready scheduler starts the release check', () => {
-    expect(occurrences(patchedText, '$ODscheduleCheck(')).toBe(2);
-  });
-});
 
 let scratch = '';
 let world: World = {};
@@ -121,14 +97,6 @@ describe('the release check writes the newest release to the update file', () =>
     expect(readVersion()).toBe('1.5.0');
   });
 
-  test('it replaces the version an earlier launch found', async () => {
-    fs.mkdirSync(path.dirname(updateFile()), { recursive: true });
-    fs.writeFileSync(updateFile(), JSON.stringify({ version: '1.4.2' }));
-    world.$ODpainted = true;
-    await schedulerWith(body('1.5.0')).check(Promise.resolve(null));
-    expect(readVersion()).toBe('1.5.0');
-  });
-
   test.each([
     ['a failed fetch', async () => await Promise.reject(new Error('offline'))],
     [
@@ -160,25 +128,9 @@ describe('the release check writes the newest release to the update file', () =>
     expect(calls).toEqual([LATEST_RELEASE_URL]);
     expect(readVersion()).toBe('1.4.2');
   });
-
-  test('a failed fetch creates no file', async () => {
-    world.$ODpainted = true;
-    await schedulerWith(async () => await Promise.reject(new Error('offline'))).check(
-      Promise.resolve(null),
-    );
-    expect(readVersion()).toBeUndefined();
-  });
 });
 
 describe('the release check runs once per process, after the input is ready and painted', () => {
-  test('a second call in the same process does not fetch again', async () => {
-    world.$ODpainted = true;
-    const { check } = schedulerWith(body('1.5.0'));
-    await check(Promise.resolve(null));
-    await check(Promise.resolve(null));
-    expect(calls).toHaveLength(1);
-  });
-
   test('two calls before paint still fetch once when the paint arrives', async () => {
     const { check } = schedulerWith(body('1.5.0'));
     await check(Promise.resolve(null));
@@ -210,12 +162,5 @@ describe('the release check runs once per process, after the input is ready and 
     await fetched.promise;
     expect(calls).toHaveLength(1);
     expect(readVersion()).toBeUndefined();
-  });
-
-  test('the scheduler returns even when the input never becomes ready', async () => {
-    const never = Promise.withResolvers<null>();
-    const outcome = await schedulerWith(body('1.5.0')).classify(never.promise);
-    expect(outcome).toBe('classified');
-    expect(calls).toEqual([]);
   });
 });

@@ -1,9 +1,6 @@
 export const FUNCTION = 0;
-export const CLASS = 1;
 export const HOST_ROOT = 3;
 export const HOST = 5;
-export const FORWARD_REF = 11;
-export const SIMPLE_MEMO = 15;
 export const PERFORMED_WORK = 1;
 
 export interface Fiber {

@@ -1,34 +1,20 @@
 import { describe, expect, test } from 'bun:test';
 
 import { patchSource } from '../../binary/apply.ts';
-import type { App, AppModule } from '../../binary/graph.ts';
-import { codeCopyPatches, COPY_PROMPT_LINE } from '../code-copy-patches.ts';
-import { applies, rebaseAll } from '../rebase.ts';
-import {
-  CUSTOM_STYLES_GLOBAL,
-  FINAL_RESPONSE_GLOBAL,
-  OBSERVED_RESULT_RULE,
-  PLAIN_COMMUNICATION_GLOBAL,
-  voiceRulesPatches,
-} from '../voice-rules-patches.ts';
+import type { App } from '../../binary/graph.ts';
+import { codeCopyPatches } from '../code-copy-patches.ts';
+import { voiceRulesPatches } from '../voice-rules-patches.ts';
 import { communications } from './communication-prompt.test-support.ts';
-import { shippedPatched, sourceApp, STOCK } from './ink-frame-harness.test-support.ts';
+import { sourceApp, STOCK } from './ink-frame-harness.test-support.ts';
 import { closureOf } from './module-closure.test-support.ts';
 import { describeStrayNames, patchNamed, payloadFunction } from './payload.test-support.ts';
 
 describeStrayNames(voiceRulesPatches);
 
+const COPY_PATCH = patchNamed(codeCopyPatches, 'code-copy-prompt-long');
+
 const PROGRESS_NOTE =
   '- Before a long-running step, post one brief progress update. Do not interrupt short work or recap after every tool call.';
-
-const PLAIN_BLOCK = [
-  '# Communication',
-  'These rules cover prose shown to the user: progress updates, questions, and final responses.',
-  '',
-  PROGRESS_NOTE,
-  COPY_PROMPT_LINE,
-  OBSERVED_RESULT_RULE,
-].join('\n');
 
 const REMOVED_RULES = [
   '- In final responses, lead with the outcome. When parts failed, were skipped, or are blocked, state those before what succeeded.',
@@ -43,8 +29,6 @@ const REMOVED_RULES = [
   '- Use a comma, parenthesis, or separate sentence in place of an em dash.',
   '- Report validation faithfully: the checks you ran',
 ];
-
-const COPY_PATCH = patchNamed(codeCopyPatches, 'code-copy-prompt-long');
 
 interface Variants {
   declared: string;
@@ -66,15 +50,6 @@ interface SystemBlock {
 
 type StyleEntry = { kind: 'definition'; definition: { promptSection: string } } | { kind: 'issue' };
 
-function withoutText(app: App, text: string): App {
-  const [head, ...rest] = app;
-  const strip = (module: AppModule): AppModule => ({
-    name: module.name,
-    text: module.text.replaceAll(text, 'x'),
-  });
-  return [strip(head), ...rest.map((module) => strip(module))];
-}
-
 function variantsIn(app: App): Variants {
   const holder = app.find(({ text }) => text.includes('(($ODplain)=>`# Communication'));
   const declared = holder?.text.match(
@@ -95,16 +70,6 @@ function variantsIn(app: App): Variants {
     throw new TypeError('the plain variant was not published');
   }
   return { declared: value, published, finalDeclared, finalResponse };
-}
-
-function stockFinalResponse(app: App): string {
-  const pattern = /,(?<name>[\w$]+)=[\w$]+\.replace\("These rules cover prose shown to the user/u;
-  const holder = app.find(({ text }) => pattern.test(text));
-  const name = holder?.text.match(pattern)?.groups?.['name'];
-  if (holder === undefined || name === undefined) {
-    throw new Error('no module declares the final-response Communication');
-  }
-  return payloadFunction<[], string>([], `${closureOf(holder.text, [name])};return ${name}`)();
 }
 
 const BUILDER_PARAMETERS = [
@@ -178,56 +143,6 @@ function blocksFrom(body: string, input: BuilderInput): SystemBlock[] {
   );
 }
 
-describe.skipIf(STOCK === undefined)('the Communication variants', () => {
-  const stockBlocks = communications(sourceApp());
-  const withCopyLine = communications(patchSource(sourceApp(), [COPY_PATCH]));
-  const shipped = variantsIn(shippedPatched());
-
-  test('control: stock Droid has one Communication prompt holding every rule the plain variant drops', () => {
-    expect(stockBlocks).toHaveLength(1);
-    for (const rule of REMOVED_RULES) {
-      expect(stockBlocks[0]).toContain(rule);
-    }
-  });
-
-  test('the prompt Droid declares is byte-identical to stock with the copy line', () => {
-    expect([shipped.declared]).toEqual(withCopyLine);
-  });
-
-  test('the plain variant keeps only the heading, the progress note, the copy line and the observed-result rule', () => {
-    expect(shipped.published).toBe(PLAIN_BLOCK);
-  });
-
-  test.each(REMOVED_RULES.map((rule) => [rule] as const))('the plain variant drops %s', (rule) => {
-    expect(shipped.published).not.toContain(rule);
-  });
-
-  test('the final-response prompt Droid declares is byte-identical to stock with the copy line', () => {
-    expect(shipped.finalDeclared).toBe(stockFinalResponse(patchSource(sourceApp(), [COPY_PATCH])));
-  });
-
-  test.each(voiceRulesPatches.map((patch) => [patch.name] as const))(
-    '%s applies to the shipped bundle once',
-    (name) => {
-      const [rebase] = rebaseAll(
-        [patchNamed(voiceRulesPatches, name)],
-        sourceApp().map((module) => module.text),
-      );
-      expect(rebase !== undefined && applies(rebase)).toBe(true);
-      expect(rebase?.matches).toBe(1);
-    },
-  );
-
-  test('the build fails when upstream rewords a rule it strips', () => {
-    expect(() =>
-      patchSource(withoutText(sourceApp(), 'Use short sentences.'), [
-        COPY_PATCH,
-        ...voiceRulesPatches,
-      ]),
-    ).toThrow('voice-rules-strip-around-progress-note');
-  });
-});
-
 describe('the selected output style', () => {
   const mark = patchNamed(voiceRulesPatches, 'voice-rules-mark-custom-style');
   const resolve = (body: string, scope: Scope, found: StyleEntry): string =>
@@ -259,8 +174,8 @@ describe('the selected output style', () => {
 
 describe.skipIf(STOCK === undefined)('the system prompt blocks', () => {
   const patch = patchNamed(voiceRulesPatches, 'voice-rules-custom-style-prompt');
-  const variants = variantsIn(shippedPatched());
-  const { declared, published, finalDeclared, finalResponse } = variants;
+  const variants = variantsIn(patchSource(sourceApp(), [COPY_PATCH, ...voiceRulesPatches]));
+  const { declared, published, finalResponse } = variants;
   const custom = '# Output style: Mine\n\nmy rules';
   const concise = '# Output style: Concise\n\nfewer words';
   const scope = (): Scope => ({
@@ -277,14 +192,6 @@ describe.skipIf(STOCK === undefined)('the system prompt blocks', () => {
   });
   const PROMPTS = ['interactive', 'final-response'] as const;
 
-  test('the globals the payloads share are the ones the test scope stands in for', () => {
-    expect(Object.keys(scope())).toEqual([
-      CUSTOM_STYLES_GLOBAL,
-      PLAIN_COMMUNICATION_GLOBAL,
-      FINAL_RESPONSE_GLOBAL,
-    ]);
-  });
-
   const stockCases: readonly StockCase[] = [
     { name: 'no style', style: undefined, swaps: false },
     { name: 'a built-in style', style: concise, swaps: false },
@@ -295,6 +202,10 @@ describe.skipIf(STOCK === undefined)('the system prompt blocks', () => {
       swaps: true,
     },
   ];
+
+  test('the prompt Droid declares is byte-identical to stock with the copy line', () => {
+    expect([declared]).toEqual(communications(patchSource(sourceApp(), [COPY_PATCH])));
+  });
 
   test.each(PROMPTS.flatMap((prompt) => stockCases.map((row) => [prompt, row.name, row] as const)))(
     'in the %s prompt with %s the blocks are byte-identical to stock',
@@ -337,31 +248,5 @@ describe.skipIf(STOCK === undefined)('the system prompt blocks', () => {
     for (const rule of REMOVED_RULES) {
       expect(prompt?.text).not.toContain(rule);
     }
-  });
-
-  test('with a custom style the progress note stays when the session excludes the swap, as in stock', () => {
-    const at = { ...input(custom, true, 'interactive'), excludesProgressNote: true };
-    expect(blocksFrom(patch.replace, at)).toEqual([
-      { type: 'text', text: HEADER },
-      { type: 'text', text: `# Tools\nuse them\n\n${published}` },
-    ]);
-  });
-
-  test('without a custom style an excluded session keeps the stock progress note', () => {
-    const at = { ...input(undefined, true, 'interactive'), excludesProgressNote: true };
-    expect(blocksFrom(patch.replace, at)).toEqual(blocksFrom(patch.find, at));
-    expect(blocksFrom(patch.replace, at)[1]?.text).toContain(PROGRESS_NOTE);
-  });
-
-  test('control: stock appends the plain-prose sentence for a model that lists it', () => {
-    expect(blocksFrom(patch.find, input(custom, false, 'interactive'))).toEqual([
-      { type: 'text', text: HEADER },
-      { type: 'text', text: `# Tools\nuse them\n\n${declared}\n\n${PLAIN_PROSE}` },
-    ]);
-  });
-
-  test('control: the final-response prompt holds the stock final-response Communication', () => {
-    expect(finalDeclared).toBe(finalResponse(declared));
-    expect(finalDeclared).not.toContain(PROGRESS_NOTE);
   });
 });

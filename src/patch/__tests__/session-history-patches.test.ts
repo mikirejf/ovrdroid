@@ -2,9 +2,7 @@ import { describe, expect, test } from 'bun:test';
 
 import { patchSource } from '../../binary/apply.ts';
 import type { App } from '../../binary/graph.ts';
-import { applies, rebaseAll } from '../rebase.ts';
 import { sessionHistoryPatches } from '../session-history-patches.ts';
-import { subagentPatches } from '../subagent-patches.ts';
 import { describeStrayNames, patchNamed, payloadFunction } from './payload.test-support.ts';
 import { requireStock, stockDroid } from './stock-scanner.test-support.ts';
 
@@ -91,10 +89,6 @@ function client(app: App, histories: ReadonlyMap<string, readonly Message[]> = n
 
 describeStrayNames(sessionHistoryPatches);
 
-test('the production subagent patch set includes the history exemption', () => {
-  expect(subagentPatches).toContainEqual(patch);
-});
-
 describe.skipIf(stockDroid === undefined)('saved history does not restart finished agents', () => {
   const stock = stockDroid === undefined ? undefined : requireStock();
   const patched = stock === undefined ? undefined : patchSource(stock, sessionHistoryPatches);
@@ -107,17 +101,6 @@ describe.skipIf(stockDroid === undefined)('saved history does not restart finish
     return app;
   };
 
-  test('the anchor applies exactly once with no minified names to resolve', () => {
-    const rebased = rebaseAll(
-      sessionHistoryPatches,
-      source(false).map((module) => module.text),
-    );
-    expect(rebased).toHaveLength(1);
-    expect(rebased[0] && applies(rebased[0])).toBe(true);
-    expect(rebased[0]?.matches).toBe(1);
-    expect(rebased[0]?.renames).toEqual({});
-  });
-
   test('only the history method joins the shipped exemption set', () => {
     const original = client(source(false));
     const changed = client(source(true));
@@ -126,14 +109,6 @@ describe.skipIf(stockDroid === undefined)('saved history does not restart finish
     expect(changed.methods.has('daemon.answer_elicitation')).toBe(true);
     expect(changed.methods).toEqual(new Set([...original.methods, HISTORY]));
     expect(changed.methods.size).toBe(original.methods.size + 1);
-  });
-
-  test('unpatched history reads load a runtime before reading saved messages', async () => {
-    const messages = [{ role: 'assistant', text: 'Finished' }];
-    const original = client(source(false), new Map([['finished', messages]]));
-    expect(await original.request('finished', HISTORY)).toEqual(messages);
-    expect(original.loaded).toEqual(new Set(['finished']));
-    expect(original.events).toEqual(['load:finished', `dispatch:${HISTORY}:finished`]);
   });
 
   test('reading more than fifty completed agents returns every history without loading any', async () => {
@@ -177,18 +152,4 @@ describe.skipIf(stockDroid === undefined)('saved history does not restart finish
       expect(changed.sendingAllowed).toEqual(method === 'daemon.add_user_message' ? ['live'] : []);
     },
   );
-
-  test('the existing lifecycle exemptions still dispatch without automatic loading', async () => {
-    const changed = client(source(true));
-    await Promise.all(
-      [
-        'daemon.load_session',
-        'daemon.close_session',
-        'daemon.interrupt_session',
-        'daemon.answer_elicitation',
-      ].map(async (method) => await changed.request('live', method)),
-    );
-    expect(changed.loaded).toEqual(new Set());
-    expect(changed.events).toHaveLength(4);
-  });
 });

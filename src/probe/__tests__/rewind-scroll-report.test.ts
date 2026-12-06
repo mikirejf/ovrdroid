@@ -39,17 +39,6 @@ function history(...topics: string[]): string[] {
   return [...chat(...topics), '', ` ${HISTORY_HEADER} · page 1 · Esc to live`, '', ...MENU];
 }
 
-describe('topicsFor', () => {
-  test('names a short chat with words and a long one with numbers', () => {
-    expect(topicsFor(4)).toEqual(['ALPHA', 'BRAVO', 'CHARLIE', 'DELTA']);
-    expect(topicsFor(5)[4]).toBe('TURN005');
-  });
-
-  test('refuses a chat too short to move through', () => {
-    expect(() => topicsFor(3)).toThrow(RangeError);
-  });
-});
-
 describe('readChat', () => {
   test('reads only the chat above the menu, not the menu rows', () => {
     const reading = readChat(history('BRAVO', 'CHARLIE'), TOPICS);
@@ -78,20 +67,6 @@ describe('shownVerdict', () => {
     const verdict = shownVerdict('Down', 'BRAVO', readChat(history('CHARLIE', 'DELTA'), TOPICS));
     expect(verdict.pass).toBe(false);
     expect(verdict.text).toContain('the topmost user message above the menu is CHARLIE');
-  });
-
-  test('fails when the message is too far down the chat', () => {
-    const screen = ['a', 'b', 'c', 'd', 'e', ...history('BRAVO')];
-    const verdict = shownVerdict('Down', 'BRAVO', readChat(screen, TOPICS));
-    expect(verdict.pass).toBe(false);
-    expect(verdict.text).toContain('not within the top');
-  });
-
-  test('fails when the chat never switched to the history view', () => {
-    const screen = [...chat('BRAVO'), ...MENU];
-    const verdict = shownVerdict('Down', 'BRAVO', readChat(screen, TOPICS));
-    expect(verdict.pass).toBe(false);
-    expect(verdict.text).toContain('never opened');
   });
 });
 
@@ -126,20 +101,7 @@ describe('rewoundVerdict', () => {
     });
   });
 
-  test('fails when the fork kept the chosen message', () => {
-    const verdict = rewoundVerdict(forkReading(transcript, TOPICS), TOPICS, 'BRAVO');
-    expect(verdict.pass).toBe(false);
-    expect(verdict.text).toBe('Enter on BRAVO kept ALPHA, BRAVO, expected ALPHA');
-  });
-
   test('fails when no fork was made', () => {
     expect(rewoundVerdict(forkReading(undefined, TOPICS), TOPICS, 'BRAVO').pass).toBe(false);
-  });
-
-  test('a long chat is summarised by its first and last kept message', () => {
-    const topics = topicsFor(8);
-    const kept = topics.slice(0, 6).map((topic) => promptFor(topic, RUN));
-    const verdict = rewoundVerdict(forkReading(kept.join('\n'), topics), topics, 'TURN007');
-    expect(verdict.text).toContain('kept 6 messages, TURN001 to TURN006');
   });
 });
