@@ -13,7 +13,6 @@ export const SETUP: Setup = {
   'AGENTS.md': 'bbb',
 };
 export const HELP = '? for help';
-export const TOMBSTONE = '{"at":null}';
 export const PARENT = 'parent-session';
 export const GRANDPARENT = 'grandparent-session';
 

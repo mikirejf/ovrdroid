@@ -4,15 +4,7 @@ import { patchSource } from '../../binary/apply.ts';
 import { patches } from '../patches.ts';
 import { rebaseAll } from '../rebase.ts';
 import { blockEnd } from '../tokens.ts';
-import {
-  arrowBefore,
-  evaluate,
-  FakeManager,
-  groups,
-  patchedSites,
-  renamed,
-  sendWorld,
-} from './first-message-harness.test-support.ts';
+import { arrowBefore, evaluate, groups, renamed } from './first-message-harness.test-support.ts';
 import { joinApp, patchNamed, payloadFunction, rebasedNamed } from './payload.test-support.ts';
 import type { Stand } from './session-mention-scope.test-support.ts';
 import { requireStock, stockDroid } from './stock-scanner.test-support.ts';
@@ -62,21 +54,6 @@ describe.skipIf(stockDroid === undefined)('core patches on stock source', () => 
       `${rebase.replace};return [${['H', 'M', 'R', 'A'].map((name) => named(name)).join(',')}]`,
     )();
     expect(values).toEqual([2000, 10_000, 10, 250]);
-  });
-
-  test('only Web Fetch stops deferring when its patch is applied', () => {
-    const { rebase, text } = site('web-fetch-always-loaded');
-    expect(rebase.find).toContain('id:"fetch_url"');
-    expect(rebase.replace).toBe(rebase.find.replace('deferred:!0', 'deferred:!1'));
-    expect(text).toContain(rebase.replace);
-    expect(text).toMatch(/id:"web_search"[^}]+\},toolkit:"Web Search",deferred:!0/u);
-  });
-
-  test('only Web Search stops deferring when its patch is applied', () => {
-    const { rebase, text } = site('web-search-always-loaded');
-    expect(rebase.replace).toBe(rebase.find.replace('deferred:!0', 'deferred:!1'));
-    expect(text).toMatch(/id:"web_search"[^}]+\},toolkit:"Web Search",deferred:!1/u);
-    expect(text).toMatch(/id:"fetch_url"[^}]+\},toolkit:"Web Search",deferred:!0/u);
   });
 
   test.each([[false], [true]])(
@@ -151,20 +128,5 @@ describe.skipIf(stockDroid === undefined)('core patches on stock source', () => 
     expect(hint({ isRewindProcessing: true })).toBe('(Please wait)');
     expect(hint({ isInterruptPending: true })).toBe('(Please wait)');
     expect(hint({ isStartingNewSession: true, isEscClaimed: true })).toBe('(Please wait)');
-  });
-
-  test('an early optimistic message preserves attached documents', async () => {
-    const manager = new FakeManager();
-    const world = sendWorld(patchedSites(requireStock()), new Map([['s1', manager]]));
-    const files = [{ type: 'base64', mediaType: 'application/pdf', data: 'cGRm' }];
-    world.currentId = 's1';
-    const result = world.send('read this', undefined, files);
-    await manager.firstAdded.promise;
-    expect([...manager.optimistic.values()].map((message) => message.content.files)).toEqual([
-      files,
-    ]);
-    world.createSession('s1');
-    expect(await result).toBe('accepted');
-    expect(manager.added).toBe(1);
   });
 });

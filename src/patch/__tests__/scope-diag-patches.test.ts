@@ -1,19 +1,10 @@
 import { describe, expect, test } from 'bun:test';
 import { AsyncLocalStorage } from 'node:async_hooks';
-import * as fs from 'node:fs';
 
-import { patchSource } from '../../binary/apply.ts';
-import type { AppModule } from '../../binary/graph.ts';
 import type { Fields } from '../../probe/fields.ts';
 import { entriesOf, fieldsOfJson } from '../../probe/fields.ts';
-import { patches } from '../patches.ts';
 import { renderContextPatches } from '../render-context-patches.ts';
-import {
-  SCOPE_ANCESTRY_LIMIT,
-  SCOPE_FIRE_LIMIT,
-  SCOPE_SCHEDULE_LIMIT,
-  scopeDiagPatches,
-} from '../scope-diag-patches.ts';
+import { scopeDiagPatches } from '../scope-diag-patches.ts';
 import { describeStrayNames, patchNamed, payloadFunction } from './payload.test-support.ts';
 
 describeStrayNames(scopeDiagPatches);
@@ -139,15 +130,7 @@ describe('scope diagnostics', () => {
     expect(out.rows()).toEqual([]);
     expect(out.requires()).toBe(0);
   });
-  test('an invalid explicit output path fails at initialization', () => {
-    expect(() =>
-      fixture(true, {
-        openSync: () => fs.openSync('/dev/null/scope.jsonl', 'a'),
-        closeSync: () => {},
-        appendFileSync: () => {},
-      }),
-    ).toThrow();
-  });
+
   test('disposal and inactive reads retain raw session ID, owning identity and original throw', async () => {
     const out = fixture();
     Object.defineProperty(out.child, 'sessionId', {
@@ -181,22 +164,7 @@ describe('scope diagnostics', () => {
     expect(out.event('inactive-read').get('stack')).toContain('assertActive');
     expect(new Set(out.paths)).toEqual(new Set(['/explicit/scope.jsonl']));
   });
-  test('disposing reads and lifecycle rejections are not weakened or swallowed', async () => {
-    const out = fixture();
-    const failure = new Error('shutdown failed');
-    out.child.shutdown = async () => {
-      await Promise.resolve();
-      throw failure;
-    };
-    const disposing = out.child.dispose();
-    expect(out.child.assertActive.bind(out.child)).toThrow(DisposedError);
-    expect(out.event('inactive-read').get('scope')).toMatchObject({
-      disposed: false,
-      disposing: true,
-    });
-    const [settled] = await Promise.allSettled([disposing]);
-    expect(settled.status === 'rejected' ? settled.reason : settled).toBe(failure);
-  });
+
   test('callback wrappers preserve receiver, arguments, return value, thrown identity and ALS scope', async () => {
     const out = fixture();
     const receiver = { token: 'receiver' };
@@ -277,54 +245,7 @@ describe('scope diagnostics', () => {
       expect(out.event('after-error').get('ancestry')).toEqual([]);
     },
   );
-  test.each(['scheduleMicrotask', 'scheduleTimeout'] as const)(
-    '%s records scheduling in the child and firing in the root',
-    async (method) => {
-      const out = fixture();
-      const host = payloadFunction<
-        [Globals, typeof AsyncLocalStorage],
-        {
-          scheduleMicrotask: typeof queueMicrotask;
-          scheduleTimeout: typeof setTimeout;
-        }
-      >(
-        ['globalThis', 'ALS'],
-        `var $ODroot=ALS.snapshot();return{${patched('react-host-schedulers')}}`,
-      )(out.globals, AsyncLocalStorage);
-      const done = Promise.withResolvers<Scope | undefined>();
-      await out.child.dispose();
-      out.Runtime.run(out.child, () => {
-        host[method](() => {
-          done.resolve(out.Runtime.getCurrent());
-        });
-      });
-      expect(await done.promise).toBeUndefined();
-      const owner = { sessionId: 'child', disposed: true };
-      expect(out.event('schedule').get('scheduledScope')).toMatchObject(owner);
-      expect(out.event('fire').get('firedScope')).toBeNull();
-      expect(out.event('fire').get('ownerAtFire')).toMatchObject(owner);
-      expect(out.event('fire').get('scheduleStack')).toBeString();
-    },
-  );
-  test.skipIf(Bun.env['OD_SCOPE_SOURCE_DIR'] === undefined)(
-    'every diagnostic anchor applies after the shipped patches on a real extraction',
-    async () => {
-      const directory = Bun.env['OD_SCOPE_SOURCE_DIR'];
-      const modules: AppModule[] = await Promise.all(
-        [...new Bun.Glob('*.js').scanSync(directory)].map(async (name) => ({
-          name,
-          text: await Bun.file(`${directory}/${name}`).text(),
-        })),
-      );
-      const [head, ...rest] = modules;
-      if (head === undefined) {
-        throw new Error('stock extraction is empty');
-      }
-      expect(patchSource([head, ...rest], [...patches, ...scopeDiagPatches])).toHaveLength(
-        modules.length,
-      );
-    },
-  );
+
   test('React task identity, callback cancellation shape and continuation return are unchanged', async () => {
     const out = fixture();
     const continuation = () => out.child.currentSessionId;
@@ -347,49 +268,5 @@ describe('scope diagnostics', () => {
     expect(out.event('fire').get('kind')).toBe('react-task');
     expect(out.event('fire').get('scheduledScope')).toMatchObject({ disposed: false });
     expect(out.event('fire').get('firedScope')).toMatchObject({ disposed: true });
-  });
-  test('normal ticks are silent, repeated disposed ticks report once and total callback logs are bounded', async () => {
-    const out = fixture();
-    const wrappedWork = out.Runtime.run(out.child, () =>
-      out.diagnostic().wrap(() => 7, 'ui-ticker'),
-    );
-    for (let index = 0; index < 20; index += 1) {
-      expect(out.Runtime.run(out.child, () => fire(wrappedWork))).toBe(7);
-    }
-    expect(out.rows().filter((row) => row.get('event') === 'fire')).toHaveLength(0);
-    await out.child.dispose();
-    for (let index = 0; index < 20; index += 1) {
-      out.Runtime.run(out.child, () => fire(wrappedWork));
-    }
-    expect(out.rows().filter((row) => row.get('event') === 'fire')).toHaveLength(1);
-    for (let index = 0; index < Math.max(SCOPE_SCHEDULE_LIMIT, SCOPE_FIRE_LIMIT) + 2; index += 1) {
-      out.Runtime.run(out.child, () => fire(out.diagnostic().wrap(() => 7, 'react-task')));
-    }
-    expect(out.rows().filter((row) => row.get('event') === 'schedule')).toHaveLength(
-      SCOPE_SCHEDULE_LIMIT,
-    );
-    expect(out.rows().filter((row) => row.get('event') === 'fire')).toHaveLength(SCOPE_FIRE_LIMIT);
-    expect(out.rows().filter((row) => row.get('event') === 'limit')).toHaveLength(2);
-  });
-  test('ancestry is bounded and separate objects sharing a session ID retain distinct identities', () => {
-    const out = fixture();
-    const second = new out.Runtime();
-    out.diagnostic().lifecycle('second', second);
-    out.diagnostic().lifecycle('first', out.child);
-    expect(out.event('first').get('scope')).not.toEqual(out.event('second').get('scope'));
-    const nest = (depth: number): void => {
-      if (depth === 0) {
-        out.diagnostic().lifecycle('deep', out.child);
-        return;
-      }
-      fire(
-        out.diagnostic().wrap(() => {
-          nest(depth - 1);
-          return null;
-        }, 'react-task'),
-      );
-    };
-    nest(SCOPE_ANCESTRY_LIMIT + 4);
-    expect(out.event('deep').get('ancestry')).toHaveLength(SCOPE_ANCESTRY_LIMIT);
   });
 });

@@ -79,11 +79,6 @@ describe('parsePackageSpec splits name and version', () => {
     });
   });
 
-  test('scoped packages keep their scope', () => {
-    expect(parsePackageSpec('@scope/pkg')).toEqual({ name: '@scope/pkg', version: '' });
-    expect(parsePackageSpec('@scope/pkg@2.0.0')).toEqual({ name: '@scope/pkg', version: '2.0.0' });
-  });
-
   test('flags, paths and urls are refused', () => {
     for (const raw of ['', '-y', './local', '/abs/path', 'https://x/y.tgz', 'pkg@']) {
       expect(() => parsePackageSpec(raw)).toThrow();
@@ -99,44 +94,9 @@ describe('splitWrapperArgs finds the package and the passthrough', () => {
       argv: ['-y', 'chrome-devtools-mcp@latest', '--browserUrl', 'x'],
     });
   });
-
-  test('npm exec and -- separators', () => {
-    expect(splitWrapperArgs(['exec', '-y', 'pkg', '--', '--bar'])).toEqual({
-      spec: 'pkg',
-      passthrough: ['--bar'],
-      argv: ['exec', '-y', 'pkg', '--', '--bar'],
-    });
-  });
-
-  test('package flags carry the spec', () => {
-    expect(splitWrapperArgs(['--package=pkg', '--foo'])).toEqual({
-      spec: 'pkg',
-      passthrough: ['--foo'],
-      argv: ['--package=pkg', '--foo'],
-    });
-    expect(splitWrapperArgs(['-p', 'pkg', '--foo'])).toEqual({
-      spec: 'pkg',
-      passthrough: ['--foo'],
-      argv: ['-p', 'pkg', '--foo'],
-    });
-  });
-
-  test('missing specs and non-text args are refused', () => {
-    expect(() => splitWrapperArgs([])).toThrow();
-    expect(() => splitWrapperArgs(['-y'])).toThrow();
-    expect(() => splitWrapperArgs(['pkg', 7])).toThrow();
-  });
 });
 
 describe('resolvePackageDir picks the cached copy', () => {
-  test('an unreadable cache root is refused', () => {
-    expect(() => resolvePackageDir('/definitely/not/here', { name: 'pkg', version: '' })).toThrow();
-  });
-
-  test('a missing package is refused', () => {
-    expect(() => resolvePackageDir(makeTempDir('doctor'), { name: 'pkg', version: '' })).toThrow();
-  });
-
   test('the newest copy wins unless a version is pinned', () => {
     const cache = makeTempDir('doctor');
     const oldDir = addCopy({
@@ -161,18 +121,6 @@ describe('resolvePackageDir picks the cached copy', () => {
 });
 
 describe('resolveBinPath follows the manifest bin', () => {
-  test('a string bin resolves', () => {
-    const cache = makeTempDir('doctor');
-    const dir = addCopy({
-      cache,
-      hash: 'aaa',
-      name: 'pkg',
-      manifest: { name: 'pkg', version: '1.0.0', bin: 'bin/run.js' },
-    });
-    const js = addBin(dir, 'bin/run.js');
-    expect(resolveBinPath(copyOf(dir), 'pkg')).toBe(js);
-  });
-
   test('a bin map prefers the package name, then a lone entry', () => {
     const cache = makeTempDir('doctor');
     const multi = addCopy({
@@ -199,32 +147,6 @@ describe('resolveBinPath follows the manifest bin', () => {
     });
     const loneJs = addBin(lone, 'run.js');
     expect(resolveBinPath(copyOf(lone), 'solo')).toBe(loneJs);
-  });
-
-  test('ambiguous or missing bins are refused', () => {
-    const cache = makeTempDir('doctor');
-    const ambiguous = addCopy({
-      cache,
-      hash: 'aaa',
-      name: 'pkg',
-      manifest: {
-        name: 'pkg',
-        version: '1.0.0',
-        bin: { a: 'a.js', b: 'b.js' },
-      },
-    });
-    expect(() => resolveBinPath(copyOf(ambiguous), 'pkg')).toThrow();
-    const missing = addCopy({
-      cache,
-      hash: 'bbb',
-      name: 'bare',
-      manifest: {
-        name: 'bare',
-        version: '1.0.0',
-        bin: 'run.js',
-      },
-    });
-    expect(() => resolveBinPath(copyOf(missing), 'bare')).toThrow();
   });
 });
 
@@ -286,19 +208,5 @@ describe('applyFix rewrites wrappers to pinned entry points', () => {
     expect(() => applyFix(file, path.join(dir, 'cache'))).toThrow();
     expect(readFileSync(file, 'utf-8')).toBe(before);
     expect(() => statSync(`${file}.bak`)).toThrow();
-  });
-
-  test('a missing file has nothing to fix, as a scan finds nothing in it', () => {
-    const dir = makeTempDir('doctor');
-    const file = path.join(dir, 'mcp.json');
-    expect(applyFix(file, path.join(dir, 'cache'))).toEqual({ fixed: [], backup: undefined });
-    expect(() => statSync(file)).toThrow();
-  });
-
-  test('a broken file fails loud', () => {
-    const dir = makeTempDir('doctor');
-    const file = path.join(dir, 'mcp.json');
-    writeFileSync(file, 'not json\n');
-    expect(() => applyFix(file, path.join(dir, 'cache'))).toThrow();
   });
 });

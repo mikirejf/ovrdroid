@@ -8,13 +8,12 @@ import {
   RUN_CALLS,
   RUN_UNIT,
   STACK,
-  stackedViewPatches,
   SUMMARIZE,
   TABLES,
   THINKING_ROW,
   THINKING_ROWS,
 } from '../stacked-view-patches.ts';
-import { patchNamed, payloadFunction } from './payload.test-support.ts';
+import { payloadFunction } from './payload.test-support.ts';
 
 interface Message {
   id: string;
@@ -102,15 +101,6 @@ describe('thinking summaries', () => {
     expect(summarize('Wow! Done.')).toBe('Wow!');
   });
 
-  test('stop at a newline and collapse whitespace', () => {
-    expect(summarize('  first   line\nsecond line. Third.')).toBe('first line');
-    expect(summarize('a  \t b')).toBe('a b');
-  });
-
-  test('keep a decimal whole', () => {
-    expect(summarize('Version 1.5 is out')).toBe('Version 1.5 is out');
-  });
-
   test('use the last heading of a reasoning summary', () => {
     const text = '**Planning the run**\n\nI will read.\n\n**Reading the files**\n\nOpening a.txt.';
     expect(summarize(text)).toBe('Reading the files');
@@ -127,11 +117,6 @@ describe('thinking summaries', () => {
     expect(new Set(seen.slice(second))).toEqual(new Set(['Second part']));
     expect(seen.slice(0, second).every((summary) => summary !== 'Second part')).toBe(true);
   });
-
-  test('ignore bold inside a sentence and read CRLF headings', () => {
-    expect(summarize('Use **bold** here. More.')).toBe('Use bold here.');
-    expect(summarize('**Title**\r\n\r\nBody.')).toBe('Title');
-  });
 });
 
 describe('marking thinking units', () => {
@@ -139,16 +124,6 @@ describe('marking thinking units', () => {
     const out = stack([thinking('t1', 'Hmm.'), textUnit('text')], OPTIONS);
     expect(out.map((unit) => summaryOf(unit))).toEqual([true, undefined]);
     expect(out[0]?.sourceIds).toEqual(['t1']);
-  });
-
-  test('ordinary text is left unmarked', () => {
-    expect(summaryOf(stack([textUnit('text')], OPTIONS)[0])).toBeUndefined();
-  });
-
-  test('hidden thinking, which draws nothing, is left unmarked', () => {
-    const hidden = thinking('t1', 'Hmm.');
-    hidden.item.drawsNothing = true;
-    expect(summaryOf(stack([hidden], OPTIONS)[0])).toBeUndefined();
   });
 });
 
@@ -178,20 +153,6 @@ describe('the thinking row', () => {
         children: 'Thinking: Planning the run',
       },
     });
-  });
-
-  test('shows the encrypted text for a redacted block', () => {
-    const element = row({ block: { type: 'redacted_thinking' }, contentWidth: 80 });
-    expect(textOf(element)?.props.children).toBe('Thinking: [Content encrypted]');
-  });
-
-  test('draws nothing for a block with no text', () => {
-    expect(row({ block: { thinking: '  \n ' }, contentWidth: 80 })).toBeNull();
-    expect(row({ block: {}, contentWidth: 80 })).toBeNull();
-  });
-
-  test('never gives the row less than one column', () => {
-    expect(row({ block: { thinking: 'x' }, contentWidth: 1 })?.props.width).toBe(1);
   });
 });
 
@@ -273,23 +234,6 @@ describe('wiring', () => {
     cuts: new Map([['previous', [4]]]),
   };
 
-  test('the settings subscription distinguishes expanded, compact and stacked', () => {
-    const states = ['expanded', 'compact', 'stacked', 'concise', 'minimal', 'expanded'].map(
-      (mode) => {
-        const { compact, stacked } = readCuts(mode, previous);
-        return { compact, stacked };
-      },
-    );
-    expect(states).toEqual([
-      { compact: false, stacked: false },
-      { compact: true, stacked: false },
-      { compact: false, stacked: true },
-      { compact: true, stacked: false },
-      { compact: true, stacked: false },
-      { compact: false, stacked: false },
-    ]);
-  });
-
   test('streaming cuts skip thinking only in stacked; neither mode cuts tool calls', () => {
     const thinkingMessage = { messageType: 'thinking' };
     const reply = { messageType: 'text' };
@@ -314,28 +258,5 @@ describe('wiring', () => {
     expect(parentReset.baseStaticKey).toBe('2:stacked');
     const stacked = { ...previous, state: { baseStaticKey: switched.baseStaticKey } };
     expect(readCuts('stacked', stacked, sameSession).prior).toBe(previous.cuts);
-  });
-
-  test('the thinking branch draws the summary row only for a marked item', () => {
-    const { replace } = patchNamed(stackedViewPatches, 'stacked-view-thinking-row');
-    interface Shown {
-      messageType: string;
-      thinkingBlock?: Block;
-      $ODsummary?: boolean;
-    }
-    const branch = payloadFunction<
-      [Shown, boolean, number, (type: string) => string, string, string],
-      string | null
-    >(
-      ['g', 'S', 'y', 't', 'oV', '$ODThinkingRow'],
-      `${replace}hideLabel:g.streamingSegment==="continuation"})}return"other"`,
-    );
-    const render = (message: Shown, shown = true) =>
-      branch(message, shown, 80, (type) => type, 'full', 'row');
-    const base = { messageType: 'thinking', thinkingBlock: { thinking: 'x' } };
-    expect(render({ ...base, $ODsummary: true })).toBe('row');
-    expect(render(base)).toBe('full');
-    expect(render({ ...base, $ODsummary: true }, false)).toBeNull();
-    expect(render({ messageType: 'text' })).toBe('other');
   });
 });

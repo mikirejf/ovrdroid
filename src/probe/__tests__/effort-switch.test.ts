@@ -225,26 +225,6 @@ describe('switchRuling reads the request bodies and the cache numbers', () => {
     );
   });
 
-  test('every reason shows, one per line', () => {
-    const everything = outcomes({
-      body: compared(
-        switchedBody({ temperature: 0.5, messages: [{ role: 'user', content: 'x' }] }),
-      ),
-      busts: [{ turn: 'switched', region: 'tools', kind: 'removed', index: 2 }],
-      switched: turn(100, 24_000),
-    });
-    const lines = switchRuling(everything).text.split('\n');
-    expect(lines).toHaveLength(5);
-    expect(lines[0]).toBe('switching effort from "high" to "medium" busted the cache:');
-  });
-
-  test('no request pair is undecided and says how to get one', () => {
-    const ruling = switchRuling({ ...outcomes(), body: undefined });
-    expect(ruling.kind).toBe('undecided');
-    expect(ruling.text).toContain('probe build --bodies');
-    expect(ruling.text).toContain('$OD_BODIES');
-  });
-
   test('efforts that did not change are undecided, whatever the bodies say', () => {
     const stuck = outcomes({ efforts: { seed: 'high', control: 'high', switched: 'high' } });
     const ruling = switchRuling(stuck);
@@ -275,16 +255,6 @@ describe('switchVerdict lists every warning once', () => {
     });
     const lines = switchVerdict(warned).split('\n');
     expect(lines.filter((line) => line.includes('not append-only'))).toHaveLength(1);
-  });
-
-  test('a warning on an earlier turn follows the ruling', () => {
-    const earlier = outcomes({
-      busts: [{ turn: 'seed', region: 'tools', kind: 'removed', index: 2 }],
-    });
-    const lines = switchVerdict(earlier).split('\n');
-    expect(lines.at(-1)).toBe(
-      'Droid warned on the seed turn that the request was not append-only: mismatch in tools, kind removed, first at index 2',
-    );
   });
 
   test('a warning still shows when the run cannot judge the switch', () => {

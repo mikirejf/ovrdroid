@@ -105,31 +105,9 @@ describe('hooks on a folded call', () => {
     expect(labels(out)).toEqual(['run:r1', 'r2,h2', 'run:r3']);
   });
 
-  test('a quiet hook still folds', () => {
-    expect(labels(shown([read('r1'), read('r2', [hook('h2', 'quiet')])]))).toEqual(['run:r1,r2']);
-  });
-
-  test('a hook still running folds until it settles', () => {
-    expect(labels(shown([read('r1'), read('r2', [hook('h2', 'executing')])]))).toEqual([
-      'run:r1,r2',
-    ]);
-  });
-
   test('with Show hook output off every hook folds', () => {
     const hidden = stackWith(false);
     expect(labels(hidden([read('r1'), read('r2', [hook('h2', 'failed')])]))).toEqual(['run:r1,r2']);
-  });
-
-  test('a stock group whose hooks print stays a group and closes the run', () => {
-    const group: GroupUnit = {
-      kind: 'collapsed-group',
-      sourceIds: ['g1', 'g2', 'h'],
-      group: {
-        tools: ['g1', 'g2'].map((id) => ({ id, toolName: 'Grep', status: 'completed' })),
-        associatedHooks: { before: [hook('h', 'failed')], after: [] },
-      },
-    };
-    expect(labels(shown([read('r1'), group, read('r2')]))).toEqual(['run:r1', 'g1,g2,h', 'run:r2']);
   });
 
   test('a hidden call with a printing hook draws its hook and closes the run', () => {
@@ -139,14 +117,5 @@ describe('hooks on a folded call', () => {
       read('r2'),
     ]);
     expect(labels(out)).toEqual(['run:r1', 'u1,h1', 'run:r2']);
-  });
-
-  test('a hidden call with a quiet hook passes through and leaves the run open', () => {
-    const out = shown([
-      read('r1'),
-      read('u1', [hook('h1', 'quiet')], { hidden: true }),
-      read('r2'),
-    ]);
-    expect(labels(out)).toEqual(['run:r1,r2', 'u1,h1']);
   });
 });

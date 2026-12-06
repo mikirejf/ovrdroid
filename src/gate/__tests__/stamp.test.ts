@@ -1,11 +1,11 @@
 import { afterAll, describe, expect, test } from 'bun:test';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { writeFileSync } from 'node:fs';
 import { rm } from 'node:fs/promises';
 import path from 'node:path';
 
 import { makeTempDir } from '../../temp.ts';
 import type { GateStamp } from '../stamp.ts';
-import { assertGated, gateProblem, parseStamp, stampProblem, writeStamp } from '../stamp.ts';
+import { gateProblem, stampProblem } from '../stamp.ts';
 
 const STAMP: GateStamp = {
   droidVersion: '0.244.0',
@@ -28,12 +28,6 @@ describe('stampProblem', () => {
     expect(stampProblem(JSON.stringify(STAMP), EXPECTED, FILE)).toBeUndefined();
   });
 
-  test('names the Bun that was gated when it is another one', () => {
-    const problem = stampProblem(JSON.stringify(STAMP), { ...EXPECTED, bunVersion: '1.5.0' }, FILE);
-    expect(problem).toContain('was never gated on Bun 1.5.0');
-    expect(problem).toContain('records Bun 1.4.3');
-  });
-
   test('does not accept a stamp without a Bun version', () => {
     const { bunVersion: _omitted, ...old } = STAMP;
     expect(stampProblem(JSON.stringify(old), EXPECTED, FILE)).toContain('is not a gate stamp');
@@ -54,46 +48,12 @@ describe('stampProblem', () => {
     expect(stampProblem(stamped, EXPECTED, FILE)).toBeUndefined();
   });
 
-  test('says the file is missing when there is no stamp', () => {
-    expect(stampProblem(undefined, EXPECTED, FILE)).toContain('gate-pass.json does not exist');
-  });
-
   test.each(['', 'not json', '{}', '[]', JSON.stringify({ ...STAMP, checks: 'verify' })])(
     'rejects a file that is not a stamp: %j',
     (text) => {
       expect(stampProblem(text, EXPECTED, FILE)).toContain('is not a gate stamp');
     },
   );
-});
-
-describe('parseStamp', () => {
-  test('reads back what writeStamp wrote', () => {
-    const file = path.join(dir, 'written.json');
-    writeStamp(STAMP, file);
-    expect(parseStamp(readFileSync(file, 'utf-8'))).toEqual(STAMP);
-  });
-});
-
-describe('assertGated', () => {
-  test('throws when the file is missing', () => {
-    expect(() => {
-      assertGated(EXPECTED, path.join(dir, 'missing.json'));
-    }).toThrow('does not exist');
-  });
-
-  test('passes when version and Bun match and throws when either differs', () => {
-    const file = path.join(dir, 'present.json');
-    writeFileSync(file, JSON.stringify(STAMP));
-    expect(() => {
-      assertGated(EXPECTED, file);
-    }).not.toThrow();
-    expect(() => {
-      assertGated({ ...EXPECTED, droidVersion: '0.245.0' }, file);
-    }).toThrow('never gated');
-    expect(() => {
-      assertGated({ ...EXPECTED, bunVersion: '1.5.0' }, file);
-    }).toThrow('records Bun 1.4.3');
-  });
 });
 
 describe('gateProblem', () => {

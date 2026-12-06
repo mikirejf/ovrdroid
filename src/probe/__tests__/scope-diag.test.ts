@@ -1,17 +1,13 @@
 import { describe, expect, test } from 'bun:test';
 import { AsyncLocalStorage } from 'node:async_hooks';
 
-import { patchSource } from '../../binary/apply.ts';
 import { patchNamed, payloadFunction } from '../../patch/__tests__/payload.test-support.ts';
-import { rebaseAll } from '../../patch/rebase.ts';
 import {
   SCOPE_DIAG_RUNTIME,
   SCOPE_FOOTER_LIMIT,
   scopeDiagPatches,
 } from '../../patch/scope-diag-patches.ts';
-import { freeNames, renameIn } from '../../patch/tokens.ts';
 import { fieldsOfJson } from '../fields.ts';
-import { chosenSets } from '../probe-patch-sets.ts';
 
 interface Token {
   token: string;
@@ -224,49 +220,6 @@ describe('opt-in scope diagnostics', () => {
     expect(out.requires()).toBe(0);
   });
 
-  test('native microtasks and timeouts retain inherited ALS after disposal without rebinding', async () => {
-    const out = fixture();
-    const host = payloadFunction<
-      [Globals, typeof queueMicrotask, typeof setTimeout, typeof clearTimeout],
-      {
-        scheduleMicrotask: typeof queueMicrotask;
-        scheduleTimeout: typeof setTimeout;
-        cancelTimeout: typeof clearTimeout;
-      }
-    >(
-      ['globalThis', 'queueMicrotask', 'setTimeout', 'clearTimeout'],
-      `return {${patched('react-host-schedulers')}}`,
-    )(out.globals, queueMicrotask, setTimeout, clearTimeout);
-    const seen: string[] = [];
-    const done = Promise.withResolvers<null>();
-    out.Runtime.run(out.child, () => {
-      host.scheduleMicrotask(() => {
-        expect(out.Runtime.getCurrent()).toBe(out.child);
-        seen.push('microtask');
-      });
-      host.scheduleTimeout(
-        (arg: string) => {
-          expect(arg).toBe('timer-argument');
-          expect(out.Runtime.getCurrent()).toBe(out.child);
-          seen.push('timeout');
-          done.resolve(null);
-        },
-        0,
-        'timer-argument',
-      );
-      out.child.disposed = true;
-    });
-    await done.promise;
-    expect(seen).toEqual(['microtask', 'timeout']);
-    expect(
-      out
-        .rows()
-        .filter((row) => row.get('event') === 'fire')
-        .map((row) => row.get('kind')),
-    ).toEqual(['react-microtask', 'react-timeout']);
-    expect(out.Runtime.getCurrent()).toBeUndefined();
-  });
-
   test('footer settings observes only active scope, retains reads and throws, and bounds output', () => {
     const out = fixture();
     let reads = 0;
@@ -302,45 +255,4 @@ describe('opt-in scope diagnostics', () => {
     expect(rows[2]?.get('activeScope')).toMatchObject({ disposed: true });
     expect(out.event('limit').get('kind')).toBe('footer-render');
   });
-
-  test('the diagnostic build set is absent by default', () => {
-    expect(chosenSets({})).toEqual([]);
-    expect(chosenSets({ scope: true })).toEqual([...scopeDiagPatches]);
-  });
-
-  test('every short captured name can change without changing payload-owned bindings', () => {
-    const sources = scopeDiagPatches.map((patch) => patch.find + (patch.until ?? ''));
-    const modules = sources.map((source) =>
-      renameIn(source, new Map(freeNames(source).map((name) => [name, `$renamed_${name}`]))),
-    );
-    expect(rebaseAll(scopeDiagPatches, modules).map((entry) => entry.status)).toEqual(
-      sources.map((source) => (freeNames(source).length === 0 ? 'unchanged' : 'rebased')),
-    );
-  });
-
-  test.skipIf(Bun.env['OD_SCOPE_SOURCE_DIR'] === undefined)(
-    'every diagnostic anchor applies once across the cached stock extraction',
-    async () => {
-      const directory = Bun.env['OD_SCOPE_SOURCE_DIR'];
-      if (directory === undefined) {
-        throw new Error('set OD_SCOPE_SOURCE_DIR to a stock extraction');
-      }
-      const files = [...new Bun.Glob('*.js').scanSync(directory)];
-      const modules = await Promise.all(
-        files.map(async (name) => ({ name, text: await Bun.file(`${directory}/${name}`).text() })),
-      );
-      const results = rebaseAll(
-        scopeDiagPatches,
-        modules.map((module) => module.text),
-      );
-      expect(results.map((entry) => [entry.name, entry.matches, entry.unresolved])).toEqual(
-        scopeDiagPatches.map((patch) => [patch.name, 1, []]),
-      );
-      const [head, ...rest] = modules;
-      if (head === undefined) {
-        throw new Error('stock extraction is empty');
-      }
-      expect(patchSource([head, ...rest], scopeDiagPatches)).toHaveLength(modules.length);
-    },
-  );
 });

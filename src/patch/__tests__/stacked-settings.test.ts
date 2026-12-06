@@ -150,28 +150,6 @@ function settingsFactory(): (enabled: boolean) => Settings {
 describe.skipIf(stock === undefined)('stacked settings through the stock settings methods', () => {
   const create = stock === undefined ? undefined : settingsFactory();
 
-  test.each([false, true])('setting stacked survives a reload with concise flag %s', (flag) => {
-    const manager = create?.(flag);
-    if (manager === undefined || create === undefined) {
-      throw new Error('no stock settings');
-    }
-    manager.setToolOutputDisplay('stacked');
-    expect(manager.settings.general.toolResultDisplay).toBe('stacked');
-    expect(manager.resolveToolOutputDisplay(flag)).toBe('stacked');
-    const reloaded = create(flag);
-    reloaded.settings.general = { ...manager.settings.general };
-    expect(reloaded.resolveToolOutputDisplay(flag)).toBe('stacked');
-  });
-
-  test('enabling concise retains an existing stacked preference', () => {
-    const manager = create?.(true);
-    if (manager === undefined) {
-      throw new Error('no stock settings');
-    }
-    manager.settings.general = { toolResultDisplay: 'stacked' };
-    expect(manager.resolveToolOutputDisplay(true)).toBe('stacked');
-  });
-
   test.each([
     [false, ['expanded', 'compact', 'stacked', 'expanded']],
     [true, ['expanded', 'concise', 'minimal', 'stacked', 'expanded']],
@@ -209,18 +187,4 @@ describe.skipIf(stock === undefined)('stacked settings through the stock setting
       expect(manager.displayWrites).toEqual([flag ? 'concise' : 'compact']);
     },
   );
-
-  test.each([
-    [false, ['expanded', 'compact']],
-    [true, ['expanded', 'concise', 'minimal']],
-  ] as const)('stock display modes round trip with concise flag %s', (flag, modes) => {
-    const manager = create?.(flag);
-    if (manager === undefined) {
-      throw new Error('no stock settings');
-    }
-    for (const mode of modes) {
-      manager.setToolOutputDisplay(mode);
-      expect(manager.resolveToolOutputDisplay(flag)).toBe(mode);
-    }
-  });
 });

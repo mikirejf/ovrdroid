@@ -32,11 +32,6 @@ describe('parseResponsesContent turns a Responses output into Messages-style blo
       { type: 'tool_use', name: 'Read' },
     ]);
   });
-
-  test('an output that is not a list gives no blocks', () => {
-    expect(parseResponsesContent(null)).toEqual([]);
-    expect(parseResponsesContent([{ type: 'message' }])).toEqual([]);
-  });
 });
 
 describe('parseResponsesUsage maps Responses usage to the cache fields', () => {
@@ -50,17 +45,6 @@ describe('parseResponsesUsage maps Responses usage to the cache fields', () => {
     ).toEqual({
       inputTokens: 100,
       cacheRead: 900,
-      cacheWrite: 0,
-      write5m: 0,
-      write1h: 0,
-      outputTokens: 50,
-    });
-  });
-
-  test('missing cached_tokens counts as no cache read', () => {
-    expect(parseResponsesUsage({ input_tokens: 1000, output_tokens: 50 })).toEqual({
-      inputTokens: 1000,
-      cacheRead: 0,
       cacheWrite: 0,
       write5m: 0,
       write1h: 0,

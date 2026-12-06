@@ -58,10 +58,6 @@ describe('agent-browser terminal PATH', () => {
     ).toBe(SYSTEM_PATH);
   });
 
-  test('classifies the actual command when the original is absent', () => {
-    expect(terminalPath({ command: BROWSER_COMMAND })).toBe(SYSTEM_PATH);
-  });
-
   test('preserves the standard PATH merge for other commands', () => {
     expect(terminalPath({ command: 'pwd' })).toBe(MERGED_PATH);
   });

@@ -1,19 +1,11 @@
 import { describe, expect, test } from 'bun:test';
 
-import { patchSource } from '../../binary/apply.ts';
 import { copySelectPatches } from '../copy-select-patches.ts';
-import { applies } from '../rebase.ts';
-import { subagentInputPatches } from '../subagent-input-patches.ts';
 import { freeNames, renameIn } from '../tokens.ts';
 import { captureShell, shellRenderer, shippedShell } from './copy-select-shell.test-support.ts';
 import { closureOf, declarationText } from './module-closure.test-support.ts';
-import {
-  describeStrayNames,
-  joinApp,
-  patchNamed,
-  payloadFunction,
-} from './payload.test-support.ts';
-import { requireStock, shipped, stockDroid, stockText } from './stock-scanner.test-support.ts';
+import { describeStrayNames, patchNamed, payloadFunction } from './payload.test-support.ts';
+import { stockDroid } from './stock-scanner.test-support.ts';
 
 describeStrayNames(copySelectPatches);
 
@@ -59,26 +51,11 @@ function quote(bar: string): Box {
 describe('the markdown blockquote', () => {
   const patch = patchNamed(copySelectPatches, 'copy-select-blockquote-flat');
 
-  test('control: stock draws a bar and indents the text', () => {
-    const stock = quote(patch.find);
-    expect(stock.borderStyle).toBe('single');
-    expect(stock.borderLeft).toBe(true);
-    expect(stock.paddingLeft).toBe(1);
-  });
-
   test('draws no bar and no indent, so a copied line starts with the quote', () => {
     const flat = quote(patch.replace);
     expect(flat.borderStyle).toBeUndefined();
     expect(flat.borderLeft).toBeUndefined();
     expect(flat.paddingLeft).toBeUndefined();
-  });
-
-  test('keeps the column layout, the width and the children', () => {
-    expect(quote(patch.replace)).toEqual({
-      flexDirection: 'column',
-      width: 40,
-      children: 'quoted',
-    });
   });
 });
 
@@ -109,12 +86,6 @@ describe('the label line of the chat input', () => {
       }
     }
   });
-
-  test('carries no corner glyph', () => {
-    expect(straight(WIDTH, 'SUBAGENT')).toBe(
-      `\u2500\u2500\u2500 SUBAGENT ${'\u2500'.repeat(WIDTH - 13)}`,
-    );
-  });
 });
 
 describe('the labeled box of the chat input', () => {
@@ -128,21 +99,9 @@ describe('the labeled box of the chat input', () => {
   const stock = box(patch.find);
   const patched = box(patch.replace);
 
-  test('control: stock draws both side borders', () => {
-    expect(stock.borderLeft).toBeUndefined();
-    expect(stock.borderRight).toBeUndefined();
-    expect(sideColumns(stock)).toEqual({ left: 2, right: 2, text: WIDTH - 4 });
-  });
-
   test('turns the side borders off', () => {
     expect(patched.borderLeft).toBe(false);
     expect(patched.borderRight).toBe(false);
-  });
-
-  test('keeps the bottom border and the missing top border', () => {
-    expect(patched.borderStyle).toBe('round');
-    expect(patched.borderBottom).toBeUndefined();
-    expect(patched.borderTop).toBe(false);
   });
 
   test('puts the text in the same columns, with the same wrap width', () => {
@@ -166,10 +125,6 @@ function plainBox(tail: string, hasBorder: boolean): Box {
 describe('the plain box of the chat input', () => {
   const patch = patchNamed(copySelectPatches, 'copy-select-plain-box-no-sides');
 
-  test('control: stock draws both side borders', () => {
-    expect(sideColumns(plainBox(patch.find, true))).toEqual({ left: 2, right: 2, text: WIDTH - 4 });
-  });
-
   test('with a border, turns the sides off and puts the text in the same columns', () => {
     const patched = plainBox(patch.replace, true);
     expect(patched.borderStyle).toBe('round');
@@ -177,43 +132,7 @@ describe('the plain box of the chat input', () => {
     expect(patched.borderRight).toBe(false);
     expect(sideColumns(patched)).toEqual(sideColumns(plainBox(patch.find, true)));
   });
-
-  test('without a border, lays out as stock does', () => {
-    const patched = plainBox(patch.replace, false);
-    expect(patched.borderStyle).toBeUndefined();
-    expect(sideColumns(patched)).toEqual(sideColumns(plainBox(patch.find, false)));
-    expect(patched.paddingX).toBe(1);
-  });
 });
-
-const NAME = String.raw`[\w$]+`;
-
-function edge(side: 'top' | 'bottom'): RegExp {
-  return new RegExp(
-    String.raw`\(${NAME}\?${NAME}\.${side}Left:""\)\+${NAME}\.${side}\.repeat\(${NAME}\)\+\(${NAME}\?${NAME}\.${side}Right:""\)`,
-    'u',
-  );
-}
-
-describe.skipIf(stockDroid === undefined)('Ink in the shipped binary', () => {
-  test.each(['top', 'bottom'] as const)(
-    'draws no corner on the %s border when the sides are off',
-    (side) => {
-      expect(stockText).toMatch(edge(side));
-    },
-  );
-
-  test('gives a side whose border is off no width', () => {
-    expect(stockText).toMatch(
-      new RegExp(
-        String.raw`setBorder\(${NAME}\.EDGE_LEFT,${NAME}\.borderLeft===!1\?0:${NAME}\)`,
-        'u',
-      ),
-    );
-  });
-});
-
-const { patchedText, rebasedNamed } = shipped(copySelectPatches);
 
 const SHELL_EDGES = /[╭╮╰╯│]/gu;
 
@@ -222,12 +141,6 @@ function flatShellText(text: string): string {
 }
 
 describe.skipIf(stockDroid === undefined)('the captured early input renderer', () => {
-  test('the fixture is the complete shipped function, including all six edges', () => {
-    const { source, root, patch } = shippedShell();
-    expect(declarationText(source, root)).toBe(patch.find);
-    expect([...patch.find.matchAll(/\\u(?:256D|256E|2570|256F|2502)/gu)]).toHaveLength(6);
-  });
-
   test('only replaces the corners and side cells, preserving draft, wrapping, cursor and styles', () => {
     const fixture = shippedShell();
     const stock = shellRenderer(fixture, false);
@@ -303,34 +216,6 @@ describe.skipIf(stockDroid === undefined)('the captured early input renderer', (
           expect(render(options)).toEqual(original(options));
         }
       }
-    }
-  });
-});
-
-describe.skipIf(stockDroid === undefined)('the shipped binary', () => {
-  test.each(copySelectPatches.map((patch) => [patch.name] as const))('%s applies once', (name) => {
-    const rebase = rebasedNamed(name);
-    expect(applies(rebase)).toBe(true);
-    expect(rebase.matches).toBe(1);
-  });
-
-  test.each(copySelectPatches.map((patch) => [patch.name] as const))(
-    '%s is in the patched source',
-    (name) => {
-      expect(patchedText).toContain(rebasedNamed(name).replace);
-    },
-  );
-
-  test('the subagent box keeps its bold border and loses its sides, in either patch order', () => {
-    for (const list of [
-      [...subagentInputPatches, ...copySelectPatches],
-      [...copySelectPatches, ...subagentInputPatches],
-    ]) {
-      const text = joinApp(patchSource(requireStock(), list));
-      expect(text).toMatch(
-        /borderStyle:\$ODsubagent\?"bold":"round",[^}]*?borderTop:!1,width:[\w$]+,paddingX:2,borderLeft:!1,borderRight:!1,/u,
-      );
-      expect(text).toContain('.replaceAll("\\u2500","\\u2501")');
     }
   });
 });

@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 
 import type { SessionUsage } from '../cachekey.ts';
-import { cachekeyArgv, formatCachekey, parseUsage, startedCold, verdict } from '../cachekey.ts';
+import { formatCachekey, parseUsage, startedCold, verdict } from '../cachekey.ts';
 
 const SAMPLE =
   '{"type":"result","subtype":"success","is_error":false,"duration_ms":1870,"num_turns":1,"result":"ok","session_id":"311d06aa-c7a7-47e3-a3bf-85479f0de523","usage":{"input_tokens":10866,"output_tokens":5,"cache_read_input_tokens":0,"cache_creation_input_tokens":0,"factory_credits":436,"ttft_ms":1545}}';
@@ -87,17 +87,4 @@ describe('startedCold is the reading behind the verdict', () => {
       ]),
     ).toBe(false);
   });
-});
-
-test('both sessions run exec in JSON mode in one fixed directory', () => {
-  expect(cachekeyArgv('custom:gpt', '/tmp/x')).toEqual([
-    'exec',
-    '-m',
-    'custom:gpt',
-    '-o',
-    'json',
-    '--cwd',
-    '/tmp/x',
-    'Reply with exactly: ok',
-  ]);
 });

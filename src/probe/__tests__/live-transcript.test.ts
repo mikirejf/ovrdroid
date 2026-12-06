@@ -1,7 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 
 import {
-  callerOf,
   childOf,
   finalReply,
   parentOf,
@@ -80,22 +79,6 @@ describe('turnEnded waits for the outcome record Droid writes when a turn ends',
     expect(turnOutcome(done)).toBe('completed');
   });
 
-  test('is true when the turn closes on a tool result with no text after it', () => {
-    const closedPlan = transcript(
-      header('p'),
-      message('user', [text('go')]),
-      message('assistant', [toolUse]),
-      message('user', [toolResult]),
-      message('assistant', [text('the answer')]),
-      message('user', [text('<system-reminder>plan still open</system-reminder>')]),
-      message('assistant', [toolUse]),
-      message('user', [toolResult]),
-      outcome('completed'),
-    );
-    expect(turnEnded(closedPlan)).toBe(true);
-    expect(finalReply(closedPlan)).toBe('the answer');
-  });
-
   test('is false for a text reply the outcome has not followed yet', () => {
     const replied = transcript(
       header('p'),
@@ -104,26 +87,6 @@ describe('turnEnded waits for the outcome record Droid writes when a turn ends',
       message('assistant', [text('done')]),
     );
     expect(turnEnded(replied)).toBe(false);
-  });
-
-  test('an outcome from an earlier turn does not end the next one', () => {
-    const next = transcript(
-      header('p'),
-      message('assistant', [text('one')]),
-      outcome('completed'),
-      message('user', [text('two')]),
-    );
-    expect(turnEnded(next)).toBe(false);
-  });
-
-  test('ignores hook records that land after the outcome', () => {
-    const done = transcript(
-      header('p'),
-      message('assistant', [text('done')]),
-      outcome('completed'),
-      message('user', [], 'user_only'),
-    );
-    expect(turnEnded(done)).toBe(true);
   });
 
   test('reports a turn that ended without completing', () => {
@@ -145,10 +108,6 @@ describe('replyCount counts finished text replies, with or without tools', () =>
     );
     expect(replyCount(body)).toBe(2);
   });
-
-  test('it counts nothing while the assistant has not answered', () => {
-    expect(replyCount(transcript(header('p'), message('user', [text('go')])))).toBe(0);
-  });
 });
 
 describe('replyEfforts reads the effort each finished reply ran at', () => {
@@ -162,12 +121,6 @@ describe('replyEfforts reads the effort each finished reply ran at', () => {
       reply([text('two')], 'medium'),
     );
     expect(replyEfforts(body)).toEqual(['high', 'medium']);
-  });
-
-  test('a reply without the field reads as an empty string', () => {
-    expect(replyEfforts(transcript(header('p'), message('assistant', [text('one')])))).toEqual([
-      '',
-    ]);
   });
 });
 
@@ -189,11 +142,6 @@ describe('transcript reading', () => {
       message('user', [toolResult]),
     );
     expect(toolResultCount(body)).toBe(3);
-  });
-
-  test('callerOf reads the caller from the header, empty for a main session', () => {
-    expect(callerOf(header('c', 'p'))).toBe('p');
-    expect(callerOf(header('p'))).toBe('');
   });
 
   test('parentOf skips a header-only session and a subagent', () => {

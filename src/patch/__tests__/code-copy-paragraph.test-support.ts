@@ -60,11 +60,6 @@ export interface Paragraph {
   bold: boolean | undefined;
 }
 
-export interface Paragraphs {
-  stock: Paragraph;
-  patched: Paragraph;
-}
-
 function uncolored(): StringConstructor {
   const paint: StringConstructor = new Proxy(String, { get: () => paint });
   return paint;
@@ -148,15 +143,12 @@ export function inlineCodeParagraph(
   command: string,
   width: number,
   { unwrapCode = true, tail = '.', bold }: ParagraphOptions = {},
-): Paragraphs {
+): Paragraph {
   const markdown: MarkdownNode[] = [
     { type: 'text', value: 'You run ' },
     { type: 'inlineCode', value: command },
     { type: 'text', value: tail },
   ];
   const config = { maxWidth: width, colors: MARKDOWN_COLORS, unwrapCode, bold };
-  return {
-    stock: paragraphIn(sourceApp(), markdown, config),
-    patched: paragraphIn(patchSource(sourceApp(), codeCopyPatches), markdown, config),
-  };
+  return paragraphIn(patchSource(sourceApp(), codeCopyPatches), markdown, config);
 }

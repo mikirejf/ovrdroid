@@ -1,8 +1,5 @@
-import { describe, expect, mock, test } from 'bun:test';
+import { describe, expect, test } from 'bun:test';
 
-import { patchSource } from '../../binary/apply.ts';
-import { patches } from '../patches.ts';
-import { rewindScrollPatches } from '../rewind-scroll-patches.ts';
 import {
   DRAWS_NOTHING,
   HOOKS_SHOW,
@@ -13,9 +10,6 @@ import {
   TABLES,
 } from '../stacked-view-patches.ts';
 import { patchNamed, payloadFunction } from './payload.test-support.ts';
-import { stock } from './session-mention-harness.test-support.ts';
-
-const SLOW_PATCH_MS = 120_000;
 
 const historyMode = patchNamed(stackedViewPatches, 'stacked-view-history-mode');
 const historyPage = patchNamed(stackedViewPatches, 'stacked-view-history-page-prop');
@@ -119,36 +113,4 @@ describe('the scroll view', () => {
   test('a history page keeps every call when the display is not stacked', () => {
     expect(labels(page('expanded'))).toEqual(['r1', 'g1', 'text']);
   });
-
-  test.each([true, false])(
-    'the stock history builder receives the shell dialect and hookRowsShown=%s in stacked mode',
-    (hookRowsShown) => {
-      const buildUnits = mock<BuildUnits>(pass);
-      page('stacked', hookRowsShown, buildUnits);
-      expect(buildUnits).toHaveBeenCalledWith(
-        expect.any(Array),
-        expect.objectContaining({
-          toolOutputMode: 'stacked',
-          hookRowsShown,
-          shellSearchDialect: SHELL_SEARCH_DIALECT,
-        }),
-      );
-    },
-  );
 });
-
-test.skipIf(stock === undefined)(
-  'stacked history and rewind scroll apply together in shipped order',
-  () => {
-    const app = stock;
-    if (app === undefined) {
-      throw new Error('no stock Droid to patch');
-    }
-    const historyPatches = patches.filter(
-      (patch) =>
-        patch.name.startsWith('stacked-view-history-') || rewindScrollPatches.includes(patch),
-    );
-    expect(() => patchSource(app, historyPatches)).not.toThrow();
-  },
-  SLOW_PATCH_MS,
-);

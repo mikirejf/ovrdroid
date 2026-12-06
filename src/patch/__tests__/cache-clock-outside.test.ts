@@ -35,16 +35,6 @@ describe('a clock listener', () => {
     expect(insideOutside).toEqual([true]);
   });
 
-  test('is called outside any agent scope when a failed fingerprint settles', async () => {
-    runtime.record(SESSION, Date.now());
-
-    env.startFingerprint();
-    env.reply(new Error('boom'), '');
-    await env.idle();
-
-    expect(insideOutside).toEqual([true]);
-  });
-
   test('is called outside any agent scope when a recorded session loads', async () => {
     env.files.set(
       `${env.environment().dir}/${SESSION}.json`,

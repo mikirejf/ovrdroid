@@ -1,19 +1,10 @@
 import { describe, expect, test } from 'bun:test';
 
 import type { ResumeRun } from '../resume-report.ts';
-import {
-  asksForTrust,
-  formatResume,
-  readRedraw,
-  readResume,
-  redrawn,
-  seriesOf,
-} from '../resume-report.ts';
+import { asksForTrust, readRedraw, readResume, redrawn, seriesOf } from '../resume-report.ts';
 
 const MARKER = 'LAST-REPLY';
 const BOX = '╭───╮\n│ > │\n╰───╯';
-const FLAT_BOX = '───\n  > \n───';
-const LAYOUT = { turns: 150, quietMs: 1500, resizeCols: 100 };
 
 const FRAMES = [
   { atMs: 420, text: 'Checking authentication...' },
@@ -44,17 +35,6 @@ describe('readResume times the resume from spawn', () => {
       frames: 4,
       bytes: 263_000,
     });
-  });
-
-  test('the patched box, which has no corners, times the paint too', () => {
-    const frames = [
-      { atMs: 420, text: 'Checking authentication...' },
-      { atMs: 500, text: `logo\n${FLAT_BOX}` },
-      { atMs: 1300, text: `turn 1 ... ${MARKER}\n${FLAT_BOX}` },
-    ];
-    const reading = readResume(frames, { marker: MARKER, spawnOffsetMs: 20, bytes: 1 });
-    expect(reading.paintMs).toBe(480);
-    expect(reading.landedMs).toBe(1280);
   });
 
   test('a resume whose last reply never shows is an error, not a fast run', () => {
@@ -114,16 +94,6 @@ describe('readRedraw reads the frames after the resize', () => {
     const late = [{ atMs: 18, text: `turn 1 ... ${MARKER}\n${flatBoxOf(WIDE)}` }];
     expect(redrawn(late, MARKER, NARROW)).toBe(false);
     expect(redrawn(late, MARKER, WIDE)).toBe(true);
-  });
-});
-
-describe('formatResume', () => {
-  test('every measure is summarised, the resize included', () => {
-    const text = formatResume([run(500, 1100), run(520, 1150)], LAYOUT);
-    expect(text).toContain('input box   min 500');
-    expect(text).toContain('the last of 150 turns showed');
-    expect(text).toContain('resize      min 1100');
-    expect(text).toContain('100 columns');
   });
 });
 

@@ -19,8 +19,6 @@ export const ADAPTIVE_STORED = [
   'Fix the jitter bounds, run `bun test src/net`, then report the diff to the parent.',
 ].join('\n');
 
-export const ADAPTIVE_TAGGED = `<summary>\n${ADAPTIVE_STORED}\n</summary>`;
-
 export const STORED_REFUSAL =
   "I won't write that summary. I'm still working on the grunt task, so here is where it stands.\n\nRuns 01 to 59 are read. Notes are saved in `/tmp/grunt-briefs/notes.md` through run 56. Next I'm reading run 60.";
 

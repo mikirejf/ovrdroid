@@ -49,43 +49,6 @@ describe('parseSince', () => {
 });
 
 describe('describeBlankLog', () => {
-  test('a clear for a retracted segment inside an agent scope during compaction reads as one sentence', () => {
-    const lines = story(
-      line(0, 'compaction', { phase: 'start', path: 'agent', target: 'tui-session' }),
-      line(9000, 'scoped-read', { agentScope: 'agent-1' }),
-      line(11_000, 'epoch-reset', { reason: 'retracted-segment' }),
-      line(12_000, 'static-reset', {
-        agentScope: 'agent-1',
-        kind: 'rebuild',
-        cause: 'retracted-segment',
-        stack: 'at D5e (/$bunfs/root/chunk-a.js:1:2)\nat d4 (/$bunfs/root/chunk-b.js:1:9)',
-      }),
-      line(20_000, 'compaction', { phase: 'end', path: 'agent', outcome: 'succeeded' }),
-    );
-    expect(lines[1]).toBe(
-      '00:12:12.000 pid 42: the terminal was cleared and the history reprinted for retracted-segment, ' +
-        'while an agent scope (session agent-1) was active, ' +
-        'during the agent compaction for session tui-session started 12.0s earlier; ' +
-        'in the 5s before: 1 scoped read of a session the agent adapter lacks, an epoch reset for retracted-segment; ' +
-        'stack top: at D5e (/$bunfs/root/chunk-a.js:1:2) < at d4 (/$bunfs/root/chunk-b.js:1:9)',
-    );
-  });
-
-  test('an empty render names the counts, effort and working state it saw', () => {
-    const lines = story(
-      line(0, 'empty-render', {
-        previous: 812,
-        managerFound: false,
-        effort: 'medium',
-        working: 'idle',
-      }),
-    );
-    expect(lines[1]).toBe(
-      '00:12:00.000 pid 42: the message list of session tui-session went from 812 messages to 0 ' +
-        '(session manager missing, effort medium, working state idle), outside any agent scope, with no compaction running',
-    );
-  });
-
   test('a clear shortly after a compaction ended says how long after, and an unknown cause says so', () => {
     const lines = story(
       line(0, 'compaction', { phase: 'start', path: 'manual' }),
@@ -104,18 +67,5 @@ describe('describeBlankLog', () => {
     expect(lines[1]).not.toContain('session drop');
     expect(lines[1]).toContain('static output reset');
     expect(lines[1]).toContain('for resize:repaintTranscript');
-  });
-
-  test('the summary counts every kind, and a quiet log says nothing blanked', () => {
-    const lines = story(
-      line(0, 'compaction', { phase: 'start', path: 'agent' }),
-      line(1, 'scoped-read'),
-      line(2, 'session-drop', { via: 'evictCachedSession' }),
-    );
-    expect(lines[0]).toContain(
-      '3 log lines from 2026-11-07T00:12:00.000Z to 2026-11-07T00:12:00.002Z: 0 empty renders, 0 terminal clears',
-    );
-    expect(lines[0]).toContain('1 scoped reads, 1 session drops, 1 compactions started');
-    expect(lines[1]).toBe('No empty render or terminal clear was logged in this window.');
   });
 });

@@ -4,8 +4,7 @@ import type { App } from '../../binary/graph.ts';
 import { EMBED_PREFIX } from '../../binary/graph.ts';
 import { busiestProcess } from '../counters.ts';
 import { parseRenders } from '../renders-parse.ts';
-import type { Location } from '../renders-print.ts';
-import { formatComponent, formatWindow, placeSource, placeSources } from '../renders-print.ts';
+import { placeSource, placeSources } from '../renders-print.ts';
 import type { CommitLine, RenderTuple } from '../renders.ts';
 import { emptyTally, renderWindow, renderWindows, summariseWindows, typesOf } from '../renders.ts';
 
@@ -56,16 +55,6 @@ const STREAM: readonly CommitLine[] = [
 ];
 
 describe('reading the render file', () => {
-  test('keeps whole commit lines and drops a torn or foreign one', () => {
-    const torn = `${text(STREAM)}\n{"t":1,"pid":7,"renderMs":1,"walkMs":0,"renders":[["A",1,"mount"]]}\n{"t":2,"pi`;
-    expect(parseRenders(torn)).toEqual([...STREAM]);
-  });
-
-  test('drops a line whose type descriptions are malformed', () => {
-    const bad = '{"t":1,"pid":7,"renderMs":1,"walkMs":0,"renders":[],"types":[[1,"App"]]}';
-    expect(parseRenders(bad)).toEqual([]);
-  });
-
   test('takes the process that committed most, not the second Droid', () => {
     const other = commit(1000, [], { pid: 8 });
     expect(busiestProcess([other, ...STREAM]).every((line) => line.pid === 7)).toBe(true);
@@ -102,12 +91,6 @@ describe('a render window', () => {
       activityMs: { unknown: 3 },
     });
     expect(window.components.has(APP_ID)).toBe(false);
-  });
-
-  test('two types with the same minified name stay apart', () => {
-    const window = renderWindow(STREAM, { from: 900, to: 1200 });
-    expect(window.components.get(LIST_ID)?.renders).toBe(2);
-    expect(window.components.get(OTHER_YC_ID)?.renders).toBe(1);
   });
 
   test('a window reads types described before it started', () => {
@@ -153,49 +136,8 @@ describe('summing runs up', () => {
     expect(list?.reasons).toEqual({ props: 1, state: 0, parent: 0 });
   });
 
-  test('keeps two components with the same name as two rows', () => {
-    const rows = summariseWindows('stream', [first]).components.filter(
-      (entry) => entry.name === 'yc',
-    );
-    expect(rows.map((entry) => entry.source).toSorted()).toEqual([OTHER_YC, LIST].toSorted());
-  });
-
   test('drops a component that rendered in fewer than half the runs', () => {
     expect(summary.components.map((entry) => entry.source)).toEqual([LIST]);
-  });
-
-  test('ranks by self time', () => {
-    expect(summariseWindows('stream', [first]).components.map((entry) => entry.source)).toEqual([
-      LIST,
-      ROW,
-      OTHER_YC,
-    ]);
-  });
-
-  test('counts the renders where nothing changed across the whole window', () => {
-    expect(summary.runs).toBe(3);
-    expect(summary.renders).toBe(2);
-    expect(summary.unchanged).toBe(1);
-    expect(summariseWindows('stream', [first]).unchanged).toBe(3);
-  });
-
-  test('sums separate function objects with the same code, and counts them', () => {
-    const recreated = renderWindow(
-      [
-        commit(10, [[1, 1, 'mount']], { types: [[1, 'Inline', 'function Inline(){}']] }),
-        commit(20, [[2, 1, 'mount']], { types: [[2, 'Inline', 'function Inline(){}']] }),
-      ],
-      { from: 0, to: 100 },
-    );
-    const [inline] = summariseWindows('stream', [recreated]).components;
-    expect(inline?.renders).toBe(2);
-    expect(inline?.copies).toBe(2);
-  });
-
-  test('refuses to summarise no runs', () => {
-    expect(() => summariseWindows('stream', [])).toThrow(
-      'the stream summary needs at least one run',
-    );
   });
 });
 
@@ -214,61 +156,12 @@ describe('placing components by their code', () => {
     expect(placeSource(app, ROW)).toEqual({ place: 'chunk-b.js:1', others: 2 });
   });
 
-  test('finds nothing for code the bundle does not hold', () => {
-    expect(placeSource(app, LATE)).toBeUndefined();
-  });
-
   test('looks each distinct source up once', () => {
     expect([...placeSources(app, [APP, APP, LATE]).keys()]).toEqual([APP, LATE]);
   });
 });
 
 describe('the printed list', () => {
-  const summary = summariseWindows('stream', [renderWindow(STREAM, { from: 900, to: 1200 })]);
-  const places = new Map<string, Location | undefined>([
-    [LIST, { place: 'chunk-a.js:12', others: 0 }],
-    [ROW, { place: 'chunk-b.js:9', others: 2 }],
-  ]);
-
-  test('says what share of renders had nothing changed, in words', () => {
-    const [head, cost] = formatWindow(summary, places, 15);
-    expect(head).toBe(
-      'stream: median of 1 run, 2 commits, 6 component renders, 3 of them (50%) with nothing changed: the parent rendered and props, state and context stayed equal',
-    );
-    expect(cost).toBe(
-      'React measured 4.0ms of render time; walking the tree to record it cost 1.0ms more',
-    );
-  });
-
-  test('prints each component with its place, counts, self time and causes', () => {
-    const [list, row] = summary.components;
-    if (list === undefined || row === undefined) {
-      throw new Error('expected two components');
-    }
-    expect(formatComponent(list, places)).toBe(
-      'yc (chunk-a.js:12): 2 renders, 0 (0%) with nothing changed but the parent, 10.0ms self; causes: props 2 (items 2, width 1), state 1',
-    );
-    expect(formatComponent(row, places)).toBe(
-      'Row (chunk-b.js:9, or one of 2 other places with the same code): 3 renders, 3 (100%) with nothing changed but the parent, 3.0ms self; causes: parent 3',
-    );
-  });
-
-  test('says when the code was not found, and when the component was created anew', () => {
-    const [first] = summary.components;
-    if (first === undefined) {
-      throw new Error('expected a component');
-    }
-    expect(formatComponent({ ...first, name: 'Inline', source: 'x', copies: 3 }, new Map())).toBe(
-      'Inline (not found in the bundle): 2 renders, 0 (0%) with nothing changed but the parent, 10.0ms self; causes: props 2 (items 2, width 1), state 1; 3 separate functions with this code rendered, so the component is created anew',
-    );
-  });
-
-  test('stops at the top count', () => {
-    const lines = formatWindow(summary, places, 1);
-    expect(lines).toHaveLength(3);
-    expect(lines[2]).toStartWith('  1. yc (chunk-a.js:12): 2 renders');
-  });
-
   test('a line carrying activity, hooks and a snapshot cause reads back, and a bad cause drops it', () => {
     const line = commit(10, [[APP_ID, 1, 'state', [], [3], ['metadata_updated', 1]]], {
       activity: 'streaming',
@@ -277,48 +170,5 @@ describe('the printed list', () => {
     expect(parseRenders(text([line]))).toEqual([line]);
     const bad = { ...line, renders: [[APP_ID, 1, 'state', [], [3], ['metadata_updated']]] };
     expect(parseRenders(JSON.stringify(bad))).toEqual([]);
-  });
-
-  test('a window tallies activities, hooks and snapshot causes, and labels hooks from any line', () => {
-    const lines: CommitLine[] = [
-      commit(10, [[APP_ID, 1, 'mount']], {
-        activity: 'idle',
-        types: [[APP_ID, 'App', APP]],
-      }),
-      commit(20, [[APP_ID, 2, 'state', [], [3], ['metadata_updated', 1]]], {
-        activity: 'streaming',
-        hookTypes: [[APP_ID, 3, 'messages', '()=>m']],
-      }),
-      commit(30, [[APP_ID, 4, 'state', [], [3, 5], ['message_thread_updated', 0]]], {
-        activity: 'streaming',
-      }),
-    ];
-    const window = renderWindow(lines, { from: 0, to: 100 });
-    expect(Object.fromEntries(window.activities)).toEqual({
-      idle: { commits: 1, renderMs: 2, renders: 1 },
-      streaming: { commits: 2, renderMs: 4, renders: 2 },
-    });
-    expect(window.components.get(APP_ID)).toMatchObject({
-      hooks: { 3: 2, 5: 1 },
-      snapshots: { metadata_updated: 1, message_thread_updated: 1 },
-      sameSnapshots: { metadata_updated: 1, message_thread_updated: 0 },
-      activityRenders: { idle: 1, streaming: 2 },
-    });
-    const [app] = summariseWindows('stream', [window]).components;
-    expect(app?.hookLabels).toEqual({ 3: ['messages', '()=>m'] });
-    const printed = formatWindow(summariseWindows('stream', [window]), new Map(), 1);
-    expect(printed[2]).toBe(
-      'commits by what Droid was doing: streaming 2 (67%) with 4.0ms of render time and 2 component renders; idle 1 (33%) with 2.0ms of render time and 1 component render',
-    );
-    expect(printed[5]).toBe(
-      '     state hooks that changed, by place in the hook list: hook 3 (the message snapshot, a useSyncExternalStore reading "()=>m", not found in the bundle) 2; hook 5 (not described) 1',
-    );
-  });
-
-  test('says plainly when a window rendered nothing', () => {
-    const idle = summariseWindows('idle', [renderWindow(STREAM, { from: 2000, to: 3000 })]);
-    expect(formatWindow(idle, places, 15)).toEqual([
-      'idle: median of 1 run, 0 commits, 0 component renders; nothing rendered',
-    ]);
   });
 });

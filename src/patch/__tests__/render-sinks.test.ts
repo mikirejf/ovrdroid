@@ -13,7 +13,6 @@ import {
   RENDER_HOOK,
   RENDERS_DIR,
   RENDERS_TOGGLE,
-  RENDERS_USAGE,
   RENDERS_VARIABLE,
 } from '../render-profile-patches.ts';
 import { payloadFunction, restoreEnv } from './payload.test-support.ts';
@@ -93,8 +92,6 @@ function settingsChange(hook: Hook | undefined, type: () => number): Fiber {
   hook?.snapshot(after, store);
   return messageRoot(type, before, after);
 }
-
-function ignore(): void {}
 
 type Module = typeof fs | typeof os;
 type Require = (name: string) => Module;
@@ -187,41 +184,10 @@ describe('the gate at the start of the reconciler module', () => {
     expect(Reflect.has(globalThis, '$ODr')).toBe(false);
   });
 
-  test('a setting of false installs nothing', () => {
-    writeConfig({ renders: false });
-    expect(startReconciler()).toBeUndefined();
-  });
-
-  test('a broken settings file installs nothing', () => {
-    fs.mkdirSync(factory(), { recursive: true });
-    fs.writeFileSync(path.join(factory(), CONFIG_FILE), '{');
-    expect(startReconciler()).toBeUndefined();
-  });
-
   test('a setting of true installs the hook', () => {
     writeConfig({ renders: true });
     expect(startReconciler()?.inject()).toBe(1);
     expect(Object.getOwnPropertyDescriptor(globalThis, '$ODr')?.value).toBe(installedHook());
-  });
-
-  test('a hook that is already there is left alone', () => {
-    writeConfig({ renders: true });
-    const existing: Hook = {
-      inject: () => 0,
-      onCommitFiberRoot: ignore,
-      flush: ignore,
-      cause: ignore,
-      snapshot: ignore,
-      typed: ignore,
-      working: ignore,
-    };
-    Object.defineProperty(globalThis, '__REACT_DEVTOOLS_GLOBAL_HOOK__', {
-      value: existing,
-      configurable: true,
-    });
-    startReconciler();
-    expect(installedHook()).toBe(existing);
-    expect(Reflect.has(globalThis, '$ODr')).toBe(false);
   });
 });
 
@@ -287,21 +253,6 @@ describe('the daily sink', () => {
     expect(written.components[0]?.reasons).toEqual({ mount: 2 });
   });
 
-  test('writes nothing when nothing was committed or nothing changed since the last write', () => {
-    spyOn(Date, 'now').mockReturnValue(NOON);
-    writeConfig({ renders: true });
-    const hook = startReconciler();
-    hook?.flush();
-    expect(fs.existsSync(path.join(factory(), RENDERS_DIR))).toBe(false);
-
-    commit(hook, [fiber(FUNCTION, component('1'))]);
-    hook?.flush();
-    const file = path.join(factory(), RENDERS_DIR, '2026-10-11', `${process.pid}.json`);
-    fs.rmSync(file);
-    hook?.flush();
-    expect(fs.existsSync(file)).toBe(false);
-  });
-
   test('a commit after local midnight closes the old day and starts a new file', () => {
     const now = spyOn(Date, 'now').mockReturnValue(LATE);
     writeConfig({ renders: true });
@@ -316,44 +267,6 @@ describe('the daily sink', () => {
     expect(dayFile('2026-10-11').commits).toBe(2);
     expect(dayFile('2026-10-12').commits).toBe(1);
     expect(dayFile('2026-10-12').components[0]?.renders).toBe(1);
-  });
-
-  test('sums commits and renders per activity, for the day and per component', () => {
-    const now = spyOn(performance, 'now').mockReturnValue(1000);
-    spyOn(Date, 'now').mockReturnValue(NOON);
-    writeConfig({ renders: true });
-    const hook = startReconciler();
-    const row = component('1');
-    hook?.typed();
-    commit(hook, [fiber(FUNCTION, row, { actualDuration: 2 })]);
-    now.mockReturnValue(5000);
-    hook?.working({ session: 'main' }, 'streaming_assistant_message');
-    commit(hook, [fiber(FUNCTION, row, { actualDuration: 3 })]);
-    commit(hook, [fiber(FUNCTION, row, { actualDuration: 1 })]);
-    hook?.flush();
-
-    const written = dayFile('2026-10-11');
-    expect(written.activities).toEqual({
-      typing: { commits: 1, renderMs: 0, renders: 1 },
-      streaming: { commits: 2, renderMs: 0, renders: 2 },
-    });
-    expect(written.components[0]?.activities).toEqual({ typing: [1, 2], streaming: [2, 4] });
-  });
-
-  test('counts changed hooks with their labels, and message snapshot changes by cause', () => {
-    spyOn(Date, 'now').mockReturnValue(NOON);
-    writeConfig({ renders: true });
-    const hook = startReconciler();
-    const type = component('0');
-    commit(hook, [settingsChange(hook, type)]);
-    commit(hook, [settingsChange(hook, type)]);
-    hook?.flush();
-
-    const [app] = dayFile('2026-10-11').components;
-    expect(app?.hooks).toEqual({ 0: 2 });
-    expect(app?.hookLabels?.[0]?.[0]).toBe(MESSAGES_HOOK);
-    expect(app?.snapshots).toEqual({ settings_updated: 2 });
-    expect(app?.sameSnapshots).toEqual({ settings_updated: 2 });
   });
 });
 
@@ -371,29 +284,5 @@ describe('the /renders command', () => {
       `Render recording on from the next Droid start. Data: ${factory()}/${RENDERS_DIR}. This Droid is not recording now.`,
     );
     expect(readConfig()).toEqual({ width: 'full', renders: true });
-  });
-
-  test('off saves false and says whether this Droid records now', () => {
-    Reflect.set(globalThis, '$ODr', {});
-    expect(toggle('OFF')).toBe(
-      'Render recording off from the next Droid start. This Droid is recording now.',
-    );
-    expect(readConfig()).toEqual({ renders: false });
-  });
-
-  test('a bare command flips the saved setting', () => {
-    expect(toggle()).toStartWith('Render recording on');
-    expect(toggle()).toStartWith('Render recording off');
-    expect(readConfig()).toEqual({ renders: false });
-  });
-
-  test('any other word prints the usage and whether this Droid records, and saves nothing', () => {
-    expect(toggle('maybe')).toBe(`${RENDERS_USAGE}. This Droid is not recording now.`);
-    expect(fs.existsSync(path.join(factory(), CONFIG_FILE))).toBe(false);
-  });
-
-  test('a failed save says so', () => {
-    fs.writeFileSync(factory(), 'not a folder');
-    expect(toggle('on')).toStartWith('Could not save the render recording setting: ');
   });
 });

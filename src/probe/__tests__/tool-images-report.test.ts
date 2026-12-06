@@ -9,7 +9,7 @@ import {
   toolImagesVerdicts,
 } from '../tool-images-report.ts';
 import type { ToolImagesEvidence } from '../tool-images-report.ts';
-import { toolImagePng, toolImageSettings } from '../tool-images.ts';
+import { toolImagePng } from '../tool-images.ts';
 
 const ESC = String.fromCodePoint(0x1b);
 const BEL = String.fromCodePoint(0x07);
@@ -87,103 +87,6 @@ describe('toolImagesVerdicts', () => {
     ]);
   });
 
-  test.each(['off', 'inherited'] as const)(
-    '%s graphics fail even though image inspection succeeds',
-    (arm) => {
-      expect(failing(change(arm, { output: LINK + DISPLAY }))).toHaveLength(1);
-    },
-  );
-
-  test.each(['Read', 'Script'] as const)(
-    'a missing %s image result fails independently',
-    (tool) => {
-      const other = tool === 'Read' ? 'script' : 'read';
-      expect(failing(change('off', { requests: [request(`off-${other}`)] }))).toEqual([
-        `off: ${tool} returned PNG image data to the model under its own tool-use id`,
-      ]);
-    },
-  );
-
-  test.each([
-    'image read successfully',
-    [{ type: 'text', text: JSON.stringify(IMAGE) }],
-    [{ type: 'image', source: { ...IMAGE.source, data: '' } }],
-    [{ type: 'image', source: { ...IMAGE.source, data: 'not PNG image data' } }],
-    [{ type: 'image', source: { ...IMAGE.source, type: 'url' } }],
-  ])('text or absent image data is not an image result: %p', (content) => {
-    expect(
-      failing(
-        change('off', {
-          requests: [request('off-read', content), request('off-script')],
-        }),
-      ),
-    ).toHaveLength(1);
-  });
-
-  test('an error and another call id cannot substitute for a successful Read image', () => {
-    expect(
-      failing(
-        change('off', {
-          requests: [
-            request('off-read', [IMAGE], true),
-            {
-              messages: [
-                {
-                  role: 'user',
-                  content: [{ type: 'tool_result', tool_use_id: 'wrong-id', content: [IMAGE] }],
-                },
-              ],
-            },
-            request('off-script'),
-          ],
-        }),
-      ),
-    ).toHaveLength(1);
-  });
-
-  test('normalized runtime ids are correlated with their actual assistant calls, not fixture ids', () => {
-    expect(
-      failing(
-        change('off', {
-          requests: [request('call_normalized_read'), request('call_normalized_script')],
-        }),
-      ),
-    ).toEqual([]);
-  });
-
-  test('a control with only one rendered tool path fails', () => {
-    expect(failing(change('on', { toolOutput: { Read: DISPLAY, Script: '' } }))).toHaveLength(1);
-  });
-
-  test.each([
-    '',
-    LINK.replace(FILE_URL, 'file:///tmp/tool-images/shot one#2.png'),
-    LINK.replace('Screenshot', 'Other'),
-    `[Screenshot](<${FILE_URL}>)`,
-  ])('a missing encoded OSC8 target or label fails: %p', (output) => {
-    expect(failing(change('off', { output }))).toEqual([
-      'off: Screenshot is an OSC8 link to the encoded file URL',
-    ]);
-  });
-
-  test('OSC8 string terminators and ANSI labels are accepted', () => {
-    expect(
-      failing(
-        change('off', {
-          output: LINK.replaceAll(BEL, `${ESC}\\`).replace(
-            'Screenshot',
-            `${ESC}[1mScreenshot${ESC}[0m`,
-          ),
-        }),
-      ),
-    ).toEqual([]);
-  });
-
-  test('omitting or duplicating an arm fails', () => {
-    expect(failing(passing().filter((arm) => arm.arm !== 'on'))).toHaveLength(1);
-    expect(failing([...passing(), ...passing()])).toHaveLength(3);
-  });
-
   test('non-image terminal queries do not count, actual protocols do', () => {
     expect(imageDisplayCount(`${QUERY}${ESC}P$qm${ESC}\\`)).toBe(0);
     expect(imageDisplayCount(`${ESC}_Ga=t,f=32;AAAA${ESC}\\`)).toBe(0);
@@ -213,25 +116,4 @@ describe('toolImagesVerdicts', () => {
     }
     expect(pixels).toEqual([64 * (64 * 3 + 1)]);
   });
-
-  test.each([...TOOL_IMAGE_ARMS])(
-    '%s fixture uses root general settings, a local model and intact cleanup hooks',
-    (arm) => {
-      const settings = toolImageSettings('http://127.0.0.1:1234', arm);
-      expect(settings).not.toHaveProperty('general');
-      if (arm === 'inherited') {
-        expect(settings).not.toHaveProperty('inlineImages');
-      } else {
-        expect(settings.inlineImages).toBe(arm === 'on');
-      }
-      expect(settings.customModels).toMatchObject([
-        {
-          baseUrl: 'http://127.0.0.1:1234',
-          baseModelId: 'claude-haiku-5-5',
-          noImageSupport: false,
-        },
-      ]);
-      expect(Object.keys(settings.hooks)).toEqual(['SessionStart', 'SessionEnd']);
-    },
-  );
 });

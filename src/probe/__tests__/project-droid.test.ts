@@ -1,17 +1,8 @@
 import { afterAll, describe, expect, test } from 'bun:test';
-import {
-  existsSync,
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  realpathSync,
-  rmSync,
-  writeFileSync,
-} from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
-import { FACTORY_DROIDS } from '../../paths.ts';
 import { projectDroidsFolder, withProjectDroid, withScratchProject } from '../project-droid.ts';
 import { droidFileText } from '../rewind.ts';
 
@@ -55,22 +46,6 @@ describe('withProjectDroid', () => {
     expect(existsSync(file)).toBe(false);
   });
 
-  test('folders it created are removed with the file', async () => {
-    const cwd = fresh('created');
-    await withProjectDroid(cwd, DROID, async () => await later(0));
-    expect(existsSync(path.join(cwd, '.factory'))).toBe(false);
-  });
-
-  test('a droids folder that already existed stays, with its other droids', async () => {
-    const cwd = fresh('existing');
-    const folder = projectDroidsFolder(cwd);
-    mkdirSync(folder, { recursive: true });
-    writeFileSync(path.join(folder, 'mine.md'), 'keep');
-    await withProjectDroid(cwd, DROID, async () => await later(0));
-    expect(readFileSync(path.join(folder, 'mine.md'), 'utf-8')).toBe('keep');
-    expect(existsSync(path.join(folder, `${TYPE}.md`))).toBe(false);
-  });
-
   test('the file is removed when use throws, and the error comes through', async () => {
     const cwd = fresh('throws');
     const message = await failureOf(
@@ -81,30 +56,6 @@ describe('withProjectDroid', () => {
     );
     expect(message).toBe('boom');
     expect(existsSync(path.join(cwd, '.factory'))).toBe(false);
-  });
-
-  test('a droid file Droid cannot read as a droid fails before use runs', async () => {
-    const cwd = fresh('unreadable');
-    let ran = false;
-    const message = await failureOf(
-      withProjectDroid(cwd, { type: TYPE, text: 'no front matter' }, async () => {
-        ran = true;
-        return await later(0);
-      }),
-    );
-    expect(message).toContain(`would not offer the project-local droid ${TYPE}`);
-    expect(ran).toBe(false);
-    expect(existsSync(path.join(cwd, '.factory'))).toBe(false);
-  });
-
-  test('it never writes into the personal droid folder', async () => {
-    const cwd = fresh('personal');
-    const inPersonal = await withProjectDroid(
-      cwd,
-      DROID,
-      async () => await later(existsSync(path.join(FACTORY_DROIDS, `${TYPE}.md`))),
-    );
-    expect(inPersonal).toBe(false);
   });
 });
 

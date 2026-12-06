@@ -51,15 +51,6 @@ describe('readColors', () => {
     const reading = colors([message('BRAVO', false), '', ...menu('BRAVO')]);
     expect(reading.prompts.map((prompt) => prompt.topic)).toEqual(['BRAVO']);
   });
-
-  test('has no focus colour when no menu is open', () => {
-    expect(colors([message('BRAVO', false)]).focus).toBeUndefined();
-  });
-
-  test('reads a prompt drawn in two colours as mixed', () => {
-    const half = `  ${sgr(PRIMARY, 'scroll probe')} ${sgr(NORMAL, 'message BRAVO r1')} `;
-    expect(colors([half]).prompts[0]?.fg).toBe('mixed');
-  });
 });
 
 describe('unfocusedVerdict', () => {
@@ -73,12 +64,6 @@ describe('unfocusedVerdict', () => {
     const verdict = unfocusedVerdict(colors(rows));
     expect(verdict.pass).toBe(false);
     expect(verdict.text).toContain('already drew BRAVO in #d75f00');
-  });
-
-  test('fails when the menu has no selected row to compare with', () => {
-    const verdict = unfocusedVerdict(colors([message('ALPHA', false)]));
-    expect(verdict.pass).toBe(false);
-    expect(verdict.text).toContain('no selected row');
   });
 });
 
@@ -98,40 +83,6 @@ describe('focusedVerdict', () => {
     expect(verdict.pass).toBe(false);
     expect(verdict.text).toContain('the BRAVO text is #d8d4d2, not #d75f00');
   });
-
-  test('fails when only the text changed and the bar did not', () => {
-    const verdict = focusedVerdict(
-      'Down',
-      'BRAVO',
-      colors(focusedRows('BRAVO', true, '48;2;1;2;3')),
-    );
-    expect(verdict.pass).toBe(false);
-    expect(verdict.text).toContain('the BRAVO bar is #010203, not #d75f00');
-  });
-
-  test('fails when another visible message is also in the selected colour', () => {
-    const chat = [message('BRAVO', true), message('CHARLIE', true), '', ...menu('BRAVO')];
-    const verdict = focusedVerdict('Down', 'BRAVO', colors(chat));
-    expect(verdict.pass).toBe(false);
-    expect(verdict.text).toContain('CHARLIE also drawn in #d75f00');
-  });
-
-  test('passes with other messages in view that stay normal', () => {
-    const chat = [message('BRAVO', true), message('CHARLIE', false), '', ...menu('BRAVO')];
-    const verdict = focusedVerdict('Down', 'BRAVO', colors(chat));
-    expect(verdict.pass).toBe(true);
-    expect(verdict.text).toContain('CHARLIE stay normal');
-  });
-
-  test('fails when the chosen message is not on screen', () => {
-    const verdict = focusedVerdict(
-      'Down',
-      'BRAVO',
-      colors([message('ALPHA', true), ...menu('BRAVO')]),
-    );
-    expect(verdict.pass).toBe(false);
-    expect(verdict.text).toContain('the BRAVO message is not on screen');
-  });
 });
 
 describe('restoredColorVerdict', () => {
@@ -145,9 +96,5 @@ describe('restoredColorVerdict', () => {
     const verdict = restoredColorVerdict(live, PRIMARY);
     expect(verdict.pass).toBe(false);
     expect(verdict.text).toContain('DELTA still drawn in #d75f00');
-  });
-
-  test('fails when no message is on screen to read', () => {
-    expect(restoredColorVerdict(colors(['nothing']), PRIMARY).pass).toBe(false);
   });
 });

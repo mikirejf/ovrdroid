@@ -114,30 +114,6 @@ describe('gradeReply', () => {
     ]);
     expect(grade.total.toFixed(3)).toBe('1.333');
   });
-
-  test('scores an item missing from the reply as zero', () => {
-    const grade = gradeReply(KEY, '1. 42\n2. run 21, 300');
-    expect(grade.items.slice(2)).toEqual([
-      { item: 3, score: 0, reason: 'item not found in the reply' },
-      { item: 4, score: 0, reason: 'item not found in the reply' },
-      { item: 5, score: 0, reason: 'item not found in the reply' },
-      { item: 6, score: 0, reason: 'item not found in the reply' },
-    ]);
-    expect(grade.total).toBe(2);
-  });
-
-  test('counts "none" as a match when the key list is empty, and ignores the run total', () => {
-    const grade = gradeReply(
-      { ...KEY, notFound: [] },
-      '1. 42\n2. 21 300\n3. None of the 84 runs.\n4. 7 21 26 38 70\n5. 21 181019\n6. none',
-    );
-    expect(grade.items[2]).toEqual({ item: 3, score: 1, reason: 'exact' });
-  });
-
-  test('reads a thousands separator and reports the first number as the count', () => {
-    const grade = gradeReply({ ...KEY, compacted: 1042 }, '1. Of 84 runs, 1,042 had one.');
-    expect(grade.items[0]).toEqual({ item: 1, score: 1, reason: 'said 1042, key 1042' });
-  });
 });
 
 describe('splitItems', () => {

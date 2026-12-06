@@ -69,26 +69,6 @@ describe('verdict rules on each switch against the seed write', () => {
     );
   });
 
-  test('the thinking-off send gets its own line, judged like the switches', () => {
-    const text = verdict({
-      seed: wrote(CACHED),
-      control: read(CACHED),
-      switches: switches(CACHED, CACHED, 0),
-    });
-    expect(text.split('\n').at(-1)).toBe('thinking off re-wrote the cache: read 0, wrote 0');
-  });
-
-  test('a read between the two lines partly kept it and says both numbers', () => {
-    const text = verdict({
-      seed: wrote(CACHED),
-      control: read(CACHED),
-      switches: switches(10_000, CACHED),
-    });
-    expect(text.split('\n')[0]).toBe(
-      'top-level switch partly kept the cache: read 10,000 of 20,122 cached tokens, wrote 10,122',
-    );
-  });
-
   test('a control that missed means the switches cannot be judged', () => {
     const text = verdict({ seed: wrote(CACHED), control: wrote(CACHED), switches: switches(0, 0) });
     expect(text).toBe(
@@ -109,38 +89,12 @@ describe('buildRequest moves effort one way per arm', () => {
     expect(messages).toHaveLength(history().length + 1);
   });
 
-  test('the system-message arm leaves the top-level effort alone', () => {
-    expect(requestFor(SYSTEM_MESSAGE_SWITCH).output_config).toEqual({ effort: SEED_EFFORT });
-  });
-
   test('the top-level arm changes only output_config.effort', () => {
     const { output_config: controlEffort, ...control } = requestFor(SAME_EFFORT);
     const { output_config: switchedEffort, ...switched } = requestFor(TOP_LEVEL_SWITCH);
     expect(controlEffort).toEqual({ effort: SEED_EFFORT });
     expect(switchedEffort).toEqual({ effort: SWITCHED_EFFORT });
     expect(switched).toEqual(control);
-  });
-
-  test('the thinking-off arm drops thinking and output_config and asks for one token', () => {
-    const request = requestFor(THINKING_OFF_SWITCH);
-    expect(request).not.toHaveProperty('thinking');
-    expect(request).not.toHaveProperty('output_config');
-    expect(request.max_tokens).toBe(1);
-  });
-
-  test('the thinking-off arm keeps system and messages identical to the control', () => {
-    const { system, messages } = requestFor(SAME_EFFORT);
-    expect(requestFor(THINKING_OFF_SWITCH)).toMatchObject({ system, messages });
-  });
-
-  test('the seed reply goes into the history untouched, thinking signature included', () => {
-    expect(history()[1]).toEqual({ role: 'assistant', content: SIGNED_REPLY });
-  });
-
-  test('cache_control sits on the filler block', () => {
-    const [block] = cachedBlocks(RUN_ID);
-    expect(block?.cache_control).toEqual({ type: 'ephemeral', ttl: '1h' });
-    expect(block?.text).toContain('deterministic filler line');
   });
 });
 

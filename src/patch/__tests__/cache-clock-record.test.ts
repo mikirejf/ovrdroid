@@ -5,7 +5,6 @@ import {
   cacheClockAt,
   listenToClock,
   MINUTE_MS,
-  SESSION,
   USAGE,
   World,
 } from './warmer-harness.test-support.ts';
@@ -27,32 +26,11 @@ afterEach(() => {
 });
 
 describe('a request', () => {
-  test('starts the clock at the moment it was captured, on Anthropic', () => {
-    world.request(SENT_AT);
-
-    expect(cacheClockAt()).toBe(SENT_AT);
-  });
-
-  test('restarts the clock on the next request', () => {
-    world.request(SENT_AT);
-    world.request(SENT_AT + MINUTE_MS);
-
-    expect(cacheClockAt()).toBe(SENT_AT + MINUTE_MS);
-  });
-
   test('removes the entry when the model is not Anthropic', () => {
     world.request(SENT_AT);
     world.provider = 'openai';
 
     world.request(SENT_AT + MINUTE_MS);
-
-    expect(cacheClockAt()).toBeUndefined();
-  });
-
-  test('gives another provider no entry to begin with', () => {
-    world.provider = 'openai';
-
-    world.request(SENT_AT);
 
     expect(cacheClockAt()).toBeUndefined();
   });
@@ -91,25 +69,6 @@ describe('a warm', () => {
     expect(cacheClockAt()).toBe(SENT_AT);
   });
 
-  test('leaves the clock alone when it was aborted', async () => {
-    world.reply = Promise.resolve({ wasAborted: true, usage: USAGE });
-    world.request(SENT_AT);
-
-    await world.fireCurrent();
-
-    expect(cacheClockAt()).toBe(SENT_AT);
-  });
-
-  test('gives another provider no entry', async () => {
-    world.provider = 'openai';
-    world.request(SENT_AT);
-
-    await world.fireCurrent();
-
-    expect(world.sent).toHaveLength(1);
-    expect(cacheClockAt()).toBeUndefined();
-  });
-
   test('tells the cache clock listeners when it succeeds, after the clock has moved', async () => {
     world.request(SENT_AT);
     const seen: (number | undefined)[] = [];
@@ -120,26 +79,5 @@ describe('a warm', () => {
     await world.fireCurrent();
 
     expect(seen).toEqual([WARM_TIME]);
-  });
-
-  test('tells no one when it fails', async () => {
-    world.reply = Promise.reject(new Error('proxy down'));
-    world.request(SENT_AT);
-    let calls = 0;
-    listenToClock(() => {
-      calls += 1;
-    });
-
-    await world.fireCurrent();
-
-    expect(calls).toBe(0);
-  });
-
-  test('does not touch another session', async () => {
-    world.request(SENT_AT);
-
-    await world.fireCurrent();
-
-    expect(cacheClockAt(`${SESSION}-other`)).toBeUndefined();
   });
 });

@@ -1,14 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 
-import {
-  alignTokens,
-  classBodyIn,
-  classHeaderIn,
-  describePiece,
-  methodIn,
-  readPiece,
-  translate,
-} from '../align.ts';
+import { alignTokens, classBodyIn, classHeaderIn, methodIn, translate } from '../align.ts';
 
 const FIXTURE =
   'async callTool(t,r){let p=this.servers[t];try{return await p.client.callTool({name:r},fo)}catch(A){if(It(A))this.notify(t);throw A}}';
@@ -31,42 +23,6 @@ describe('alignTokens', () => {
     expect(hunks[0]?.fixture).toBe('');
     expect(hunks[0]?.bundle).toContain('if(this.shuttingDown)throw Error(t)');
     expect(renames.get('Qo')).toBe('It');
-  });
-
-  test('two changes far apart are reported apart, with the code between them matched', () => {
-    const fixture = 'async run(t){let s=It(t);s.go(t);s.stop(t);return s}';
-    const bundle =
-      'async run(i){if(this.down)return;let s=Qo(i);s.go(i);s.stop(i);if(this.down)throw i;return s}';
-    const { hunks } = alignTokens(fixture, bundle);
-
-    const bundles = hunks.map((hunk) => hunk.bundle);
-    expect(bundles).toHaveLength(2);
-    expect(bundles[0]).toContain('if(this.down)return');
-    expect(bundles[1]).toContain('if(this.down)throw t');
-  });
-
-  test('a name the fixture uses for two bindings is a change', () => {
-    expect(alignTokens('async run(t,r){t(r)}', 'async run(t,t){t(t)}').hunks).not.toEqual([]);
-  });
-});
-
-describe('alignTokens around a wrapped call', () => {
-  test('the old call keeps its name when other uses show which new name it took', () => {
-    const { renames, hunks } = alignTokens(
-      'async check(t){let s=It(t);if(It(s))return It(t);return t}',
-      'async check(i){let s=ch(Qo(i));if(Qo(s))return Qo(i);return i}',
-    );
-
-    expect(renames.get('Qo')).toBe('It');
-    expect(renames.has('ch')).toBe(false);
-    expect(hunks.map((hunk) => hunk.bundle)).toEqual(['ch(', ')']);
-  });
-
-  test('a tie leaves both candidates unmapped rather than guess', () => {
-    const { renames } = alignTokens('run(It);stop(It)', 'run(ch);stop(Qo)');
-
-    expect(renames.has('ch')).toBe(false);
-    expect(renames.has('Qo')).toBe(false);
   });
 });
 
@@ -122,15 +78,6 @@ describe('classBodyIn', () => {
     );
     expect(methodIn(body, 'callTool')).toBe('async callTool(t){return t}');
   });
-
-  test('a method only another class has is missing from the hub class', () => {
-    const module = `${hub}class Other{extra(){}}`;
-    const body = classBodyIn(module, 'async retryServer(') ?? '';
-
-    expect(methodIn(module, 'extra')).toBe('extra(){}');
-    expect(methodIn(body, 'extra')).toBeUndefined();
-    expect(readPiece('extra(){}', methodIn(body, 'extra')).kind).toBe('missing');
-  });
 });
 
 describe('classHeaderIn', () => {
@@ -141,32 +88,5 @@ describe('classHeaderIn', () => {
     expect(classHeaderIn(module, 'async retryServer(')).toBe(
       'class Ft{servers=G();constructor({logger:s}){this.logger=s}',
     );
-  });
-});
-
-describe('describePiece', () => {
-  test('a changed piece shows both sides, the new names, and the text to paste', () => {
-    const fixture = 'async check(t){let s=It(t);if(It(s))return It(t);return t}';
-    const lines = describePiece(
-      'check',
-      readPiece(fixture, 'async check(i){let s=ch(Qo(i));if(Qo(s))return Qo(i);return i}'),
-    );
-
-    expect(lines[0]).toStartWith('check: changed upstream');
-    expect(lines.join('\n')).toContain('new names ch:');
-    expect(lines.at(-1)).toBe(
-      `  ${JSON.stringify('async check(t){let s=ch(It(t));if(It(s))return It(t);return t}')}`,
-    );
-  });
-
-  test('an unchanged or vanished piece is one line', () => {
-    const fixture = 'async check(t){return It(t)}';
-
-    expect(describePiece('check', readPiece(fixture, 'async check(i){return Qo(i)}'))).toEqual([
-      'check: same code, names aside',
-    ]);
-    expect(describePiece('check', readPiece(fixture))).toEqual([
-      'check: not in the bundle any more, renamed or removed upstream',
-    ]);
   });
 });

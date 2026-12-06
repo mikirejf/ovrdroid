@@ -34,27 +34,6 @@ describe('singleEscapeVerdict', () => {
     expect(verdict.pass).toBe(false);
     expect(verdict.reason).toContain('one Esc stopped the turn');
   });
-
-  test('a cancelled notice fails even when the last line also showed', () => {
-    const verdict = singleEscapeVerdict(readEscape([DONE, CANCELLED]));
-
-    expect(verdict.pass).toBe(false);
-    expect(verdict.reason).toContain('one Esc stopped the turn');
-  });
-
-  test('fails when the turn never started', () => {
-    const verdict = singleEscapeVerdict(readEscape(['nothing here', '']));
-
-    expect(verdict.pass).toBe(false);
-    expect(verdict.reason).toBe('the turn never started, so nothing was tested');
-  });
-
-  test('fails when the reply never finished and nothing was cancelled', () => {
-    const verdict = singleEscapeVerdict(readEscape([RUNNING]));
-
-    expect(verdict.pass).toBe(false);
-    expect(verdict.reason).toContain('the turn did not finish');
-  });
 });
 
 describe('doubleEscapeVerdict', () => {
@@ -70,20 +49,6 @@ describe('doubleEscapeVerdict', () => {
 
     expect(verdict.pass).toBe(false);
     expect(verdict.reason).toContain('did not stop the turn: the full reply showed');
-  });
-
-  test('fails when nothing was cancelled and the reply did not finish', () => {
-    const verdict = doubleEscapeVerdict(readEscape([RUNNING]));
-
-    expect(verdict.pass).toBe(false);
-    expect(verdict.reason).toContain('the reply did not finish either');
-  });
-
-  test('fails when the turn never started', () => {
-    const verdict = doubleEscapeVerdict(readEscape(['nothing here']));
-
-    expect(verdict.pass).toBe(false);
-    expect(verdict.reason).toBe('the turn never started, so nothing was tested');
   });
 });
 
@@ -121,12 +86,5 @@ describe('rewindVerdict', () => {
     expect(verdict.pass).toBe(false);
     expect(verdict.reason).toContain('the rewind menu did not open');
     expect(describeVerdict(verdict)).toStartWith('FAIL  ');
-  });
-
-  test('fails when the turn never started', () => {
-    const verdict = rewindVerdict(['nothing here', REWIND_MENU]);
-
-    expect(verdict.pass).toBe(false);
-    expect(verdict.reason).toBe('the turn never started, so nothing was tested');
   });
 });

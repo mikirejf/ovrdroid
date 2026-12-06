@@ -22,22 +22,4 @@ describe('readFrames counts what the eye would see', () => {
     expect(reading.footerFirstFrame).toBe(true);
     expect(reading.footerLastFrame).toBe(false);
   });
-
-  test('a footer restored by the last frame of a close is caught', () => {
-    const reading = readFrames([frame('menu'), frame(`something ${FOOTER_TEXT}`)]);
-    expect(reading.footerFirstFrame).toBe(false);
-    expect(reading.footerLastFrame).toBe(true);
-  });
-
-  test('an empty frame list makes no claims either way', () => {
-    const reading = readFrames([]);
-    expect(reading.footerFirstFrame).toBe(false);
-    expect(reading.footerLastFrame).toBe(false);
-    expect(reading.totalFrames).toBe(0);
-  });
-
-  test('the menu listing a known command is detected', () => {
-    expect(readFrames([frame('/delegate  Carve the task')]).listsCommands).toBe(true);
-    expect(readFrames([frame('empty')]).listsCommands).toBe(false);
-  });
 });

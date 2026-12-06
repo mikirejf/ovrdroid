@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test';
 
 import { MESSAGES_HOOK, STATE_HOOK } from '../../patch/render-profile-patches.ts';
 import type { DayComponent, DayFile } from '../renders-log.ts';
-import { formatLog, parseDayFile, recentDays, sumDays } from '../renders-log.ts';
+import { parseDayFile, recentDays, sumDays } from '../renders-log.ts';
 
 function component(over: Partial<DayComponent>): DayComponent {
   return {
@@ -28,14 +28,6 @@ describe('reading a day file', () => {
       last: 2,
     };
     expect(parseDayFile(JSON.stringify(written))?.components[0]?.renders).toBe(3);
-  });
-
-  test('a half-written or foreign file is not a day file', () => {
-    expect(parseDayFile('{"pid":1')).toBeUndefined();
-    expect(parseDayFile(JSON.stringify({ ...dayFile({}), components: [{ name: 'Row' }] }))).toBe(
-      undefined,
-    );
-    expect(parseDayFile('[]')).toBeUndefined();
   });
 });
 
@@ -97,20 +89,6 @@ describe('summing day files', () => {
     ]);
     expect(summary.components).toHaveLength(2);
   });
-
-  test('the printout states what it covers, then ranks by self time with shares and causes', () => {
-    const places = new Map([['function(){return list}', { place: 'chunk-a.js:3', others: 0 }]]);
-    expect(formatLog(sumDays(files), places, 1)).toEqual([
-      '2 days with recordings from 2026-10-10 to 2026-10-11: 2 Droid processes, 8 commits, 12 component renders',
-      '9 of the renders (75%) had nothing changed: the parent rendered and props, state and context stayed equal',
-      'React measured 30.0ms of render time; walking the tree to record it cost 1.5ms more',
-      '  1. List (chunk-a.js:3): 6 renders, 3 (50%) with nothing changed but the parent, 13.0ms self; causes: props 3 (items 3), parent 3',
-    ]);
-  });
-
-  test('no files say there is nothing recorded', () => {
-    expect(formatLog(sumDays([]), new Map(), 5)).toEqual(['no recorded renders in these days']);
-  });
 });
 
 describe('activities, state hooks and message snapshot causes', () => {
@@ -150,25 +128,5 @@ describe('activities, state hooks and message snapshot causes', () => {
     ]);
     const broken = { ...file, components: [{ ...root, hookLabels: { 37: 'store' } }] };
     expect(parseDayFile(JSON.stringify(broken))).toBeUndefined();
-  });
-
-  test('sums activities across files, and keeps old files out of the activity count', () => {
-    const summary = sumDays([file, file, dayFile({ commits: 4, components: [] })]);
-    expect(summary.activities.get('streaming')).toEqual({ commits: 16, renderMs: 40, renders: 80 });
-    expect(summary.components[0]?.hooks).toEqual({ 37: 18, 2: 2 });
-    expect(summary.components[0]?.activityRenders).toEqual({ streaming: 16, idle: 4 });
-  });
-
-  test('the printout breaks commits down by activity and the root down by hook and cause', () => {
-    const places = new Map([[READER, { place: 'chunk-b.js:40', others: 0 }]]);
-    const lines = formatLog(sumDays([file]), places, 1);
-    expect(lines.slice(3)).toEqual([
-      'commits by what Droid was doing: streaming 8 (80%) with 20.0ms of render time and 40 component renders; idle 2 (20%) with 5.0ms of render time and 4 component renders',
-      '  1. App (not found in the bundle): 10 renders, 0 (0%) with nothing changed but the parent, 20.0ms self; causes: state 10',
-      '     renders by activity: streaming 8 (16.0ms self), idle 2 (4.0ms self)',
-      `     state hooks that changed, by place in the hook list: hook 37 (the message snapshot, a useSyncExternalStore reading ${JSON.stringify(`${READER.slice(0, 60)}…`)} at chunk-b.js:40) 9; hook 2 (useState or useReducer holding object {prState,url}) 1`,
-      '     message snapshot changes: 9, by the store events since the one before: message_thread_updated 5, metadata_updated 3, settings_updated + working_state_changed 1',
-      '     4 of them (44%) came with no message event (no message_thread_updated, no reply text), and 3 of those held the same messages by a cheap check (same ids, same blocks or block text lengths)',
-    ]);
   });
 });

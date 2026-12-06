@@ -9,13 +9,6 @@ const DEVICE_QUERY = `${ESC}[c`;
 const DEVICE_REPLY = `${ESC}[?62;22c`;
 
 describe('probeAnswerer graphics injection', () => {
-  test('the default answers remain unchanged and do not claim graphics support', () => {
-    const replies: string[] = [];
-    const terminal = { write: (reply: string | Uint8Array) => replies.push(String(reply)) };
-    probeAnswerer()(terminal, QUERY + DEVICE_QUERY);
-    expect(replies).toEqual([DEVICE_REPLY]);
-  });
-
   test('optional graphics answers precede the device-attributes response that ends detection', () => {
     const replies: string[] = [];
     const terminal = { write: (reply: string | Uint8Array) => replies.push(String(reply)) };

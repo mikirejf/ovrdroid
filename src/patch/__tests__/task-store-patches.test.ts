@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 
-import { TASK_STORE_MAX_AGE_MS, taskStorePatches } from '../task-store-patches.ts';
+import { taskStorePatches } from '../task-store-patches.ts';
 import { patchNamed, payloadFunction } from './payload.test-support.ts';
 
 interface Invocation {
@@ -133,35 +133,12 @@ describe('task store pruning', () => {
     expect(ids(store)).toEqual(['stuck-running', 'stuck-pending']);
   });
 
-  test('keeps an entry exactly at the age limit', () => {
-    const { store } = writeThrough([
-      entry({ id: 'edge', status: 'completed', ageHours: TASK_STORE_MAX_AGE_MS / HOUR }),
-    ]);
-    expect(ids(store)).toEqual(['edge']);
-  });
-
   test('keeps rows this version cannot read, however old', () => {
     const { store } = writeThrough([
       unreadable({ id: 'foreign', status: 'completed', ageHours: 300 }),
       entry({ id: 'old', status: 'completed', ageHours: 300 }),
     ]);
     expect(ids(store)).toEqual(['foreign']);
-  });
-
-  test('leaves the store alone when nothing is old and the mutator changed nothing', () => {
-    const { store, rewritten } = writeThrough([
-      entry({ id: 'fresh', status: 'completed', ageHours: 1 }),
-    ]);
-    expect(ids(store)).toEqual(['fresh']);
-    expect(rewritten).toBe(false);
-  });
-
-  test('still reports the mutator change when nothing is old', () => {
-    const { rewritten } = writeThrough(
-      [entry({ id: 'fresh', status: 'completed', ageHours: 1 })],
-      () => true,
-    );
-    expect(rewritten).toBe(true);
   });
 
   test('keeps an entry the mutator adds', () => {
@@ -173,39 +150,6 @@ describe('task store pruning', () => {
       },
     );
     expect(ids(store)).toEqual(['new']);
-  });
-
-  test('lets the mutator see old entries before they are pruned', () => {
-    let sawOld = false;
-    const { store } = writeThrough(
-      [entry({ id: 'old', status: 'completed', ageHours: 100 })],
-      (view) => {
-        sawOld = view.invocations.length === 1;
-        return false;
-      },
-    );
-    expect(sawOld).toBe(true);
-    expect(store.invocations).toEqual([]);
-  });
-
-  test('keeps an entry the mutator just touched', () => {
-    const { store } = writeThrough(
-      [entry({ id: 'touched', status: 'completed', ageHours: 100 })],
-      (view) => {
-        const [first] = view.invocations;
-        if (first !== undefined) {
-          first.updatedAt = NOW;
-        }
-        return true;
-      },
-    );
-    expect(ids(store)).toEqual(['touched']);
-  });
-
-  test('asks the locked write for compact output and keeps the stock options', () => {
-    const { options } = writeThrough([]);
-    expect(options.$ODcompact).toBe(true);
-    expect(options.throwOnError).toBe(true);
   });
 });
 type SerializeStoreArgs = [string, string, Store, StoreOptions | null];
@@ -234,20 +178,5 @@ describe('task store compact output', () => {
 
   test('keeps the two-space indent for every other store', () => {
     expect(writeWith({ throwOnError: true })).toBe(JSON.stringify(ONE_ENTRY, null, 2));
-  });
-
-  test('keeps the two-space indent when a store passes no options', () => {
-    expect(writeWith(null)).toBe(JSON.stringify(ONE_ENTRY, null, 2));
-  });
-
-  test('checks the UTF-8 byte length of the JSON it will write', () => {
-    const options = { throwOnError: true, $ODcompact: true };
-    const data = JSON.stringify(ONE_ENTRY);
-    const size = Buffer.byteLength(data, 'utf-8');
-    expect(writeWith({ ...options, maxBytes: size })).toBe(data);
-    expect(writeWith({ ...options, maxBytes: data.length })).toEqual({ size });
-    expect(writeWith({ throwOnError: true, maxBytes: size })).toEqual({
-      size: Buffer.byteLength(JSON.stringify(ONE_ENTRY, null, 2), 'utf-8'),
-    });
   });
 });

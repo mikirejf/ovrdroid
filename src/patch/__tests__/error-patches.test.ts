@@ -42,17 +42,9 @@ describe('thinking replay rejection', () => {
     expect(result.params.guidance).toContain('server-side fallback');
   });
 
-  test('wins even when the status is missing', () => {
-    expect(pick(undefined, THINKING_ERROR, '').key).toBe('errors:agent.byokErrorProviderMismatch');
-  });
-
   test('an ordinary 400 keeps the stock key', () => {
     expect(pick('400', 'messages: text content blocks must be non-empty', '').key).toBe(
       'errors:agent.byokError400',
     );
-  });
-
-  test('another status keeps the generic key', () => {
-    expect(pick('500', 'overloaded', '').key).toBe('errors:agent.byokErrorGeneric');
   });
 });

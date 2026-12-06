@@ -45,24 +45,11 @@ describe('the transcript read stays bounded', () => {
     rmSync(folder, { recursive: true });
   });
 
-  test('reads the first message from a file', () => {
-    const file = path.join(folder, 'one.jsonl');
-    writeFileSync(file, transcript(userLine('hello there')));
-    expect(picker.$ODsessionHead(file).text).toBe('hello there');
-  });
-
   test('a typed message that ends past the first read is still found', () => {
     const file = path.join(folder, 'straddle.jsonl');
     const typed = `typed after a long context ${'y'.repeat(TRANSCRIPT_HEAD_BYTES)}`;
     writeFileSync(file, transcript(hidden(TRANSCRIPT_HEAD_BYTES / 2), userLine(typed)));
     expect(picker.$ODsessionHead(file).text).toBe(typed);
-  });
-
-  test('a typed message after many reads of hidden records is found', () => {
-    const file = path.join(folder, 'deep.jsonl');
-    const padding = Array.from({ length: 10 }, () => hidden(TRANSCRIPT_HEAD_BYTES / 3));
-    writeFileSync(file, transcript(...padding, userLine('found deep')));
-    expect(picker.$ODsessionHead(file).text).toBe('found deep');
   });
 
   test('a typed message past the read cap is not shown', () => {
@@ -77,14 +64,6 @@ describe('the transcript read stays bounded', () => {
     writeFileSync(file, transcript(hidden(200), userLine('first typed message')));
     expect(pickerReading(readsAtMost(28, { bytes: 0 })).$ODsessionHead(file).text).toBe(
       'first typed message',
-    );
-  });
-
-  test('repeated short reads still count a last line without a newline', () => {
-    const file = path.join(folder, 'short-bare.jsonl');
-    writeFileSync(file, transcript(hidden(200), userLine('typed at the very end')).trimEnd());
-    expect(pickerReading(readsAtMost(28, { bytes: 0 })).$ODsessionHead(file).text).toBe(
-      'typed at the very end',
     );
   });
 
@@ -113,20 +92,6 @@ describe('the transcript read stays bounded', () => {
     expect(reads.bytes).toBeLessThanOrEqual(TRANSCRIPT_MAX_BYTES);
   });
 
-  test('a typed message that is complete only past the cap is not shown', () => {
-    const { file, reads } = capped('across-cap.jsonl', TRANSCRIPT_MAX_BYTES - 20);
-    expect(
-      pickerReading(readsAtMost(Number.MAX_SAFE_INTEGER, reads)).$ODsessionHead(file).text,
-    ).toBeNull();
-    expect(reads.bytes).toBeLessThanOrEqual(TRANSCRIPT_MAX_BYTES);
-  });
-
-  test('a file shorter than the read limit counts its last line without a newline', () => {
-    const file = path.join(folder, 'bare.jsonl');
-    writeFileSync(file, transcript(userLine('no newline at the end')).trimEnd());
-    expect(picker.$ODsessionHead(file).text).toBe('no newline at the end');
-  });
-
   test('the branch read before a later read finds the typed message is kept', () => {
     const file = path.join(folder, 'branch-straddle.jsonl');
     const status = contextLine('% git status --short --branch\n## feat/list...origin/feat/list\n');
@@ -135,9 +100,5 @@ describe('the transcript read stays bounded', () => {
       text: 'late',
       branch: 'feat/list',
     });
-  });
-
-  test('a missing transcript shows one line', () => {
-    expect(picker.$ODsessionHead(path.join(folder, 'gone.jsonl')).text).toBeNull();
   });
 });

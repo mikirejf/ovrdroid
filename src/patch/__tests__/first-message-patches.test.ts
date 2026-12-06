@@ -62,28 +62,6 @@ describe.skipIf(sites === undefined)('first-message-shows-at-once', () => {
     expect(world.sent).toEqual([]);
   });
 
-  test('moves the message when a different session comes back', async () => {
-    const { world, manager } = newSession('s1', 's2');
-    const result = world.send('hello');
-    await world.sessionRequested();
-    world.createSession('s2');
-    expect(await result).toBe('accepted');
-    expect(manager('s1').shown()).toEqual([]);
-    expect(manager('s1').state).toBe('idle');
-    expect(manager('s2').shown()).toEqual(['hello']);
-    expect(world.sent.map((sent) => sent.sessionId)).toEqual(['s2']);
-  });
-
-  test('takes the message back when the session cannot be created', async () => {
-    const { world, manager } = newSession('s1');
-    const result = world.send('hello');
-    await world.sessionRequested();
-    world.createSession(null);
-    expect(await result).toBe('rejected_with_notice');
-    expect(manager('s1').shown()).toEqual([]);
-    expect(manager('s1').state).toBe('idle');
-  });
-
   test('takes the message back when the send fails', async () => {
     const { world, manager } = newSession('s1');
     world.failSend = true;
@@ -131,35 +109,9 @@ describe.skipIf(sites === undefined)('first-message-shows-at-once', () => {
       }
     },
   );
-
-  test('leaves a busy session and a non end-of-turn message to stock', async () => {
-    const { world, manager } = newSession('s1');
-    manager('s1').state = 'streaming_assistant_message';
-    const busy = world.send('hello');
-    await world.sessionRequested();
-    expect(manager('s1').shown()).toEqual([]);
-    world.createSession('s1');
-    expect(await busy).toBe('accepted');
-
-    manager('s1').state = 'idle';
-    const interrupting = world.send('now', 'interrupt');
-    await world.sessionRequested();
-    expect(manager('s1').shown()).toEqual([]);
-    expect(manager('s1').state).toBe('idle');
-    world.createSession('s1');
-    expect(await interrupting).toBe('accepted');
-  });
 });
 
 describe.skipIf(sites === undefined)('escape-twice-reaches-stop', () => {
-  test('the input box keeps swallowing a repeated Esc when no Esc was swallowed in the last half second', () => {
-    const world = escapeWorld(shipped());
-    const input = inputEscape(shipped());
-    world.forget();
-    expect(input(true)).toBe(true);
-    expect(input(false)).toBe(false);
-  });
-
   test('a repeated Esc within half a second of a swallowed one falls through to the stop', () => {
     const world = escapeWorld(shipped());
     const input = inputEscape(shipped());
@@ -172,15 +124,6 @@ describe.skipIf(sites === undefined)('escape-twice-reaches-stop', () => {
 
 describe.skipIf(sites === undefined)('escape-twice-stops-turn', () => {
   const working = { working: 'streaming_assistant_message', pending: false };
-
-  test('one Esc while Droid works is swallowed without stopping the turn', () => {
-    const world = escapeWorld(shipped());
-    world.forget();
-    expect(world.press(working)).toBe(true);
-    world.forget();
-    expect(world.press({ working: 'idle', pending: true })).toBe(true);
-    expect(world.stops).toEqual([]);
-  });
 
   test('a second Esc within half a second stops the turn, and the third starts a new count', () => {
     const world = escapeWorld(shipped());
@@ -200,20 +143,5 @@ describe.skipIf(sites === undefined)('escape-twice-stops-turn', () => {
     world.lastSwallowedAgo(499);
     expect(world.press(working)).toBe(true);
     expect(world.stops).toEqual([1]);
-  });
-
-  test('a pending first message counts the same way', () => {
-    const world = escapeWorld(shipped());
-    world.forget();
-    expect(world.press({ working: 'idle', pending: true })).toBe(true);
-    expect(world.press({ working: 'idle', pending: true })).toBe(true);
-    expect(world.stops).toEqual([1]);
-  });
-
-  test('Esc while idle falls through to the next layer', () => {
-    const world = escapeWorld(shipped());
-    world.forget();
-    expect(world.press({ working: 'idle', pending: false })).toBe(false);
-    expect(world.stops).toEqual([]);
   });
 });

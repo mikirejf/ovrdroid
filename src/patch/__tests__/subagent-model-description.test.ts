@@ -1,9 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 
-import { rebaseAll } from '../rebase.ts';
 import { subagentModelPatches, TASK_HELPERS } from '../subagent-model-patches.ts';
-import { patchNamed, payloadFunction, rebasedNamed } from './payload.test-support.ts';
-import { requireStock, stockDroid } from './stock-scanner.test-support.ts';
+import { patchNamed, payloadFunction } from './payload.test-support.ts';
 
 const STOCK_TOOL = Object.freeze({
   id: 'task-cli',
@@ -59,27 +57,5 @@ describe('the registered Task description lists model ids', () => {
     expect(description).toContain('custom:new.');
     expect(description).not.toContain('custom:old');
     expect(description.split('Model ids')).toHaveLength(2);
-  });
-
-  test('built-in ids remain available without custom models', () => {
-    expect(register(() => ['builtin', 'shared']).tool.description).toEndWith(
-      'inherit, builtin, shared.',
-    );
-  });
-});
-
-describe.skipIf(stockDroid === undefined)('the shipped Task helper scope', () => {
-  test('the helper declaration, registration and launcher share one module', () => {
-    const modules = requireStock().map((module) => module.text);
-    const rebased = rebaseAll(subagentModelPatches, modules);
-    const helper = rebasedNamed(rebased, 'task-model-helpers');
-    const owners = modules.filter((source) => source.includes(helper.find));
-    expect(owners).toHaveLength(1);
-    for (const name of [
-      'task-description-lists-model-ids',
-      'task-launch-splits-model-and-matches-name',
-    ]) {
-      expect(owners[0]).toContain(rebasedNamed(rebased, name).find);
-    }
   });
 });

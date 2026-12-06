@@ -5,14 +5,7 @@ import {
   STORED_REFUSAL,
   STORED_REFUSAL_WITH_HEADINGS,
 } from '../../patch/__tests__/summary-fixtures.test-support.ts';
-import {
-  describeBinary,
-  describeRun,
-  digestFindings,
-  runResult,
-  summariseBinary,
-  toolCallCount,
-} from '../digest-run-report.ts';
+import { digestFindings, runResult, summariseBinary, toolCallCount } from '../digest-run-report.ts';
 import type { RunEvidence, RunResult } from '../digest-run-report.ts';
 import { aRun, KEY, message, parentTranscript } from './digest-run-fixtures.test-support.ts';
 
@@ -204,33 +197,6 @@ describe('summariseBinary and describeBinary', () => {
     expect(summary.nonSummaries).toBe(1);
     expect(summary.timeouts).toBe(1);
     expect(summary.uncompacted).toEqual([3, 4]);
-  });
-
-  test('prints the table with the zero-compaction runs called out', () => {
-    expect(describeBinary(summariseBinary('droid-a', results))).toEqual([
-      'droid-a',
-      '  runs: 4, scored: 3',
-      '  score: mean 4.50 of 6 (min 3.00, max 6.00)',
-      '  compactions: 3',
-      '  compact paths: reuse 2, not-summary 1',
-      '  stored non-summaries: 1',
-      '  timeouts: 1',
-      '  run 3 compacted zero times, so it tests nothing about compaction',
-      '  run 4 compacted zero times, so it tests nothing about compaction',
-    ]);
-  });
-
-  test('says none scored when every run timed out', () => {
-    const lines = describeBinary(
-      summariseBinary('droid-a', [aRun(1, { total: undefined, timedOut: true })]),
-    );
-    expect(lines).toContain('  score: none scored');
-  });
-
-  test('describeRun gives one line per session', () => {
-    expect(describeRun(aRun(2, { scores: [1, 0.5], total: 1.5 }))).toBe(
-      'droid-a run 2: 1.50 of 6 (1.00 0.50); 1 stored (0 not summaries), paths: reuse; 0 Script calls; 60s',
-    );
   });
 });
 

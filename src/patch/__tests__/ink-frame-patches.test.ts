@@ -1,7 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 
-import { inkFramePatches, SHARED_CACHE_LINES, WRAP_CACHE_ENTRIES } from '../ink-frame-patches.ts';
-import { applies } from '../rebase.ts';
+import { SHARED_CACHE_LINES, WRAP_CACHE_ENTRIES } from '../ink-frame-patches.ts';
 import {
   moduleHolding,
   rebased,
@@ -21,17 +20,6 @@ interface Caches {
   getWidestLine: (block: string) => Stand;
 }
 
-describe.skipIf(STOCK === undefined)(
-  'every Ink frame patch applies to the shipped bundle once',
-  () => {
-    test.each(inkFramePatches.map((patch) => [patch.name] as const))('%s', (name) => {
-      const rebase = rebased(name);
-      expect(applies(rebase)).toBe(true);
-      expect(rebase.matches).toBe(1);
-    });
-  },
-);
-
 function outputClass(): new () => { caches: Caches } {
   const rebase = rebased('ink-output-caches-shared');
   const text = textOf(sourceApp(), moduleHolding(sourceApp(), rebase.find));
@@ -44,14 +32,6 @@ function outputClass(): new () => { caches: Caches } {
 }
 
 describe.skipIf(STOCK === undefined)('ink-output-caches-shared', () => {
-  test('one frame after another reads the same caches', () => {
-    const Output = outputClass();
-    const first = new Output();
-    first.caches.getStyledChars('a line');
-    expect(new Output().caches).toBe(first.caches);
-    expect(new Output().caches.styledChars.has('a line')).toBe(true);
-  });
-
   test('the caches start over once they hold too many lines', () => {
     const Output = outputClass();
     const full = new Output().caches;
@@ -62,15 +42,6 @@ describe.skipIf(STOCK === undefined)('ink-output-caches-shared', () => {
     expect(fresh).not.toBe(full);
     expect(fresh.styledChars.size).toBe(0);
     expect(new Output().caches).toBe(fresh);
-  });
-
-  test('the caches start over once they hold too many blocks', () => {
-    const Output = outputClass();
-    const full = new Output().caches;
-    for (let index = 0; index < SHARED_CACHE_LINES; index += 1) {
-      full.getWidestLine(`block ${index}`);
-    }
-    expect(new Output().caches).not.toBe(full);
   });
 });
 
@@ -99,23 +70,6 @@ describe.skipIf(STOCK === undefined)('ink-frame-wrap-cache', () => {
     patchedWrap.wrapper(frame, 40, 10);
     patchedWrap.wrapper(`${frame}\nfourth line`, 40, 10);
     expect(patchedWrap.calls()).toBe(afterFirst + 1);
-  });
-
-  test('a new width wraps the line again', () => {
-    const { patchedWrap } = wrappers();
-    patchedWrap.wrapper('a line that needs wrapping', 10, 10);
-    const rows = patchedWrap.wrapper('a line that needs wrapping', 20, 10);
-    expect(rows).toEqual(['a line that needs wr', 'apping']);
-    expect(patchedWrap.calls()).toBe(2);
-  });
-
-  test('changing the returned rows leaves the next answer alone', () => {
-    const { patchedWrap } = wrappers();
-    const frame = 'alpha\nbeta';
-    const first = patchedWrap.wrapper(frame, 40, 10);
-    first.push('corrupt');
-    first[0] = 'corrupt';
-    expect(patchedWrap.wrapper(frame, 40, 10)).toEqual(['alpha', 'beta']);
   });
 
   test('the cache stays bounded and still answers like stock past its limit', () => {

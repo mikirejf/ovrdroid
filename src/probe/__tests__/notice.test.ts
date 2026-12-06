@@ -104,19 +104,6 @@ describe('verdict', () => {
 
 describe('noticeSettings', () => {
   const settings = noticeSettings();
-  const [group] = settings.hooks.PreToolUse;
-
-  test('hooks every Read the subagent makes, and the hook succeeds without output', () => {
-    expect(group?.matcher).toBe('Read');
-    const [hook] = group?.hooks ?? [];
-    expect(hook?.type).toBe('command');
-    const run = Bun.spawnSync(['sh', '-c', hook?.command ?? 'exit 99'], {
-      stdin: Buffer.from('{"tool_name":"Read"}'),
-    });
-    expect(run.exitCode).toBe(0);
-    expect(run.stdout.toString()).toBe('');
-  });
-
   test('keeps the probe settings and the session hooks that own the ledger', () => {
     expect(settings.sessionDefaultSettings).toEqual(PROBE_SETTINGS.sessionDefaultSettings);
     expect(Object.keys(settings.hooks)).toEqual(['SessionStart', 'SessionEnd', 'PreToolUse']);

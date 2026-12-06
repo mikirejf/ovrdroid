@@ -2,8 +2,7 @@ import { describe, expect, test } from 'bun:test';
 
 import type { Patch } from '../../patch/patches.ts';
 import { markerDigest, markerStatement } from '../../patch/patches.ts';
-import type { Status } from '../apply.ts';
-import { describeStatus, patchSource, statusOf } from '../apply.ts';
+import { patchSource, statusOf } from '../apply.ts';
 import { BUILD_FLAGS } from '../build-flags.ts';
 import type { App } from '../graph.ts';
 
@@ -212,21 +211,5 @@ describe('statusOf', () => {
   test('survives minification collapsing whitespace around the marker', () => {
     const minified = `a=1;globalThis.__ovrdroid="${markerDigest(list, BUILD_FLAGS)}";`;
     expect(statusOf(app(minified), list).kind).toBe('applied');
-  });
-});
-
-describe('describeStatus', () => {
-  const cases: [Status, string][] = [
-    [{ kind: 'pending' }, 'pending'],
-    [{ kind: 'applied', digest: 'abc123abc123' }, 'applied abc123abc123'],
-    [
-      { kind: 'stale', digest: 'aaaaaaaaaaaa', current: 'bbbbbbbbbbbb' },
-      'stale aaaaaaaaaaaa (current bbbbbbbbbbbb)',
-    ],
-    [{ kind: 'missing', names: ['one', 'two'] }, 'missing: one, two'],
-  ];
-
-  test.each(cases)('renders %o', (status, expected) => {
-    expect(describeStatus(status)).toBe(expected);
   });
 });

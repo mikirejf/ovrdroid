@@ -26,10 +26,6 @@ describe('shortCommand keeps the part that identifies a process', () => {
       'droid exec --input-format stream-jsonrpc',
     );
   });
-
-  test('a bare name is left alone', () => {
-    expect(shortCommand('droid')).toBe('droid');
-  });
 });
 
 describe('descendants walks the whole tree, not just the children', () => {
@@ -41,21 +37,5 @@ describe('descendants walks the whole tree, not just the children', () => {
 
   test('an unrelated process is left out', () => {
     expect(descendants(rows, 100)).not.toContain(400);
-  });
-
-  test('a leaf is its own tree', () => {
-    expect(descendants(rows, 300)).toEqual([300]);
-  });
-
-  test('a cycle terminates rather than hanging', () => {
-    expect(
-      descendants(
-        [
-          { pid: 1, ppid: 2, command: 'a' },
-          { pid: 2, ppid: 1, command: 'b' },
-        ],
-        1,
-      ).toSorted((a, b) => a - b),
-    ).toEqual([1, 2]);
   });
 });

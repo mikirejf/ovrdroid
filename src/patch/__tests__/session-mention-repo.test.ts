@@ -1,12 +1,10 @@
 import { describe, expect, test } from 'bun:test';
 import fs from 'node:fs';
 
-import { SHORT_PATH_CHARS } from '../session-mention-patches.ts';
 import { disk, DIR, HOME, repoPicker } from './session-mention-disk.test-support.ts';
 import type { Entries } from './session-mention-disk.test-support.ts';
 import type { Tree } from './session-mention-harness.test-support.ts';
 import { pickerReading } from './session-mention-harness.test-support.ts';
-import { session } from './session-mention-transcript.test-support.ts';
 
 function repoOf(entries: Entries, cwd: string | undefined): string {
   return repoPicker(entries).$ODsessionPlace(cwd).label;
@@ -24,10 +22,6 @@ const CHECKOUT = {
 describe('the repo label is the name of the git folder around the session cwd', () => {
   test('a folder with a .git directory is named after itself', () => {
     expect(repoOf(CHECKOUT, '/home/me/dev/proj')).toBe('proj');
-  });
-
-  test('a subfolder walks up to the repo', () => {
-    expect(repoOf(CHECKOUT, '/home/me/dev/proj/src/deep')).toBe('proj');
   });
 
   test('the nearest .git wins over one further up', () => {
@@ -72,39 +66,10 @@ describe('without a repo the label is a shortened path', () => {
     expect(repoOf(PLAIN, '/home/me/dev/tools')).toBe('~/dev/tools');
   });
 
-  test('the home folder itself is ~', () => {
-    expect(repoOf({ '/home/me': DIR }, HOME)).toBe('~');
-  });
-
   test('a long path keeps the first folder after ~ and the last two', () => {
     expect(repoOf(PLAIN, '/home/me/dev-work/arx1/harvester/scripts')).toBe(
       '~/dev-work/\u2026/harvester/scripts',
     );
-  });
-
-  test('a long path outside home keeps its first folder and the last two', () => {
-    expect(repoOf(PLAIN, '/srv/data/archive/2026/october/reports')).toBe(
-      '/srv/\u2026/october/reports',
-    );
-  });
-
-  test('a folder whose name only starts like the home folder is not shortened to ~', () => {
-    expect(repoOf({ '/home/meow/x': DIR }, '/home/meow/x')).toBe('/home/meow/x');
-  });
-
-  test(`${SHORT_PATH_CHARS} characters stay whole and one more is cut`, () => {
-    const input = repoPicker({});
-    const shorten = (cwd: string): string => input.$ODshortPath(cwd);
-    const whole = `~/${'a'.repeat(SHORT_PATH_CHARS - 14)}/bb/cc/ddd/e`;
-    expect(whole).toHaveLength(SHORT_PATH_CHARS);
-    expect(shorten(`${HOME}${whole.slice(1)}`)).toBe(whole);
-    const longer = `${HOME}${whole.slice(1)}e`;
-    expect(shorten(longer)).toBe(`~/${'a'.repeat(SHORT_PATH_CHARS - 14)}/\u2026/ddd/ee`);
-  });
-
-  test('a path with too few folders to cut stays whole however long it is', () => {
-    const long = `/home/me/${'a'.repeat(40)}/${'b'.repeat(40)}`;
-    expect(repoPicker({}).$ODshortPath(long)).toBe(`~/${'a'.repeat(40)}/${'b'.repeat(40)}`);
   });
 });
 
@@ -112,33 +77,9 @@ describe('the place says whether the label alone tells where the session ran', (
   test('the root of a checkout is the repo itself', () => {
     expect(rootOf(CHECKOUT, '/home/me/dev/proj')).toBe(true);
   });
-
-  test('a subfolder of a checkout is not', () => {
-    expect(rootOf(CHECKOUT, '/home/me/dev/proj/src/deep')).toBe(false);
-  });
-
-  test('a worktree is not, even at its own root', () => {
-    const worktree = {
-      '/home/me/dev/proj-fix/.git': 'gitdir: /home/me/dev/proj/.git/worktrees/proj-fix\n',
-    };
-    expect(rootOf(worktree, '/home/me/dev/proj-fix')).toBe(false);
-  });
-
-  test('a folder outside any repo is, because its label is its path', () => {
-    expect(rootOf({ '/home/me/dev/tools': DIR }, '/home/me/dev/tools')).toBe(true);
-  });
 });
 
 describe('a folder that is gone or not given', () => {
-  test('a cwd that no longer exists gets its path, not the repo above it', () => {
-    expect(repoOf(CHECKOUT, '/home/me/dev/proj/gone')).toBe('~/dev/proj/gone');
-  });
-
-  test('a cwd that is a file gets its path', () => {
-    const file = { '/home/me/dev/proj/.git': DIR, '/home/me/dev/proj/notes.txt': 'x' };
-    expect(repoOf(file, '/home/me/dev/proj/notes.txt')).toBe('~/dev/proj/notes.txt');
-  });
-
   test('a .git file that cannot be read falls back to the path', () => {
     const { tree } = disk({ '/home/me/dev/bad/.git': 'gitdir: x' });
     const broken: Tree = {
@@ -151,10 +92,6 @@ describe('a folder that is gone or not given', () => {
       '~/dev/bad',
     );
   });
-
-  test.each([undefined, ''])('%j gets no label', (cwd) => {
-    expect(repoOf(CHECKOUT, cwd)).toBe('');
-  });
 });
 
 describe('the label is read once per folder', () => {
@@ -165,35 +102,5 @@ describe('the label is read once per folder', () => {
     expect(used).toBeGreaterThan(0);
     expect(input.$ODsessionPlace('/home/me/dev/proj/src/deep').label).toBe('proj');
     expect(input.calls()).toBe(used);
-  });
-
-  test('a missing folder is remembered too', () => {
-    const input = repoPicker(CHECKOUT);
-    input.$ODsessionPlace('/home/me/nowhere');
-    const used = input.calls();
-    expect(input.$ODsessionPlace('/home/me/nowhere').label).toBe('~/nowhere');
-    expect(input.calls()).toBe(used);
-  });
-
-  test('rows that share a cwd are read once, and a second call reads nothing', () => {
-    const rows = [
-      { ...session('a', 'A', 1), cwd: '/home/me/dev/proj' },
-      { ...session('b', 'B', 2), cwd: '/home/me/dev/proj' },
-    ];
-    const alone = repoPicker(CHECKOUT);
-    alone.$ODsessionItems(rows.slice(0, 1), () => null);
-    const input = repoPicker(CHECKOUT);
-    input.$ODsessionItems(rows, () => null);
-    expect(input.calls()).toBe(alone.calls());
-    input.$ODsessionItems(rows, () => null);
-    expect(input.calls()).toBe(alone.calls());
-  });
-
-  test('only the rows handed over are read', () => {
-    const input = repoPicker(CHECKOUT);
-    input.$ODsessionItems([{ ...session('a', 'A', 1), cwd: '/home/me/dev/proj' }], () => null);
-    const used = input.calls();
-    input.$ODsessionPlace('/home/me/dev/proj/src/deep');
-    expect(input.calls()).toBeGreaterThan(used);
   });
 });

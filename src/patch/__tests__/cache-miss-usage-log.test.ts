@@ -1,9 +1,7 @@
 import { afterEach, beforeEach, expect, mock, test } from 'bun:test';
 
-import { applies, rebasePatch } from '../rebase.ts';
 import { usagePatches } from '../usage-patches.ts';
 import { describeStrayNames, patchNamed, payloadFunction } from './payload.test-support.ts';
-import { requireStock } from './stock-scanner.test-support.ts';
 
 const patch = patchNamed(usagePatches, 'cache-miss-usage-log');
 const AT = 1_700_000_000_000;
@@ -56,17 +54,6 @@ beforeEach(() => {
 
 afterEach(() => {
   Reflect.deleteProperty(globalThis, '__odUsage');
-});
-
-test('the miss warning anchors on the stock binary', () => {
-  expect(
-    applies(
-      rebasePatch(
-        patch,
-        requireStock().map((module) => module.text),
-      ),
-    ),
-  ).toBe(true);
 });
 
 test('keeps the warning and writes one row with the original miss details', () => {

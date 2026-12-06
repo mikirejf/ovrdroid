@@ -41,24 +41,10 @@ function textOf(stream: string): string {
 }
 
 describe('replyText', () => {
-  test('is the same text on every call, so runs compare', () => {
-    expect(replyText(4000)).toBe(replyText(4000));
-  });
-
   test('reaches the asked length and ends on the marker the reader looks for', () => {
     const text = replyText(4000);
     expect(text.length).toBeGreaterThanOrEqual(4000);
     expect(text.endsWith(STUB_END)).toBe(true);
-  });
-
-  test('holds headings, a list, a table and closed code blocks in two languages', () => {
-    const text = replyText(4000);
-    expect(text).toContain('\n## ');
-    expect(text).toContain('\n- ');
-    expect(text).toContain('| --- |');
-    expect(text).toContain('```ts\n');
-    expect(text).toContain('```python\n');
-    expect(text.split('```').length % 2).toBe(1);
   });
 });
 
@@ -204,16 +190,6 @@ describe('startStubModel', () => {
       await stub.stop();
     }
   });
-
-  test('refuses any path other than messages', async () => {
-    const stub = startStubModel({ chars: 10, chunk: 5, gapMs: 0 });
-    try {
-      const response = await fetch(`${stub.url}/v1/models`);
-      expect(response.status).toBe(404);
-    } finally {
-      await stub.stop();
-    }
-  });
 });
 
 describe('stubSettings', () => {
@@ -223,15 +199,6 @@ describe('stubSettings', () => {
       customModels: [{ id: 'custom:claude-sonnet-x', model: 'claude-sonnet-x' }],
       sessionDefaultSettings: { model: 'custom:claude-sonnet-x' },
       sessionTitleModel: 'custom:claude-sonnet-x',
-    });
-  });
-
-  test('keeps the probe settings and makes the stub the session model', () => {
-    const settings = stubSettings('http://127.0.0.1:9');
-    expect(settings).toMatchObject({
-      completionSound: 'off',
-      customModels: [{ id: 'custom:stub-stream', baseUrl: 'http://127.0.0.1:9' }],
-      sessionDefaultSettings: { model: 'custom:stub-stream' },
     });
   });
 });

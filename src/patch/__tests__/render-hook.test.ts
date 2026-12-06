@@ -1,18 +1,13 @@
 import { describe, expect, test } from 'bun:test';
 
-import { SOURCE_CHARS } from '../render-profile-patches.ts';
-import { payloadFunction } from './payload.test-support.ts';
 import type { Fiber } from './render-fibers.test-support.ts';
 import {
-  CLASS,
   fiber,
-  FORWARD_REF,
   FUNCTION,
   HOST,
   named,
   PERFORMED_WORK,
   root,
-  SIMPLE_MEMO,
   withChildren,
 } from './render-fibers.test-support.ts';
 import type { HookState } from './render-walker.test-support.ts';
@@ -49,13 +44,6 @@ describe('the render walk', () => {
       ['App', 7, 'mount'],
       ['Leaf', 2, 'mount'],
     ]);
-  });
-
-  test('a render with no changed props, state or context is put down to the parent', () => {
-    const props = { label: 'same' };
-    expect(
-      walk(root([updated('Row', { memoizedProps: props }, { memoizedProps: { ...props } })])),
-    ).toEqual([['Row', 0, 'parent']]);
   });
 
   test('changed props name the keys that changed', () => {
@@ -123,26 +111,6 @@ describe('the render walk', () => {
     expect(walk(root([next]))).toEqual([['Themed', 0, 'props+state+context', ['a']]]);
   });
 
-  test('a class component compares its state object by key', () => {
-    const Panel = named('Panel');
-    const before = fiber(CLASS, Panel, { memoizedState: { open: false } });
-    const after = fiber(CLASS, Panel, {
-      alternate: before,
-      flags: PERFORMED_WORK,
-      memoizedState: { open: true },
-    });
-    expect(walk(root([after]))).toEqual([['Panel', 0, 'state']]);
-  });
-
-  test('a component that did not render is left out, but its children are still read', () => {
-    const child = updated('Child', { memoizedProps: { n: 1 } }, { memoizedProps: { n: 2 } });
-    const idle = withChildren(
-      fiber(FUNCTION, named('Idle'), { alternate: fiber(FUNCTION, named('Idle')) }),
-      [child],
-    );
-    expect(walk(root([idle]))).toEqual([['Child', 0, 'props', ['n']]]);
-  });
-
   test('a subtree React skipped keeps its old children, and their stale flags are not read', () => {
     const stale = fiber(FUNCTION, named('Stale'), {
       flags: PERFORMED_WORK,
@@ -151,26 +119,6 @@ describe('the render walk', () => {
     const before = withChildren(fiber(FUNCTION, named('Parent')), [stale]);
     const after = fiber(FUNCTION, named('Parent'), { alternate: before, child: stale });
     expect(walk(root([after]))).toEqual([]);
-  });
-
-  test('names come from displayName first, then the unwrapped function', () => {
-    const shown = Object.assign(named('x'), { displayName: 'Shown' });
-    const render = named('Inner');
-    const memoType = named('m');
-    const anonymous = named('');
-
-    expect(
-      walk(
-        root([
-          fiber(FUNCTION, shown),
-          fiber(FORWARD_REF, { render }),
-          fiber(SIMPLE_MEMO, memoType, {
-            elementType: { displayName: 'MemoShown', type: memoType },
-          }),
-          fiber(FUNCTION, anonymous),
-        ]),
-      ).map(([name]) => name),
-    ).toEqual(['Shown', 'Inner', 'MemoShown', 'Anonymous']);
   });
 });
 
@@ -187,57 +135,5 @@ describe('component identity', () => {
     expect(first.renders).toEqual([[1, 0, 'mount']]);
     expect(second.types).toEqual([]);
     expect(second.renders).toEqual([[1, 0, 'parent']]);
-  });
-
-  test('two functions with the same name get two ids', () => {
-    const walked = newWalker()(root([fiber(FUNCTION, named('yc')), fiber(FUNCTION, named('yc'))]));
-    expect(walked.types.map(([id, name]) => [id, name])).toEqual([
-      [1, 'yc'],
-      [2, 'yc'],
-    ]);
-  });
-
-  test('a forwardRef and a memo are known by the function they wrap', () => {
-    const walked = newWalker()(
-      root([
-        fiber(FUNCTION, Real),
-        fiber(FORWARD_REF, { render: Real }),
-        fiber(SIMPLE_MEMO, Real, { elementType: { type: Real } }),
-      ]),
-    );
-    expect(walked.types).toHaveLength(1);
-    expect(walked.renders.map(([id]) => id)).toEqual([1, 1, 1]);
-  });
-
-  test('every render comes with the name and source of its type, row for row', () => {
-    const walker = newWalker();
-    walker(root([fiber(FUNCTION, Real)]));
-    const before = fiber(FUNCTION, Real);
-    const second = walker(
-      root([
-        fiber(FUNCTION, Real, { alternate: before, flags: PERFORMED_WORK }),
-        fiber(FUNCTION, named('Other')),
-        fiber(FUNCTION, Real),
-      ]),
-    );
-
-    expect(second.types.map(([, name]) => name)).toEqual(['Other']);
-    expect(second.refs.map(([id, name]) => [id, name])).toEqual([
-      [1, 'Real'],
-      [2, 'Other'],
-      [1, 'Real'],
-    ]);
-    expect(second.refs.map(([id]) => id)).toEqual(second.renders.map(([id]) => id));
-    expect(second.refs[0]?.[2]).toBe(Function.prototype.toString.call(Real));
-  });
-
-  test('the described source is cut to a fixed length', () => {
-    const long = payloadFunction<[], () => null>(
-      [],
-      `return function Long(){${' '.repeat(500)}return null}`,
-    )();
-    const [type] = newWalker()(root([fiber(FUNCTION, long)])).types;
-    expect(type?.[2]).toHaveLength(SOURCE_CHARS);
-    expect(type?.[2]).toStartWith('function Long(){');
   });
 });

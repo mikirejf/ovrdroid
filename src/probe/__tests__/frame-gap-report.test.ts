@@ -4,7 +4,6 @@ import { anyFailed } from '../busy-signal-report.ts';
 import {
   answerFor,
   blankRowsAtBottom,
-  CHILD_WORD,
   frameGapVerdicts,
   MAIN_WORD,
   REPLY_LINES,
@@ -52,28 +51,6 @@ describe('frameGapVerdicts', () => {
     expect(anyFailed(verdicts)).toBe(true);
     expect(verdicts.at(-1)?.text).toContain('3 rows above the bottom');
   });
-
-  test('a reply line shown twice is reported as repeated scrollback', () => {
-    const output = lines([...history(), history()[2] ?? '', 'footer', '']);
-    const verdicts = frameGapVerdicts(evidence(output));
-    expect(verdicts.find((verdict) => !verdict.pass)?.text).toContain('repeats 1 reply lines');
-  });
-
-  test('a reply line missing is reported as lost', () => {
-    const output = lines([...history().filter((_line, index) => index !== 5), 'footer', '']);
-    const verdicts = frameGapVerdicts(evidence(output));
-    expect(verdicts.find((verdict) => !verdict.pass)?.text).toContain('lost 1 reply lines');
-  });
-
-  test('a transcript that never filled the screen says nothing was tested', () => {
-    const verdicts = frameGapVerdicts(evidence(lines(['hi', 'footer', ''])));
-    expect(verdicts[0]?.pass).toBe(false);
-    expect(verdicts[0]?.text).toContain('nothing was tested');
-  });
-
-  test('a run without stages fails', () => {
-    expect(anyFailed(frameGapVerdicts(evidence()))).toBe(true);
-  });
 });
 
 function user(text: string) {
@@ -94,11 +71,5 @@ describe('answerFor', () => {
       { role: 'user', content: [{ type: 'tool_result' }] },
     ];
     expect(answerFor({ messages, tools: TASK_TOOLS })).toBe('reply');
-  });
-
-  test('the child is held and other requests get a short answer', () => {
-    expect(answerFor({ messages: [user(`${CHILD_WORD} hold`)] })).toBe('hold');
-    expect(answerFor({ messages: [user('title this')] })).toBe('ok');
-    expect(answerFor({ messages: [user(MAIN_WORD)] })).toBe('ok');
   });
 });

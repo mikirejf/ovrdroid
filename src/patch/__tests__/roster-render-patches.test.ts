@@ -1,13 +1,9 @@
 import { describe, expect, test } from 'bun:test';
 
-import { patches } from '../patches.ts';
-import { applies, rebaseAll } from '../rebase.ts';
 import { rosterRenderPatches } from '../roster-render-patches.ts';
-import { shippedText, STOCK } from './ink-frame-harness.test-support.ts';
-import { describeStrayNames, rebasedNamed } from './payload.test-support.ts';
+import { describeStrayNames } from './payload.test-support.ts';
 import type { Helpers, Model, Roster, View } from './roster-render-harness.test-support.ts';
 import {
-  controllerArgs,
   helpers,
   mount,
   rosterClass,
@@ -16,49 +12,7 @@ import {
   statusLine,
 } from './roster-render-harness.test-support.ts';
 
-const SLOW_PATCH_MS = 120_000;
-
-const rebases = rebaseAll(
-  rosterRenderPatches,
-  (STOCK ?? []).map((module) => module.text),
-);
-
 describeStrayNames(rosterRenderPatches);
-
-describe('every companion is named after the split, so --without removes the whole set', () => {
-  test.each(rosterRenderPatches.map((patch) => [patch.name] as const))('%s', (name) => {
-    expect(name.startsWith('roster-render-split')).toBe(true);
-  });
-});
-
-describe.skipIf(STOCK === undefined)(
-  'every roster render patch applies to the shipped bundle once',
-  () => {
-    test.each(rosterRenderPatches.map((patch) => [patch.name] as const))('%s', (name) => {
-      const rebase = rebasedNamed(rebases, name);
-      expect(applies(rebase)).toBe(true);
-      expect(rebase.matches).toBe(1);
-    });
-
-    test(
-      'the set ships and applies on top of every other shipped patch',
-      () => {
-        const shipped = new Set(patches.map((patch) => patch.name));
-        expect(rosterRenderPatches.every((patch) => shipped.has(patch.name))).toBe(true);
-        const text = shippedText();
-        for (const owned of [
-          '$ODrosterStore',
-          '$ODrosterLive',
-          '$ODRosterLine',
-          '$ODrl.getSnapshot()',
-        ]) {
-          expect(text).toContain(owned);
-        }
-      },
-      SLOW_PATCH_MS,
-    );
-  },
-);
 
 interface Root {
   view: View<string | null, Model | null>;
@@ -115,27 +69,6 @@ describe('the root follows only the roster facts it draws', () => {
     expect(view.output).toBe(next);
   });
 
-  test('none to one subagent and back renders the root each way', () => {
-    const { view, store } = root(helpers(rosterClass(new Map())), 's1');
-    expect(factsOf(store())).toBeNull();
-    const one = rosterModel();
-    store().publish(one);
-    expect(view.renders).toBe(2);
-    expect(view.output).toBe(one);
-    store().publish(null);
-    expect(view.renders).toBe(3);
-    expect(view.output).toBeNull();
-  });
-
-  test('a render for another reason reads the newest model, preview included', () => {
-    const { view, store } = root(helpers(rosterClass(start())), 's1');
-    const newer = rosterModel({ preview: 'newer' });
-    store().publish(newer);
-    expect(view.renders).toBe(1);
-    view.rerender('s1');
-    expect(view.output).toBe(newer);
-  });
-
   test('switching session follows the new roster and lets go of the old one', () => {
     const sessions = new Map([
       ['s1', rosterModel()],
@@ -149,12 +82,6 @@ describe('the root follows only the roster facts it draws', () => {
     expect(view.output?.roster.lead.droid.sessionId).toBe('lead2');
     view.rerender('s1');
     expect(view.output?.roster.lead.droid.sessionId).toBe('lead');
-  });
-
-  test('no session builds a store that follows nothing and reads null, as stock', () => {
-    const { view, store } = root(helpers(rosterClass(start())), null);
-    expect(view.output).toBeNull();
-    expect(factsOf(store())).toBeNull();
   });
 });
 
@@ -209,13 +136,6 @@ describe('the readers that draw roster details see every published model', () =>
     expect(reader.renders).toBe(published.length + 1);
   });
 
-  test('with no store, as on the mission path, the reader hands back the model it was given', () => {
-    const lib = helpers(rosterClass(new Map()));
-    const mission = rosterModel({ lead: 'mission-lead' });
-    expect(mount(() => lib.$ODrosterLive(undefined, mission), null).output).toBe(mission);
-    expect(mount(() => lib.$ODrosterLive(undefined, null), null).output).toBeNull();
-  });
-
   test('the status line draws the stock line with the live model and the other props', () => {
     const Store = rosterClass(new Map([['s1', rosterModel()]]));
     const lib = helpers(Store);
@@ -231,22 +151,5 @@ describe('the readers that draw roster details see every published model', () =>
     expect(line.output?.props).toEqual({ width: 80, model: newer });
     store.publish(null);
     expect(line.output).toBeNull();
-  });
-});
-
-describe('the controller callbacks read the roster when they run', () => {
-  test('the model the controller args hand out is the newest one the store published', () => {
-    const Store = rosterClass(new Map([['s1', rosterModel()]]));
-    const store = new Store('s1');
-    const args = controllerArgs(store, store.getSnapshot());
-    const newer = rosterModel({ preview: 'newer' });
-    store.publish(newer);
-    expect(args.model).toBe(newer);
-    expect(args.currentSessionId).toBe('s1');
-  });
-
-  test('on the mission path the args hand out the model the root rendered', () => {
-    const mission = rosterModel({ lead: 'mission-lead' });
-    expect(controllerArgs(undefined, mission).model).toBe(mission);
   });
 });

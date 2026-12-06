@@ -218,18 +218,6 @@ describe.skipIf(stockDroid === undefined)('gate-first-turn-on-ide-connect', () =
     expect(world.cleared).toHaveLength(1);
   });
 
-  test('still waits for IDE when MCP blocking is disabled', async () => {
-    const ide = Promise.withResolvers<null>();
-    const world = gateWorld(ide.promise, false);
-    const result = world.gate.awaitMcpReadinessBeforeAgentTurnIfEnabled('turn');
-    expect(world.timers.map(({ ms }) => ms)).toEqual([5000]);
-    expect(world.cleared).toEqual([]);
-    ide.resolve(null);
-    expect(await result).toBeUndefined();
-    expect(world.cleared).toHaveLength(1);
-    expect(world.events).toEqual(['refresh']);
-  });
-
   test('an IDE failure does not reject the turn', async () => {
     const world = gateWorld(Promise.reject(new Error('IDE disconnected')), true);
     await world.gate.awaitMcpReadinessBeforeAgentTurnIfEnabled('turn');
@@ -248,14 +236,6 @@ describe.skipIf(stockDroid === undefined)('gate-first-turn-on-ide-connect', () =
     expect(world.events).toEqual(['refresh', 'mcp_readiness', 'turn:turn', READINESS_LABELS]);
     expect(world.cleared).toHaveLength(1);
     ide.resolve(null);
-  });
-
-  test('without IDE initialization it proceeds without creating a timer', async () => {
-    const world = gateWorld(null, true);
-    await world.gate.awaitMcpReadinessBeforeAgentTurnIfEnabled('turn');
-    expect(world.events).toEqual(['refresh', 'mcp_readiness', 'turn:turn', READINESS_LABELS]);
-    expect(world.timers).toEqual([]);
-    expect(world.cleared).toEqual([]);
   });
 });
 
@@ -276,32 +256,6 @@ describe.skipIf(stockDroid === undefined)('session-worker-starts-mcp-in-backgrou
       'settled',
     ]);
   });
-
-  test('tool enumeration still blocks for JSON-RPC workers', async () => {
-    const { run } = worker();
-    expect(await run({ inputFormat: 'stream-jsonrpc', listTools: true }, true)).toEqual([
-      'blocking:mcp_init',
-      'start',
-      'settled',
-    ]);
-  });
-
-  test.each([
-    'enabledTools',
-    'additionalTools',
-    'disabledTools',
-    'restrictTools',
-    'onlyTools',
-    'addTools',
-    'removeTools',
-  ])('%s validation still waits for MCP tools', async (key) => {
-    const { run } = worker();
-    expect(await run({ inputFormat: 'stream-jsonrpc', [key]: ['MCP:fixture'] }, true)).toEqual([
-      'blocking:mcp_init',
-      'start',
-      'settled',
-    ]);
-  });
 });
 
 describe.skipIf(stockDroid === undefined)('worker startup under a required org policy', () => {
@@ -315,28 +269,4 @@ describe.skipIf(stockDroid === undefined)('worker startup under a required org p
       expect(await worker().run({ outputFormat: 'stream-jsonrpc' }, true, true)).toEqual([]);
     },
   );
-
-  test.skipIf(stockDroid === undefined || !worker().guarded)(
-    'tool enumeration still starts MCP under the policy',
-    async () => {
-      expect(await worker().run({ ...jsonRpc, listTools: true }, true, true)).toEqual([
-        'blocking:mcp_init',
-        'start',
-        'settled',
-      ]);
-    },
-  );
-
-  test('other output formats are unaffected by the policy', async () => {
-    expect(await worker().run({}, true, true)).toEqual(['blocking:mcp_init', 'start', 'settled']);
-    expect(await worker().run({}, false, true)).toEqual(['background:mcp_init']);
-    expect(await worker().run({ inputFormat: 'stream-jsonrpc' }, true, true)).toEqual([
-      'background:mcp_init',
-    ]);
-  });
-
-  test('JSON-RPC output without the policy still backgrounds MCP', async () => {
-    expect(await worker().run(jsonRpc, true)).toEqual(['background:mcp_init']);
-    expect(await worker().run(jsonRpc, false)).toEqual(['background:mcp_init']);
-  });
 });

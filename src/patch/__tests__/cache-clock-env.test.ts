@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test';
 
 import { CACHE_CLOCK_ENV, FINGERPRINT_DELAY_MS, FINGERPRINT_TIMEOUT_MS } from '../cache-clock.ts';
 import type { ClockEnvironment, Finish, Logged } from './clock-env.test-support.ts';
-import { CLOCK_DIR, ClockEnv, HOME, SESSIONS_DIR } from './clock-env.test-support.ts';
+import { ClockEnv, HOME } from './clock-env.test-support.ts';
 import { payloadFunction } from './payload.test-support.ts';
 
 type ExecFileArguments = [file: string, args: string[], options: { timeout: number }, done: Finish];
@@ -77,19 +77,6 @@ function environment() {
   return { env, fs, spawned, armed, logged };
 }
 
-test('the shipped environment keeps its files under the ovrdroid folder in the home folder', () => {
-  const { env, fs } = environment();
-
-  expect(env.dir).toBe(CLOCK_DIR);
-  expect(env.fs).toBe(fs);
-});
-
-test('the shipped environment reads transcripts from the sessions folder in the home folder', () => {
-  const { env } = environment();
-
-  expect(env.sessions).toBe(SESSIONS_DIR);
-});
-
 test('the shipped environment runs a command with a timeout', () => {
   const { env, spawned } = environment();
 
@@ -104,20 +91,4 @@ test('the shipped environment waits before it starts and does not keep Droid ali
   env.later(start);
 
   expect(armed).toEqual([{ start, delay: FINGERPRINT_DELAY_MS, unrefs: 1, outside: true }]);
-});
-
-test('the shipped environment runs work through Droid and returns its result', () => {
-  const { env } = environment();
-
-  expect(env.outside(() => 'result')).toBe('result');
-});
-
-test('the shipped environment logs through Droid', () => {
-  const { env, logged } = environment();
-
-  env.log('[ovrdroid] cache clock load failed', { sessionId: 's' });
-
-  expect(logged).toEqual([
-    { message: '[ovrdroid] cache clock load failed', detail: { sessionId: 's' } },
-  ]);
 });

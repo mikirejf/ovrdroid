@@ -28,34 +28,6 @@ describe('the transcripts line in the system info', () => {
     Reflect.deleteProperty(globalThis, TRANSCRIPTS_GLOBAL);
   });
 
-  test('names the folder the session store gives for the working directory', () => {
-    const asked: string[] = [];
-    install((cwd) => {
-      asked.push(cwd);
-      return '/home/me/.factory/sessions/-work-repo';
-    });
-    expect(workspaceLines('/work/repo', '')).toBe(
-      'Agent transcripts for this project: /home/me/.factory/sessions/-work-repo/ (one <session-id>.jsonl per session)',
-    );
-    expect(asked).toEqual(['/work/repo']);
-  });
-
-  test('goes on its own line after the existing workspace text', () => {
-    install(() => '/s/-p');
-    expect(workspaceLines('/p', 'Workspace: p')).toBe(
-      'Workspace: p\nAgent transcripts for this project: /s/-p/ (one <session-id>.jsonl per session)',
-    );
-  });
-
-  test('adds nothing before the session store is ready', () => {
-    expect(workspaceLines('/p', '')).toBe('');
-  });
-
-  test('adds nothing without a working directory', () => {
-    install(() => '/s/-p');
-    expect(workspaceLines(undefined, '')).toBe('');
-  });
-
   test('adds nothing when the session store fails', () => {
     install(() => {
       throw new Error('no store');

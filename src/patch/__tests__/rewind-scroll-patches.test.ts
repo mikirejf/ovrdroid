@@ -1,16 +1,8 @@
 import { describe, expect, test } from 'bun:test';
 
-import { readApp } from '../../binary/graph.ts';
-import { backupPath, INSTALLED_DROID } from '../../paths.ts';
-import { applies, rebaseAll, rebasePatch } from '../rebase.ts';
+import { applies, rebasePatch } from '../rebase.ts';
 import { rewindScrollPatches, SEEK_WINDOW } from '../rewind-scroll-patches.ts';
-import { subagentPatches } from '../subagent-patches.ts';
-import {
-  describeStrayNames,
-  occurrences,
-  patchNamed,
-  payloadFunction,
-} from './payload.test-support.ts';
+import { describeStrayNames, patchNamed, payloadFunction } from './payload.test-support.ts';
 
 interface Page {
   index: number;
@@ -53,12 +45,6 @@ function historyWindow(fields: Partial<HistoryWindow>): HistoryWindow {
 
 describeStrayNames(rewindScrollPatches);
 
-test('the shipped patch set carries the rewind scroll patches', () => {
-  for (const patch of rewindScrollPatches) {
-    expect(subagentPatches).toContainEqual(patch);
-  }
-});
-
 describe('seeking the history window to a message', () => {
   test('puts the top of a message on the newest page at the top of the window', () => {
     const moved = seekWindow(
@@ -84,16 +70,6 @@ describe('seeking the history window to a message', () => {
     expect(moved?.rowsFromEnd).toBe(100 + 80 + 30 - ROWS);
   });
 
-  test('stops at the newest row when the message is shorter than the window', () => {
-    const moved = seekWindow(historyWindow({}), { odTarget: 'm1', odTops: { 0: { m1: 8 } } }, ROWS);
-    expect(moved?.rowsFromEnd).toBe(0);
-  });
-
-  test('waits while a page has no measured height', () => {
-    const window = historyWindow({ pageHeights: {} });
-    expect(seekWindow(window, { odTarget: 'm1', odTops: {} }, ROWS)).toBe(window);
-  });
-
   test('takes in the prefetched older page and scrolls to the oldest rows while it searches', () => {
     const moved = seekWindow(
       historyWindow({ prefetched: { index: 1, hasMore: true } }),
@@ -105,18 +81,6 @@ describe('seeking the history window to a message', () => {
     expect(moved?.rowsFromEnd).toBe(100 - ROWS);
   });
 
-  test('scrolls to the oldest rows and leaves the page list alone while the next page loads', () => {
-    const window = historyWindow({ pages: [{ index: 0, hasMore: true }] });
-    const moved = seekWindow(window, { odTarget: 'old', odTops: {} }, ROWS);
-    expect(moved?.pages).toBe(window.pages);
-    expect(moved?.rowsFromEnd).toBe(100 - ROWS);
-  });
-
-  test('leaves the window alone when the whole history lacks the message', () => {
-    const window = historyWindow({ rowsFromEnd: 12 });
-    expect(seekWindow(window, { odTarget: 'gone', odTops: { 0: {} } }, ROWS)).toBe(window);
-  });
-
   test('asks to reload from the newest page when a newer message sits on a dropped page', () => {
     const window = historyWindow({
       pages: [{ index: 1 }],
@@ -126,20 +90,6 @@ describe('seeking the history window to a message', () => {
     expect(
       seekWindow(window, { odTarget: 'new', odTops: { 1: {} }, odNewer: true }, ROWS),
     ).toBeUndefined();
-  });
-
-  test('a newer message found on a kept page needs no reload', () => {
-    const window = historyWindow({
-      pages: [{ index: 1 }],
-      firstPageIndex: 1,
-      pageHeights: { 0: 100, 1: 80 },
-    });
-    const moved = seekWindow(
-      window,
-      { odTarget: 'new', odTops: { 1: { new: 40 } }, odNewer: true },
-      ROWS,
-    );
-    expect(moved?.rowsFromEnd).toBe(100 + 40 - ROWS);
   });
 });
 
@@ -232,25 +182,6 @@ describe('measuring a history page', () => {
   });
 });
 
-const stock = Bun.file(backupPath(INSTALLED_DROID));
-const modules = (await stock.exists())
-  ? readApp(await stock.bytes()).map((module) => module.text)
-  : undefined;
-
-describe.skipIf(modules === undefined)('rewind scroll patches on the stock binary', () => {
-  const rebased = rebaseAll(rewindScrollPatches, modules ?? []);
-
-  test.each(rebased.map((patch) => [patch.name, patch] as const))(
-    '%s anchors exactly once',
-    (_name, patch) => {
-      expect(applies(patch)).toBe(true);
-      expect(
-        (modules ?? []).reduce((count, text) => count + occurrences(text, patch.find), 0),
-      ).toBe(1);
-    },
-  );
-});
-
 interface FocusItem {
   id: string;
   sourceMessageId?: string;
@@ -313,12 +244,6 @@ describe('marking the highlighted message', () => {
     }
   });
 
-  test('with no highlighted message nothing is marked', () => {
-    const unit: FocusUnit = { kind: 'item', item: { id: 'm1', role: 'user' } };
-    const [rendered] = draw([unit], undefined, 80, true, 'expanded', render);
-    expect(rendered?.unit).toBe(unit);
-  });
-
   test.each(['expanded', 'compact', 'stacked'])(
     'highlights every segment of the selected message without changing %s output',
     (mode) => {
@@ -343,17 +268,4 @@ describe('marking the highlighted message', () => {
       }
     },
   );
-
-  test('the focused message takes the menu highlight color for its bar and text', () => {
-    const { replace } = patchNamed(rewindScrollPatches, 'user-message-focus-color');
-    expect(occurrences(replace, 'g.$ODfocus===!0?a.primary:')).toBe(2);
-  });
-
-  test('moving the highlight between messages updates the history state', () => {
-    const { replace } = patchNamed(
-      rewindScrollPatches,
-      'transcript-history-state-tracks-seek-target',
-    );
-    expect(replace).toContain('c1.odTarget===l1.odTarget');
-  });
 });

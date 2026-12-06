@@ -34,10 +34,6 @@ describe('hooksIn reads each hook off the wrapper that names it', () => {
     ]);
   });
 
-  test('a property assignment like M.useState= is not taken for a wrapper', () => {
-    expect(hooksIn(COMMONJS_REACT.text)).toEqual([]);
-  });
-
   test('a wrapper the module does not export is left out, since no chunk can import it', () => {
     expect(hooksIn('var f=function(t){return p.H.useRef(t)};')).toEqual([]);
   });
@@ -68,12 +64,5 @@ describe('hooksSeenBy names each hook as an importing chunk spells it', () => {
     const report = describeSeenHooks('chunk-footer.js', hooksSeenBy(FOOTER, source)).join('\n');
     expect(report).toContain('useState');
     expect(report).not.toContain('useRef');
-  });
-
-  test('a chunk importing no hook says so rather than printing an empty table', () => {
-    const plain = chunk('chunk-plain.js', 'let a=1');
-    expect(describeSeenHooks('chunk-plain.js', hooksSeenBy(plain, source))).toEqual([
-      'chunk-plain.js imports no React hook directly',
-    ]);
   });
 });

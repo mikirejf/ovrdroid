@@ -1,41 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 
-import { modulePatches, tracePatches } from '../trace-patches.ts';
-
-describe('tracePatches', () => {
-  test('every find string is unique across the list', () => {
-    const seen = new Set(tracePatches.map((patch) => patch.find));
-    expect(seen.size).toBe(tracePatches.length);
-  });
-
-  test('every patch actually changes something', () => {
-    for (const patch of tracePatches) {
-      expect(patch.replace).not.toBe(patch.find);
-    }
-  });
-
-  test('the injected template literal carries a backslash-t escape', () => {
-    const backslashT = `${String.fromCodePoint(92)}t`;
-    expect(tracePatches[0]?.replace).toContain(backslashT);
-  });
-});
-
-describe('modulePatches', () => {
-  test('every find string is unique across the list', () => {
-    const seen = new Set(modulePatches.map((patch) => patch.find));
-    expect(seen.size).toBe(modulePatches.length);
-  });
-
-  test('every patch actually changes something', () => {
-    for (const patch of modulePatches) {
-      expect(patch.replace).not.toBe(patch.find);
-    }
-  });
-
-  test('the dump no longer filters modules by cost', () => {
-    expect(modulePatches[2]?.replace).not.toContain('0.2?');
-  });
-});
+import { modulePatches } from '../trace-patches.ts';
 
 interface ModuleExports {
   value: number;

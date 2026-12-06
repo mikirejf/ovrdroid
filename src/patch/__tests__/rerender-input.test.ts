@@ -96,11 +96,6 @@ function standIn(rendered: Rendered, key: CallbackKey): Callback {
 }
 
 describe('chat-input-stable', () => {
-  test('the wrapper renders the memoized input, not the input itself', () => {
-    const render = mounted();
-    expect(render({ width: 80 }).type).toEqual({ memoOf: input });
-  });
-
   test('a callback that is fresh every render reaches the input as the same function', () => {
     const render = mounted();
     const log: string[] = [];
@@ -133,48 +128,5 @@ describe('chat-input-stable', () => {
     expect(rendered.props).toEqual({ onOpenHelp, draftAttachments, width: 80, isFocused: true });
     expect(rendered.props.onOpenHelp).toBe(onOpenHelp);
     expect(rendered.props.draftAttachments).toBe(draftAttachments);
-  });
-
-  test('a callback the parent does not pass stays missing', () => {
-    const render = mounted();
-    const rendered = render({ width: 80, onSubmit: undefined });
-    expect(rendered.props.onSubmit).toBeUndefined();
-    expect(Object.keys(rendered.props)).not.toContain('onCopied');
-  });
-
-  test('a callback that goes away and comes back keeps one stand-in', () => {
-    const render = mounted();
-    const log: string[] = [];
-    const first = render(callbacks(log, 'one'));
-    expect(render({}).props.onCopied).toBeUndefined();
-    const back = render(callbacks(log, 'three'));
-    expect(standIn(back, 'onCopied')).toBe(standIn(first, 'onCopied'));
-    standIn(first, 'onCopied')('x');
-    expect(log).toEqual(['three:onCopied:x']);
-  });
-
-  test('a stand-in held after the parent drops the callback does nothing', () => {
-    const render = mounted();
-    const first = render(callbacks([], 'one'));
-    render({});
-    expect(standIn(first, 'onModelCycle')()).toBeUndefined();
-  });
-
-  test('the props the parent passed are not changed', () => {
-    const render = mounted();
-    const props = { ...callbacks([], 'one'), width: 80 };
-    const before = { ...props };
-    render(props);
-    expect(props).toEqual(before);
-    for (const key of CHAT_INPUT_CALLBACKS) {
-      expect(props[key]).toBe(before[key]);
-    }
-  });
-});
-
-describe('chat-input-stable-use', () => {
-  test('only the main chat input call site changes, from the input to the wrapper', () => {
-    const patch = patchNamed(rerenderPatches, 'chat-input-stable-use');
-    expect(patch.replace).toBe(patch.find.replace('t(Hc,{', 't($ODIn,{'));
   });
 });

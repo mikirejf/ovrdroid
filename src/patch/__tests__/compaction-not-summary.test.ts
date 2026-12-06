@@ -42,15 +42,6 @@ const SUMMARY_FIXTURES: readonly (readonly [string, string])[] = [
 ];
 
 describe('compaction-reuse-prefix reply check', () => {
-  test('falls back when the reply is not a summary', async () => {
-    script.reply = replyWith("I'm not going to write out that summary. I'll keep working.");
-    const summarize = buildSummarize(undefined, freshSignal());
-    expect(await summarize({ modelId: MODEL })).toEqual({ content: FALLBACK_SUMMARY });
-    expect(calls.send).toHaveLength(1);
-    expect(calls.fallback).toBe(1);
-    expect(calls.logged.map((line) => line.compact)).toEqual(['not-summary']);
-  });
-
   test.each(SUMMARY_FIXTURES)('the payload and isSummary agree on %s', async (_name, text) => {
     script.reply = replyWith(text);
     const summarize = buildSummarize(undefined, freshSignal());

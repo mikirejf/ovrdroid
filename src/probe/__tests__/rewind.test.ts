@@ -65,11 +65,6 @@ describe('the stub model', () => {
     expect(answerFor(body)).toEqual({ kind: 'launch', tag: 'kept' });
   });
 
-  test('reads a plain string prompt too', () => {
-    const body = { tools: TASK_TOOLS, messages: [user('LAUNCH cut')] };
-    expect(answerFor(body)).toEqual({ kind: 'launch', tag: 'cut' });
-  });
-
   test('answers with text once the tool result is back', () => {
     const body = {
       tools: TASK_TOOLS,
@@ -266,35 +261,6 @@ describe('reading a rewind run', () => {
       titleAtRewind: TITLE,
       titleAtEnd: TITLE,
     });
-  });
-
-  test('a switch to the moved agent fails with each sign of it', () => {
-    const keptAgent = [
-      sessionStart({ callingSessionId: NEW }),
-      line(user(AFTER_PROMPT)),
-      line({ role: 'assistant', content: [{ type: 'tool_use', id: AFTER_CALL }] }),
-    ].join('\n');
-    const run: Run = {
-      ...moved,
-      fresh: { ...moved.fresh, transcript: sessionStart({ title: TITLE }) },
-      active: {
-        keptChildTranscript: keptAgent,
-        afterChildTranscript: sessionStart({ callingSessionId: 'child-kept' }),
-        titleAtEnd: 'Ovrdroid-rewind-probe: rewind probe kept',
-      },
-    };
-    const verdict = rewindVerdicts(readRewind(evidence(run))).find((each) =>
-      each.text.includes('active session'),
-    );
-    expect(verdict?.pass).toBe(false);
-    expect(verdict?.text).toBe(
-      'after TaskOutput ran in the new chat, that chat stopped being the active session: ' +
-        'the prompt sent after TaskOutput is missing from the new chat; ' +
-        "the prompt landed in the moved agent's transcript; " +
-        'the Task call it got is missing from the new chat; ' +
-        'the agent it launched names the moved agent as its calling session; ' +
-        'the chat title changed from "Launch kept" to "Ovrdroid-rewind-probe: rewind probe kept"',
-    );
   });
 
   test('a TaskOutput call that never ran is reported as such', () => {

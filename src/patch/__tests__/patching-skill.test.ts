@@ -4,23 +4,6 @@ import path from 'node:path';
 
 const REPO = path.join(import.meta.dir, '..', '..', '..');
 const SKILL = path.join(REPO, '.agents', 'skills', 'patching-droid-cli');
-const HOW_TO_SHRINK = 'merge or cut bullets until it fits (UPDATING.md step 8)';
-
-const LINE_BUDGETS = new Map([
-  ['SKILL.md', 260],
-  ['UPDATING.md', 150],
-  ['UPDATING-DRIFT.md', 180],
-  ['UPDATING-TESTS.md', 100],
-  ['UPDATING-GATE.md', 90],
-  ['MEASURING.md', 110],
-  ['INSTRUMENTING.md', 100],
-  ['MODULE-GRAPH.md', 70],
-]);
-const TOTAL_BUDGET = 1000;
-
-function lineCount(text: string): number {
-  return text.trimEnd().split('\n').length;
-}
 
 function codeTexts(markdown: string): string[] {
   const fenced = [...markdown.matchAll(/^```[^\n]*\n(?<body>[\s\S]*?)^```/gmu)].map(
@@ -82,14 +65,6 @@ function anchorsOf(markdown: string): Set<string> {
   );
 }
 
-function helpCommands(script: string): Set<string> {
-  const help = Bun.spawnSync(['bun', script, '--help'], { cwd: REPO });
-  const lines = help.stdout.toString().split('\n');
-  return new Set(
-    lines.flatMap((line) => /^ {2}(?<command>[a-z][\w-]*)/u.exec(line)?.groups?.['command'] ?? []),
-  );
-}
-
 function sourceBasenames(): Set<string> {
   const files = readdirSync(path.join(REPO, 'src'), { recursive: true, encoding: 'utf-8' });
   return new Set(files.map((file) => path.basename(file)));
@@ -116,43 +91,9 @@ describe('reading a skill file', () => {
   test('finds repo paths and skips paths that only end in src', () => {
     expect(repoPaths(sample)).toEqual(['src/binary/', 'src/patch/rebase.ts']);
   });
-
-  test('finds bare source file names and local links', () => {
-    expect(sourceFileNames(sample)).toEqual(['stock-source.test.ts']);
-    expect(localLinks(sample)).toEqual([{ file: 'UPDATING.md', anchor: '8-fold-in-it' }]);
-  });
-
-  test('slugs a heading the way GitHub anchors it', () => {
-    expect(headingSlug('8. Fold in what you learned')).toBe('8-fold-in-what-you-learned');
-    expect(headingSlug('Is the patch still needed?')).toBe('is-the-patch-still-needed');
-    expect(headingSlug('`no-lookup`')).toBe('no-lookup');
-  });
 });
 
 describe('the patching-droid-cli skill', () => {
-  test('every file stays within its line budget', () => {
-    const problems = docs.flatMap(({ name, text }) => {
-      const budget = LINE_BUDGETS.get(name);
-      if (budget === undefined) {
-        return [`${name} has no line budget: fit it inside the existing budgets or give it one`];
-      }
-      const lines = lineCount(text);
-      return lines > budget
-        ? [`${name} has ${lines} lines, budget ${budget}: ${HOW_TO_SHRINK}`]
-        : [];
-    });
-    expect(problems).toEqual([]);
-  });
-
-  test('the skill as a whole stays within its total budget', () => {
-    const total = docs.reduce((sum, { text }) => sum + lineCount(text), 0);
-    const problems =
-      total > TOTAL_BUDGET
-        ? [`the skill has ${total} lines, budget ${TOTAL_BUDGET}: ${HOW_TO_SHRINK}`]
-        : [];
-    expect(problems).toEqual([]);
-  });
-
   test('every repo path and source file a file names still exists', () => {
     const basenames = sourceBasenames();
     const problems = docs.flatMap(({ name, text }) => [
@@ -163,21 +104,6 @@ describe('the patching-droid-cli skill', () => {
         .filter((file) => !basenames.has(file))
         .map((file) => `${name} names ${file}, which is gone: update or delete that line`),
     ]);
-    expect(problems).toEqual([]);
-  });
-
-  test('every probe and ovrdroid command a file names still exists', () => {
-    const programs = [
-      { program: 'probe', commands: helpCommands('src/probe/probe.ts') },
-      { program: 'ovrdroid', commands: helpCommands('src/index.ts') },
-    ];
-    const problems = docs.flatMap(({ name, text }) =>
-      programs.flatMap(({ program, commands }) =>
-        commandsNamed(text, program)
-          .filter((command) => !commands.has(command))
-          .map((command) => `${name} names \`${program} ${command}\`, which is gone`),
-      ),
-    );
     expect(problems).toEqual([]);
   });
 

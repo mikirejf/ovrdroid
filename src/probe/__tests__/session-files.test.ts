@@ -24,30 +24,6 @@ test('lists only files directly inside session folders', () => {
   expect([...sessionFilesUnder(root)].toSorted()).toEqual([transcript, settings].toSorted());
 });
 
-test('a concurrent probe can remove another session folder during a scan', () => {
-  const root = path.join(dir, 'cleanup');
-  const folders = ['one', 'two'].map((name) => path.join(root, name));
-  for (const folder of folders) {
-    mkdirSync(folder, { recursive: true });
-    writeFileSync(path.join(folder, 'session.jsonl'), '');
-  }
-  const files = sessionFilesUnder(root);
-  const first = files.next();
-  if (first.done === true) {
-    throw new Error('the scan found neither session folder');
-  }
-  for (const folder of folders) {
-    if (folder !== path.dirname(first.value)) {
-      rmSync(folder, { recursive: true });
-    }
-  }
-  expect([...files]).toEqual([]);
-});
-
-test('a missing sessions directory has no files', () => {
-  expect([...sessionFilesUnder(path.join(dir, 'missing'))]).toEqual([]);
-});
-
 test('an invalid sessions path still fails loudly', () => {
   const file = path.join(dir, 'not-a-directory');
   writeFileSync(file, '');

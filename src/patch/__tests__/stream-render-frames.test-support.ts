@@ -46,23 +46,6 @@ export const REPLY = [
   '',
 ].join('\n');
 
-export const INPUTS = [
-  '',
-  '\n\n',
-  'plain',
-  '$',
-  '$$',
-  '```',
-  '```js\nunfinished fence',
-  '1.',
-  '2) ',
-  '- [ ] task\n- [x] done',
-  '<json-render>\n{"a":1}',
-  '    indented code\n\n    more',
-  'a  \nb\\\nc',
-  'tab\tseparated | not | a table',
-];
-
 export function prefixesOf(text: string, step: number): string[] {
   const cut: string[] = [];
   for (let end = 0; end <= text.length; end += step) {

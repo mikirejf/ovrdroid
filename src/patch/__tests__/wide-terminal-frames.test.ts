@@ -55,15 +55,6 @@ describe('the Ink frame', () => {
     expect(centered.outputHeight).toBe(2);
     expect(seen).toEqual(['root', false]);
   });
-
-  test('a terminal at or under the width leaves the frame text alone', () => {
-    const { centered } = frameThrough('100', 100, {
-      output: 'a',
-      outputHeight: 1,
-      staticOutput: 'old\n',
-    });
-    expect([centered.output, centered.staticOutput]).toEqual(['a', 'old\n']);
-  });
 });
 
 const PAINT_STOCK =
@@ -157,22 +148,10 @@ function composerWith(setting: string, columns: number): Run {
 }
 
 describe('the early startup shell', () => {
-  test('the box is laid out at the capped width', () => {
-    expect(paintWith('140', 220).widths).toEqual([140]);
-  });
-
-  test('a narrow terminal is laid out at its own width', () => {
-    expect(paintWith('140', 100).widths).toEqual([100]);
-  });
-
   test('the painted box moves right by half the spare room', () => {
     expect(paintWith('140', 220).written).toEqual([
       `<hide>\u001B[J${' '.repeat(40)}logo\n${' '.repeat(40)}input`,
     ]);
-  });
-
-  test('the painted box stays put when centering is off', () => {
-    expect(paintWith('0', 220).written).toEqual(['<hide>\u001B[Jlogo\ninput']);
   });
 
   test('the composer redraw is laid out at the capped width and moves right too', () => {

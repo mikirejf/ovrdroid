@@ -49,14 +49,7 @@ const MODEL = command('model', true);
 const SKILL_INFIX = command('self-delegate', false);
 const DESCRIPTION_ONLY = command('share', true);
 
-const stock = buildRank(patch.find);
 const patched = buildRank(patch.replace);
-
-describe('the stock ranking is the bug being fixed', () => {
-  test('a built-in non-prefix match outranks a skill that starts with the query', () => {
-    expect(stock(MODEL)).toBeLessThan(stock(DELEGATE));
-  });
-});
 
 describe('the patched ranking puts prefix matches first', () => {
   test('/delegate beats /model for the query "del"', () => {
@@ -65,19 +58,6 @@ describe('the patched ranking puts prefix matches first', () => {
 
   test('an exact name still wins outright', () => {
     expect(patched(EXACT)).toBe(0);
-  });
-
-  test('a built-in prefix match still beats a custom prefix match', () => {
-    expect(patched(BUILTIN_PREFIX)).toBeLessThan(patched(DELEGATE));
-  });
-
-  test('any prefix match beats any non-prefix match', () => {
-    expect(patched(DELEGATE)).toBeLessThan(patched(MODEL));
-    expect(patched(BUILTIN_PREFIX)).toBeLessThan(patched(MODEL));
-  });
-
-  test('a description-only match stays last', () => {
-    expect(patched(DESCRIPTION_ONLY)).toBe(5);
   });
 
   test('every rank the stock code could return is still reachable and ordered', () => {

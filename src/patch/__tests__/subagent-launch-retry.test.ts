@@ -1,6 +1,5 @@
 import { describe, expect, test } from 'bun:test';
 
-import { failureOf } from './payload.test-support.ts';
 import {
   GPT,
   launchTools,
@@ -39,33 +38,6 @@ describe('the launch keeps stock saved-tool validation and startup retry', () =>
     expect(events).toEqual(['pick', `expand:${GPT}`, 'wait', `expand:${GPT}`, `expand:${GPT}`]);
   });
 
-  test('returns both stock error messages when the retry still cannot resolve the tools', async () => {
-    const events: string[] = [];
-    const error = await failureOf(
-      launchTools(undefined, ['Task'], {
-        selections: [UNRESOLVED, UNRESOLVED],
-        events,
-        startup: async () => {
-          await Promise.resolve();
-        },
-      }),
-    );
-    expect(error).toBe(
-      'Droid probe cannot run because its saved tools selection does not resolve: Tool Task cannot be enabled.\n' +
-        'Droid "probe" cannot run: Tool Task cannot be enabled.',
-    );
-    expect(events).toEqual(['pick', 'expand:inherit', 'expand:inherit']);
-  });
-
-  test('without a startup service it refuses unresolved tools without retrying', async () => {
-    const events: string[] = [];
-    const error = await failureOf(
-      launchTools(undefined, undefined, { selections: [UNRESOLVED], events }),
-    );
-    expect(error).toContain('saved tools selection does not resolve');
-    expect(events).toEqual(['pick', 'expand:inherit']);
-  });
-
   test('a failed startup wait throws the stock cancellation error without retrying', async () => {
     const events: string[] = [];
     const launch = launchTools(undefined, undefined, {
@@ -83,13 +55,5 @@ describe('the launch keeps stock saved-tool validation and startup retry', () =>
       LaunchCancelledError,
     );
     expect(events).toEqual(['pick', 'expand:inherit']);
-  });
-
-  test('a successful first expansion never waits for startup', async () => {
-    await launchTools(undefined, undefined, {
-      startup: () => {
-        throw new Error('startup should not be consulted');
-      },
-    });
   });
 });

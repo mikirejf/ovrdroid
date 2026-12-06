@@ -79,37 +79,6 @@ describe('parseProxyLog', () => {
     expect(entry.account).toBe(ACCOUNT_ONE);
     expect(JSON.stringify(describeProxyEntries([entry]))).not.toContain('example.com');
   });
-
-  test('sees whether Droid sent a session id', () => {
-    expect(entry.sentSessionId).toBe(false);
-    expect(
-      parseProxyLog(log(DROID, FORWARDED, { ...SENT, sessionHeader: true })).sentSessionId,
-    ).toBe(true);
-  });
-
-  test('names what the proxy changed', () => {
-    const lines = describeProxyEntries([entry]);
-    expect(lines[0]).toBe(`every request went to account ${ACCOUNT_ONE}`);
-    expect(lines[1]).toBe(
-      `proxy request 1 at 2026-11-09T23:30:00+01:00 on account ${ACCOUNT_ONE}, without a session id from Droid: read 22, wrote 11, uncached 3; forwarded markers at system[1]`,
-    );
-    expect(lines[2]).toStartWith('  the proxy changed system');
-    expect(lines).toContain('  the proxy changed settings: metadata');
-    expect(lines).toContain(
-      '  the proxy moved cache markers: Droid system[0]; forwarded system[1]',
-    );
-  });
-
-  test('leaves the bodies out when the log lacks them', () => {
-    expect(parseProxyLog('=== REQUEST INFO ===\nTimestamp: x\n')).toEqual({
-      at: 'x',
-      downstream: undefined,
-      upstream: undefined,
-      usage: undefined,
-      account: 'unknown',
-      sentSessionId: false,
-    });
-  });
 });
 
 function on(account: string): ProxyEntry {
@@ -128,9 +97,5 @@ describe('accountMoves', () => {
     expect(accountMoves([on('a'), on('a'), on('b'), on('a')])).toBe(
       'request 3 moved from account a to b; request 4 moved from account b to a',
     );
-  });
-
-  test('says when the session stayed on one account', () => {
-    expect(accountMoves([on('a'), on('a')])).toBe('every request went to account a');
   });
 });

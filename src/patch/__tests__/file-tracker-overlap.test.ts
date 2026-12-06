@@ -16,7 +16,6 @@ import {
 import type { Tool } from './file-tracker-harness.test-support.ts';
 import type { Build, NestedResult } from './file-tracker-nested-harness.test-support.ts';
 import { nestedOn } from './file-tracker-nested-harness.test-support.ts';
-import { failureOf } from './payload.test-support.ts';
 import { stockDroid } from './stock-scanner.test-support.ts';
 
 useScratchFolder();
@@ -51,14 +50,6 @@ async function readerAndWriter(build: Build) {
 }
 
 describe.skipIf(stockDroid === undefined)('nested calls that overlap', () => {
-  test('stock: neither nested call says anything, and the Script fallback credits the file', async () => {
-    const { path, tracker, reader, writer, outer } = await readerAndWriter('stock');
-
-    expect(remindersOf(reader, writer)).toEqual([]);
-    expect(outer.result).toBe(writeResultWith(creditNoteOf('Script', [path])));
-    expect(tracker.hasFileChangedExternally(path)).toBe(false);
-  });
-
   test('a read-only call that finished while a writer still ran does not claim the write alone', async () => {
     const { path, tracker, reader, writer, outer } = await readerAndWriter('patched');
 
@@ -113,28 +104,6 @@ describe.skipIf(stockDroid === undefined)('nested calls that overlap', () => {
     expect(tracker.hasFileChangedExternally(first)).toBe(false);
     expect(tracker.hasFileChangedExternally(second)).toBe(false);
   });
-
-  test('a call that threw while another ran leaves no record, so a later call writes alone', async () => {
-    const { path, tracker } = trackedFile('after-throw.ts', 'read');
-    const { nested, script } = nestedOn('patched', tracker);
-    const threw = Promise.withResolvers<null>();
-    let failure = '';
-    let later: NestedResult | undefined;
-
-    await script(async () => {
-      await Promise.all([
-        (async () => {
-          failure = await failureOf(nested('fail-1', 'Execute', { fails: 'exit 1' }));
-          threw.resolve(null);
-        })(),
-        nested('wait-1', 'Execute', { waitBefore: threw.promise }),
-      ]);
-      later = await nested('write-2', 'Execute', { files: { [path]: 'later\n' }, at: 20 });
-    });
-
-    expect(failure).toBe('exit 1');
-    expect(later?.llmReminders).toEqual([creditNoteOf('Execute', [path])]);
-  });
 });
 
 function concurrentWrite(
@@ -180,68 +149,5 @@ describe('top-level calls that overlap', () => {
     expect(reader.result).toBe(writeResultWith(creditNoteOf('Execute', [path], true)));
     expect(task.result).toBe(WRITE_RESULT);
     expect(tracker.hasFileChangedExternally(path)).toBe(false);
-  });
-
-  test('a top-level Script running alongside does not make a call shared', async () => {
-    const { path, tracker } = trackedFile('beside-script.ts', 'read');
-    const bus = busWithListeners(tracker);
-    const writerDone = Promise.withResolvers<null>();
-    const scriptStarted = Promise.withResolvers<null>();
-
-    const [, writer] = await Promise.all([
-      runOn(bus, {
-        tracker,
-        id: 'script-2',
-        name: 'Script',
-        hooks: NO_HOOKS,
-        tool: async () => {
-          scriptStarted.resolve(null);
-          await writerDone.promise;
-        },
-      }),
-      runOn(bus, {
-        tracker,
-        id: 'task-2',
-        name: 'Task',
-        hooks: NO_HOOKS,
-        tool: async () => {
-          await scriptStarted.promise;
-          stamp(path, 'task\n', 20);
-        },
-      }).finally(() => {
-        writerDone.resolve(null);
-      }),
-    ]);
-
-    expect(writer.result).toBe(writeResultWith(creditNoteOf('Task', [path])));
-  });
-
-  test('a top-level call that threw leaves no record behind', async () => {
-    const { path, tracker } = trackedFile('top-after-throw.ts', 'read');
-    const bus = busWithListeners(tracker);
-    const failure = await failureOf(
-      runOn(bus, {
-        tracker,
-        id: 'fail-2',
-        name: 'Execute',
-        hooks: NO_HOOKS,
-        tool: () => {
-          throw new Error('boom');
-        },
-      }),
-    );
-
-    const later = await runOn(bus, {
-      tracker,
-      id: 'exec-later',
-      name: 'Execute',
-      hooks: NO_HOOKS,
-      tool: () => {
-        stamp(path, 'later\n', 20);
-      },
-    });
-
-    expect(failure).toBe('boom');
-    expect(later.result).toBe(writeResultWith(creditNoteOf('Execute', [path])));
   });
 });

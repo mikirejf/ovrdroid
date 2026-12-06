@@ -40,10 +40,6 @@ export function item(given: Given = {}): Item {
   };
 }
 
-export function many(count: number, given: Given = {}): Item[] {
-  return Array.from({ length: count }, (_unused, index) => item({ ...given, id: `s${index}` }));
-}
-
 export function plain(line: Line): string {
   return line.segs.map(([text]) => text).join('');
 }

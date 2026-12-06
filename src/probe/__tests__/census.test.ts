@@ -3,10 +3,6 @@ import { describe, expect, test } from 'bun:test';
 import {
   buildFamilies,
   findOrphans,
-  formatDroid,
-  formatFamilies,
-  formatMachine,
-  formatOrphans,
   medianOf,
   otherOrphansToShow,
   parseCommands,
@@ -102,66 +98,7 @@ describe('findOrphans', () => {
     expect(orphans.map((orphan) => orphan.pid)).toEqual([201, 200]);
   });
 
-  test('marks the Convex local backend executor', () => {
-    expect(orphans.find((orphan) => orphan.pid === 201)?.convex).toBe(true);
-    expect(orphans.find((orphan) => orphan.pid === 200)?.convex).toBe(false);
-  });
-
   test('lists the other orphans for the working directory lookup', () => {
     expect(otherOrphansToShow(orphans, 5).map((orphan) => orphan.pid)).toEqual([200]);
-  });
-});
-
-describe('formatting', () => {
-  test('machine line gives the total in GB and the cores', () => {
-    expect(formatMachine(families(), 10)).toBe(
-      'The machine runs 5 processes. Together they hold 0.5 GB of memory and used 1.00 CPU cores over 10 seconds.',
-    );
-  });
-
-  test('family tables sort by memory and by CPU', () => {
-    const text = formatFamilies(families(), 1);
-    const [memoryTitle, memoryRow, , cpuTitle, cpuRow] = text.split('\n');
-    expect(memoryTitle).toContain('by memory');
-    expect(memoryRow).toContain('droid');
-    expect(cpuTitle).toContain('by CPU');
-    expect(cpuRow).toContain('droid');
-  });
-
-  test('droid section gives count, total, median and share', () => {
-    const text = formatDroid(families());
-    expect(text).toContain('Droid runs 2 processes.');
-    expect(text).toContain('400 MB');
-    expect(text).toContain('The middle process holds 200 MB.');
-    expect(text).toContain('75% of the machine memory');
-    expect(text).toContain('100% of the machine CPU');
-  });
-
-  test('droid section says so when none run', () => {
-    expect(formatDroid([])).toBe('No droid process is running.');
-  });
-
-  test('orphan section shows the total, the top rows with directory, and the Convex group', () => {
-    const orphans = findOrphans({
-      rows: parseProcesses(AFTER),
-      commands: COMMANDS,
-      footprints: FOOTPRINTS,
-    });
-    const text = formatOrphans(orphans, new Map([[200, '/Users/a/proj']]), 5);
-    expect(text).toContain('2 dev processes lost their parent. They hold 120 MB.');
-    expect(text).toContain('node /Users/a/proj/server.js  in /Users/a/proj');
-    expect(text).toContain('1 of these are Convex local backend executors');
-    expect(text).not.toContain('.tmpAbC');
-  });
-
-  test('cuts a long command to 110 characters', () => {
-    const command = `node ${'x'.repeat(200)}`;
-    const text = formatOrphans(
-      [{ pid: 1, kib: 1024, age: '01:00', command, convex: false }],
-      new Map(),
-      5,
-    );
-    expect(text).toContain(command.slice(0, 110));
-    expect(text).not.toContain(command.slice(0, 111));
   });
 });

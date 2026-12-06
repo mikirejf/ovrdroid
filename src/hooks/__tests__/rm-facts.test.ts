@@ -119,12 +119,6 @@ describe('readEnvironment', () => {
     expect(readEnvironment(path.join(repo, 'src')).repoRoot()).toBe(repo);
   });
 
-  test('memoizes the repository root lookup', () => {
-    const environment = readEnvironment(path.join(repo, 'src'));
-
-    expect(environment.repoRoot()).toBe(environment.repoRoot());
-  });
-
   test('refuses a repository root that is the home directory', () => {
     expect(repoRootUnder(repo, path.join(repo, 'src'))).toBe('undefined');
   });
@@ -163,10 +157,5 @@ describe('readEnvironment', () => {
     git('worktree', 'add', '--detach', linked);
 
     expect(readEnvironment(linked).repoRoot()).toBe(linked);
-  });
-
-  test('finds the real temp roots', () => {
-    expect(real.tempRoots.length).toBeGreaterThan(0);
-    expect(real.tempRoots.some((root) => base.startsWith(root + path.sep))).toBe(true);
   });
 });

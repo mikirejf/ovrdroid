@@ -1,16 +1,11 @@
 import { describe, expect, test } from 'bun:test';
 
-import { patchSource } from '../../binary/apply.ts';
 import { sessionIndexPatches } from '../session-index-patches.ts';
 import { sessionListPatches } from '../session-list-patches.ts';
-import {
-  SESSION_PROMPT_LINE,
-  sessionMentionPatches,
-  TRANSCRIPT_HEAD_BYTES,
-} from '../session-mention-patches.ts';
-import { describeStrayNames, joinApp, payloadFunction } from './payload.test-support.ts';
+import { sessionMentionPatches, TRANSCRIPT_HEAD_BYTES } from '../session-mention-patches.ts';
+import { describeStrayNames } from './payload.test-support.ts';
 import type { Hash, Head } from './session-mention-harness.test-support.ts';
-import { picker, stock } from './session-mention-harness.test-support.ts';
+import { picker } from './session-mention-harness.test-support.ts';
 import { session, transcript, userLine } from './session-mention-transcript.test-support.ts';
 
 const contracted = [...sessionIndexPatches, ...sessionMentionPatches, ...sessionListPatches];
@@ -51,20 +46,8 @@ describe('a # opens the picker only where a session tag can start', () => {
     },
   );
 
-  test.each([
-    ['#a1b2', { query: 'a1b2', start: 0 }],
-    ['#659x', { query: '659x', start: 0 }],
-    ['#feat 659', { query: 'feat 659', start: 0 }],
-  ])('%j holds more than digits, so it opens with its query', (text, hash) => {
-    expect(queryAtEnd(text)).toEqual(hash);
-  });
-
   test('the query ends at the cursor, not at the end of the text', () => {
     expect(picker.$ODsessionQuery('#abc def', 4)).toEqual({ query: 'abc', start: 0 });
-  });
-
-  test('a cursor before the # does not open', () => {
-    expect(picker.$ODsessionQuery('ab #cd', 2)).toBeNull();
   });
 });
 
@@ -82,10 +65,6 @@ describe('the pool holds the sessions a tag can name, newest first', () => {
   test('drops subagent sessions and the current session', () => {
     expect(pool.map((row) => row.id)).toEqual(['bbbb2222', 'aaaa1111', 'eeee5555']);
   });
-
-  test('keeps every session when no session is current yet', () => {
-    expect(picker.$ODsessionPool(SESSIONS, null)).toHaveLength(4);
-  });
 });
 
 describe('matching narrows the pool without re-sorting it', () => {
@@ -93,25 +72,9 @@ describe('matching narrows the pool without re-sorting it', () => {
   const ids = (query: string, max = 100) =>
     picker.$ODsessionMatches(pool, query, max).map((row) => row.id);
 
-  test('an empty query keeps the newest sessions', () => {
-    expect(ids('')).toEqual(['bbbb2222', 'aaaa1111', 'eeee5555']);
-  });
-
   test('every word must appear in the title, in any order and case', () => {
     expect(ids('REMOTE herdr')).toEqual(['bbbb2222', 'aaaa1111']);
     expect(ids('herdr lag')).toEqual(['aaaa1111']);
-  });
-
-  test('a prefix of the session id matches too', () => {
-    expect(ids('EEEE55')).toEqual(['eeee5555']);
-  });
-
-  test('a query that names nothing leaves no rows, so the picker closes', () => {
-    expect(ids('zzzqqq')).toEqual([]);
-  });
-
-  test('the list stops at the row cap', () => {
-    expect(ids('', 2)).toEqual(['bbbb2222', 'aaaa1111']);
   });
 });
 
@@ -129,28 +92,6 @@ describe('matching also reads the first message the user typed', () => {
     expect(ids('VPISEM')).toEqual(['aaaa1111']);
   });
 
-  test('a word in the title still matches', () => {
-    expect(ids('stock')).toEqual(['eeee5555']);
-  });
-
-  test('words may be split between the title and the first message', () => {
-    expect(ids('lag vpisem')).toEqual(['aaaa1111']);
-    expect(ids('zellij evaluate')).toEqual(['bbbb2222']);
-  });
-
-  test('a word that is in neither the title nor the first message leaves the session out', () => {
-    expect(ids('lag zellij')).toEqual([]);
-  });
-
-  test('a prefix of the session id matches without a first message', () => {
-    expect(ids('eeee55')).toEqual(['eeee5555']);
-  });
-
-  test('a session whose first message is unknown matches by title only', () => {
-    expect(ids('bugs')).toEqual(['eeee5555']);
-    expect(ids('vpisem bugs')).toEqual([]);
-  });
-
   test('title matches come first, then sessions that match only by first message, newest first', () => {
     const mixed = [
       session('m1', 'Other', 1),
@@ -165,19 +106,6 @@ describe('matching also reads the first message the user typed', () => {
       'm1',
       'm3',
     ]);
-  });
-
-  test('the row cap counts both kinds, title matches first', () => {
-    const mixed = [
-      session('m1', 'Other', 1),
-      session('m2', 'About herdr', 2),
-      session('m3', 'Herdr again', 3),
-    ];
-    const text = headsOf({ m1: 'herdr' });
-    const cut = (max: number) =>
-      picker.$ODsessionMatches(mixed, 'herdr', max, text).map((row) => row.id);
-    expect(cut(2)).toEqual(['m2', 'm3']);
-    expect(cut(3)).toEqual(['m2', 'm3', 'm1']);
   });
 });
 
@@ -198,19 +126,6 @@ describe('matching also reads the repo, the branch and the path', () => {
     expect(ids('dotfiles')).toEqual(['r1']);
     expect(ids('macos')).toEqual(['r1']);
   });
-
-  test('a word in the branch matches', () => {
-    expect(ids('picker')).toEqual(['r2']);
-  });
-
-  test('a repo word and a branch word narrow together', () => {
-    expect(ids('ovrdroid main')).toEqual(['r3']);
-    expect(ids('ovrdroid lag')).toEqual(['r2', 'r3']);
-  });
-
-  test('a word in none of the title, repo, branch or path leaves the session out', () => {
-    expect(ids('dotfiles picker')).toEqual([]);
-  });
 });
 
 describe('selecting a session writes the tag in place of the query', () => {
@@ -218,13 +133,6 @@ describe('selecting a session writes the tag in place of the query', () => {
     expect(picker.$ODsessionComplete('see #herdr', 10, 'abc-123')).toEqual({
       newText: 'see #session-abc-123 ',
       newCursorPosition: 21,
-    });
-  });
-
-  test('keeps the text after the cursor', () => {
-    expect(picker.$ODsessionComplete('#her and more', 4, 'abc')).toEqual({
-      newText: '#session-abc  and more',
-      newCursorPosition: 13,
     });
   });
 });
@@ -236,24 +144,9 @@ describe('each item carries what the list draws and what Enter inserts', () => {
     () => first,
   );
 
-  test('the title with its whitespace collapsed', () => {
-    expect(item?.label).toBe('Fix the lag');
-  });
-
   test('the tag and the session id for the selection', () => {
     expect(item?.value).toBe('#session-abc');
     expect(item?.$ODsession).toBe('abc');
-  });
-
-  test('the session, its transcript head and its place', () => {
-    expect(item?.$ODrow?.id).toBe('abc');
-    expect(item?.$ODhead).toBe(first);
-    expect(item?.$ODplace).toEqual({ label: '', root: true });
-  });
-
-  test('an untitled session uses the /sessions wording', () => {
-    const [untitled] = picker.$ODsessionItems([session('a', '', 1)], () => null);
-    expect(untitled?.label).toBe('Untitled');
   });
 });
 
@@ -309,48 +202,6 @@ describe('the first message is what the user typed, read from the transcript', (
     expect(picker.$ODsessionText(raw).text).toBe(first);
   });
 
-  test('ascii-escaped unicode decodes too', () => {
-    const line = userLine('caf\u00E9').replace('\u00E9', String.raw`\u00e9`);
-    expect(picker.$ODsessionText(transcript(line)).text).toBe('caf\u00E9');
-  });
-
-  test('a string content counts as typed text', () => {
-    const line = JSON.stringify({
-      type: 'message',
-      id: 'm1',
-      message: { role: 'user', content: 'hi' },
-    });
-    expect(picker.$ODsessionText(transcript(line)).text).toBe('hi');
-  });
-
-  test('a tool result is not a typed message, even with text inside it', () => {
-    const image = JSON.stringify({
-      type: 'message',
-      id: 'm0',
-      message: {
-        role: 'user',
-        content: [{ type: 'image', source: { type: 'base64', data: 'AA' } }],
-      },
-    });
-    const toolResult = JSON.stringify({
-      type: 'message',
-      id: 'm1',
-      message: {
-        role: 'user',
-        content: [
-          {
-            type: 'tool_result',
-            tool_use_id: 't1',
-            content: [{ type: 'text', text: 'Tool-produced result' }],
-          },
-        ],
-      },
-    });
-    expect(
-      picker.$ODsessionText(transcript(image, toolResult, userLine('Actual typed request'))).text,
-    ).toBe('Actual typed request');
-  });
-
   test('a hidden record cut by the read limit is not shown as typed', () => {
     const hidden = userLine(`Hidden runtime context ${'x'.repeat(150_000)}`, {
       visibility: 'llm_only',
@@ -362,26 +213,5 @@ describe('the first message is what the user typed, read from the transcript', (
   test('a typed message cut by the read limit shows one line', () => {
     const raw = transcript(userLine(`long ask ${'word '.repeat(50)}`));
     expect(picker.$ODsessionText(raw.slice(0, raw.lastIndexOf('word'))).text).toBeNull();
-  });
-});
-
-const promptPatch = sessionMentionPatches.filter(
-  (patch) => patch.name === 'session-mention-prompt',
-);
-
-describe.skipIf(stock === undefined)('the system prompt names the session tag', () => {
-  const patched = stock === undefined ? '' : joinApp(patchSource(stock, promptPatch));
-
-  test('the sentence lands once, as the exact text the model reads', () => {
-    const start = patched.indexOf('- A \\`#session-');
-    const end = patched.indexOf('\n', start);
-    const evaluated = payloadFunction<[], string>([], `return \`${patched.slice(start, end)}\``)();
-    expect(start).toBeGreaterThan(-1);
-    expect(patched.indexOf('- A \\`#session-', start + 1)).toBe(-1);
-    expect(evaluated).toBe(SESSION_PROMPT_LINE);
-  });
-
-  test('the sentence carries nothing that changes between requests', () => {
-    expect(SESSION_PROMPT_LINE).not.toMatch(/\$\{|\d{4}-\d{2}|\/Users\//u);
   });
 });

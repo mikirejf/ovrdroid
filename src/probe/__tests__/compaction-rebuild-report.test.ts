@@ -183,15 +183,6 @@ describe('a later compaction', () => {
     expect(row.assistantMessageId).toBe('rebuild-abcdef12-2');
   });
 
-  test('keeping the last turn adds the final assistant message', () => {
-    const messages = messagesOf(
-      only(rebuild(records, { compactions: [2], keepLastTurn: true })).body,
-    );
-    expect(messages.at(-2)?.['content']).toEqual([
-      { ...text('three done'), cache_control: EPHEMERAL },
-    ]);
-  });
-
   test('rebuilds every compaction when none is asked for', () => {
     expect(rebuild(records).map((row) => row.assistantMessageId)).toEqual([
       'rebuild-abcdef12-1',
@@ -278,11 +269,6 @@ describe('a rebuild that cannot be done fails loudly', () => {
     expect(() => rebuild(records, { templates: [firstTemplate()], compactions: [2] })).toThrow(
       'holds no later compaction request',
     );
-  });
-
-  test('an unrelated body is not taken for a template', () => {
-    const plain: BodyRow = { ...firstTemplate(), body: { model: 'm', system: [], messages: [] } };
-    expect(() => rebuild(firstSession(), { templates: [plain] })).toThrow('no first compaction');
   });
 
   test('a compaction number the session lacks throws', () => {

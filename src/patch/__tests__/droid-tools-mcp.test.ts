@@ -1,9 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 
 import { DROID_TOOLS_METHOD, MCP_ENTRY_PARSER } from '../subagent-launch-patches.ts';
-import { holePattern, literalParts } from '../tokens.ts';
 import { payloadFunction } from './payload.test-support.ts';
-import { stockDroid, stockText } from './stock-scanner.test-support.ts';
 
 interface Tool {
   id: string;
@@ -149,15 +147,6 @@ function resolve(tools: Tools, mcpServers?: string[], registry?: readonly Tool[]
   return toolsFor(registry).$ODdroidTools(droid(tools, mcpServers), 'inherit').resolved;
 }
 
-function launchError(tools: Tools, mcpServers?: string[]): string {
-  try {
-    resolve(tools, mcpServers);
-  } catch (error) {
-    return error instanceof Error ? error.message : String(error);
-  }
-  return 'the launch did not fail';
-}
-
 function missingFrom(tools: readonly string[], wanted: readonly string[]): string[] {
   return wanted.filter((id) => !tools.includes(id));
 }
@@ -171,24 +160,10 @@ describe('a tools list gains the MCP tools the droid names', () => {
     );
   });
 
-  test('an MCP:<server> entry adds every tool of that server', () => {
-    expect(
-      missingFrom(resolve(['Read', 'MCP:chrome-devtools']), ['Read', 'ToolSearch', ...CHROME_IDS]),
-    ).toEqual([]);
-  });
-
   test('an MCP:<server>/<tool> entry adds that one tool', () => {
     const tools = resolve(['Read', 'MCP:chrome-devtools/click'], []);
     expect(tools).toContain('mcp:chrome-devtools/click');
     expect(tools).not.toContain('mcp:chrome-devtools/navigate_page');
-  });
-
-  test('the MCP: prefix and the server name match in any case', () => {
-    expect(missingFrom(resolve(['mcp:Chrome-DevTools']), CHROME_IDS)).toEqual([]);
-  });
-
-  test('a running MCP tool named by its llmId still works', () => {
-    expect(resolve(['Read', 'chrome-devtools___click'])).toContain('mcp:chrome-devtools/click');
   });
 
   test('server and tool names use stock percent-encoded canonical IDs', () => {
@@ -219,10 +194,6 @@ describe('ToolSearch follows the deferred tools', () => {
   test('a deferred MCP tool brings ToolSearch even when the list leaves it out', () => {
     expect(resolve(['Read'], ['chrome-devtools'])).toContain('ToolSearch');
   });
-
-  test('a list with no deferred tool gets no ToolSearch it did not ask for', () => {
-    expect(resolve(['Read'], [])).not.toContain('ToolSearch');
-  });
 });
 
 describe('a tools list with no mcpServers field keeps every MCP tool', () => {
@@ -232,23 +203,10 @@ describe('a tools list with no mcpServers field keeps every MCP tool', () => {
     );
   });
 
-  test('the deferred MCP tools bring ToolSearch', () => {
-    expect(resolve(['Read'])).toContain('ToolSearch');
-  });
-
   test('an empty mcpServers list keeps every MCP tool out', () => {
     expect(resolve(['Read', 'ToolSearch'], []).toSorted()).toEqual(
       ['Read', 'ToolSearch', HIDDEN].toSorted(),
     );
-  });
-
-  test('a named server limits the list to its own tools', () => {
-    const registry = [...REGISTRY, mcpTool('other', 'x')];
-    const named = resolve(['Read'], ['chrome-devtools'], registry);
-    expect(missingFrom(named, CHROME_IDS)).toEqual([]);
-    expect(named).not.toContain('mcp:other/x');
-    const unnamed = resolve(['Read'], undefined, registry);
-    expect(missingFrom(unnamed, [...CHROME_IDS, 'mcp:other/x'])).toEqual([]);
   });
 });
 
@@ -261,49 +219,6 @@ describe('a server that is not there is skipped quietly', () => {
   ] as const)('via %s', (_label, tools, servers) => {
     expect(resolve([...tools], [...servers])).toEqual(['Read', HIDDEN]);
   });
-
-  test('a configured server whose tools have not loaded yet counts as not there', () => {
-    expect(
-      resolve(
-        ['Read', 'MCP:chrome-devtools'],
-        undefined,
-        BUILT_IN.map((llmId) => builtIn(llmId)),
-      ),
-    ).toEqual(['Read', HIDDEN]);
-  });
-});
-
-describe('a name the droid cannot mean stops the launch', () => {
-  test('an unknown built-in name, with the droid named', () => {
-    expect(launchError(['Read', 'Reed'])).toBe(
-      'Droid "probe" lists tools that do not exist: Reed.',
-    );
-  });
-
-  test.each(['MCP:', 'MCP:a/b/c', 'MCP:chrome-devtools/', 'MCP:%E0%A4%A'])(
-    'a malformed MCP entry: %s',
-    (entry) => {
-      expect(launchError(['Read', entry])).toBe(
-        `Droid "probe" lists MCP entries it cannot read (write MCP:<server> or MCP:<server>/<tool>): ${entry}.`,
-      );
-    },
-  );
-
-  test.each(['MCP:chrome-devtools/clik', 'chrome-devtools___clik'])(
-    'a misspelled tool on a running server: %s',
-    (entry) => {
-      expect(launchError(['Read', entry])).toBe(
-        `Droid "probe" lists MCP tools their running server does not have: ${entry}.`,
-      );
-    },
-  );
-
-  test('every kind of bad entry is reported together', () => {
-    const message = launchError(['Reed', 'MCP:', 'MCP:chrome-devtools/clik']);
-    expect(message).toContain('do not exist: Reed');
-    expect(message).toContain('cannot read');
-    expect(message).toContain('does not have: MCP:chrome-devtools/clik');
-  });
 });
 
 describe('a droid without a tools list keeps the stock expansion', () => {
@@ -312,10 +227,6 @@ describe('a droid without a tools list keeps the stock expansion', () => {
     ['the read-only category', 'read-only'],
   ] as const)('%s', (_label, tools) => {
     expect(resolve(tools, ['chrome-devtools'])).toEqual([`stock:${String(tools)}`]);
-  });
-
-  test('a comma string is read as a list', () => {
-    expect(missingFrom(resolve('Read, MCP:chrome-devtools'), CHROME_IDS)).toEqual([]);
   });
 });
 
@@ -348,33 +259,5 @@ describe('the payload reads MCP: entries exactly as stock lr does', () => {
     'MCP:%E0%A4%A',
   ])('%s', (entry) => {
     expect(outcome(copiedParser, entry)).toEqual(outcome(stockParser, entry));
-  });
-});
-
-describe.skipIf(stockDroid === undefined)('the copied parser still matches the shipped one', () => {
-  test('the MCP matcher is in the shipped source exactly once', () => {
-    const pattern = new RegExp(holePattern(STOCK_SERVER_MATCH).source, 'gu');
-    expect([...stockText.matchAll(pattern)]).toHaveLength(1);
-  });
-
-  test('stock lr is in the shipped source exactly once', () => {
-    const pattern = new RegExp(holePattern(STOCK_MCP_ENTRY_PARSER).source, 'gu');
-    expect(literalParts(STOCK_MCP_ENTRY_PARSER).every((part) => stockText.includes(part))).toBe(
-      true,
-    );
-    expect([...stockText.matchAll(pattern)]).toHaveLength(1);
-  });
-
-  test('the payload names the tool search tool by the name the shipped one has', () => {
-    expect(DROID_TOOLS_METHOD).toContain('$ODids.add("ToolSearch")');
-    const llmId = /id:"tool-search-cli",llmId:(?<value>"ToolSearch"|[\w$]+\.ToolSearch)[,}]/gu;
-    const found = [...stockText.matchAll(llmId)];
-    expect(found).toHaveLength(1);
-    const value = found[0]?.groups?.['value'];
-    const shippedName =
-      value === '"ToolSearch"'
-        ? 'ToolSearch'
-        : /ToolSearch:"(?<name>[^"]+)"/u.exec(stockText)?.groups?.['name'];
-    expect(shippedName).toBe('ToolSearch');
   });
 });

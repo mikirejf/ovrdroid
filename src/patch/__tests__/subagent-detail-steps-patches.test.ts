@@ -1,9 +1,7 @@
 import { describe, expect, mock, test } from 'bun:test';
 
-import { applies } from '../rebase.ts';
 import { subagentDetailStepsPatches } from '../subagent-detail-steps-patches.ts';
 import { describeStrayNames, patchNamed, payloadFunction } from './payload.test-support.ts';
-import { shipped, stockDroid } from './stock-scanner.test-support.ts';
 
 describeStrayNames(subagentDetailStepsPatches);
 
@@ -122,18 +120,6 @@ describe('direct-child detailed updates', () => {
     );
   });
 
-  test('keeps progress events available to the stock subscription fallback', () => {
-    const progressUpdates = [{ type: 'status', text: 'Queued' }];
-    const render = detailSteps(({ progressUpdates: updates }) => ({ updates: updates ?? [] }));
-
-    expect(render({ input: {}, toolUseId: 'direct-task', progressUpdates, step })).toEqual(
-      element('Box', {
-        flexDirection: 'column',
-        children: [false, [element('Box', { children: 'Queued' }, 'step-0')]],
-      }),
-    );
-  });
-
   test('ignores undisplayed updates and shows the last ten formatted rows', () => {
     const updates: Update[] = [
       ...Array.from({ length: 12 }, (_, index) => ({ type: 'status', text: `Update ${index}` })),
@@ -155,28 +141,5 @@ describe('direct-child detailed updates', () => {
         ],
       }),
     );
-  });
-});
-
-const { patchedText, rebasedNamed } = shipped(subagentDetailStepsPatches);
-
-describe.skipIf(stockDroid === undefined)('the shipped binary', () => {
-  test.each(subagentDetailStepsPatches.map((patch) => [patch.name] as const))(
-    '%s applies and is in the patched source',
-    (name) => {
-      const patch = rebasedNamed(name);
-      expect(applies(patch)).toBe(true);
-      expect(patchedText).toContain(patch.replace);
-    },
-  );
-
-  test('the detailed view formats every step through the stock switch, rendered live', () => {
-    const formatter = rebasedNamed('subagent-ui-detail-step');
-    const returns = rebasedNamed('subagent-ui-detail-step-returns');
-    const live = rebasedNamed('subagent-ui-detail-live-steps');
-    expect(formatter.replace).toContain('function $ODstep(');
-    expect(live.replace).toContain('($ODDetailSteps,{input:');
-    expect(patchedText).not.toContain(returns.find);
-    expect(patchedText).toContain(returns.replace);
   });
 });

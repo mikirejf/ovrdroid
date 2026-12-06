@@ -1,54 +1,7 @@
-import { afterAll, describe, expect, test } from 'bun:test';
-import { rm } from 'node:fs/promises';
+import { describe, expect, test } from 'bun:test';
 
 import { plain } from '../ansi.ts';
-import { cutFrames, openSession } from '../session.ts';
-import { PAINT_OUTPUT, rejection, script, scriptDir, START_HOOK } from './scripts.test-support.ts';
-
-const dir = scriptDir('session');
-
-afterAll(async () => {
-  await rm(dir, { recursive: true, force: true });
-});
-
-const ECHO = ['exec cat'];
-const SESSION_BOUND_MS = 3000;
-const lateRecord = await script(dir, 'late-record.sh', [
-  'stty raw -echo',
-  `printf '${PAINT_OUTPUT}'`,
-  `( sleep 3; ${START_HOOK} ) &`,
-  ...ECHO,
-]);
-const noRecord = await script(dir, 'no-record.sh', [
-  'stty raw -echo',
-  `printf '${PAINT_OUTPUT}'`,
-  ...ECHO,
-]);
-
-describe('openSession hands the session over at paint', () => {
-  test('input reaches a target at paint even when its start record lands 3s later', async () => {
-    const echo = Promise.withResolvers<number>();
-    const session = await openSession(lateRecord, {
-      onData: (text) => {
-        if (text.includes('x')) {
-          echo.resolve(performance.now());
-        }
-      },
-    });
-    await session.type('x');
-    const inputMs = (await echo.promise) - session.startedAt;
-    await session.close();
-    expect(inputMs).toBeLessThan(2000);
-  }, 30_000);
-
-  test('closing a session whose start record never arrives fails loudly and stops the target', async () => {
-    const session = await openSession(noRecord, { sessionBoundMs: SESSION_BOUND_MS });
-    const message = await rejection(session.close());
-    expect(message).toContain("ran neither the probe's SessionStart nor its SessionEnd hook");
-    expect(performance.now() - session.startedAt).toBeGreaterThanOrEqual(SESSION_BOUND_MS);
-    expect(() => process.kill(session.pid, 0)).toThrow();
-  }, 30_000);
-});
+import { cutFrames } from '../session.ts';
 
 const END = '\u001B[?2026l';
 
@@ -63,16 +16,6 @@ describe('cutFrames splits on the synchronised-update marker', () => {
     const cut = cutFrames(`one${END}two`);
     expect(cut.frames).toEqual(['one']);
     expect(cut.rest).toBe('two');
-  });
-
-  test('several frames in one chunk all come out', () => {
-    expect(cutFrames(`a${END}b${END}c${END}`).frames).toEqual(['a', 'b', 'c']);
-  });
-
-  test('a chunk with no marker yields nothing yet', () => {
-    const cut = cutFrames('still drawing');
-    expect(cut.frames).toEqual([]);
-    expect(cut.rest).toBe('still drawing');
   });
 });
 

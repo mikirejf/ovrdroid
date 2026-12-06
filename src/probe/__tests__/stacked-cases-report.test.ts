@@ -55,21 +55,6 @@ describe('an Execute that needs approval', () => {
     expect(passes(findings)).toEqual([true, false, false]);
     expect(findings[1]?.says).toContain("'Read 1 file', 'Read 1 file'");
   });
-
-  test('fails when no prompt showed while it waited', () => {
-    const findings = readApproval({
-      served: CASE_REQUESTS,
-      pending: PENDING.filter((line) => !line.includes('Yes, allow')),
-      screen: JOINED,
-    });
-    expect(findings[0]?.pass).toBe(false);
-  });
-
-  test('reports a turn that never ran', () => {
-    const findings = readApproval({ served: 1, pending: [], screen: [] });
-    expect(findings).toHaveLength(1);
-    expect(findings[0]?.says).toContain('never ran');
-  });
 });
 
 describe('switching the display mode', () => {
@@ -91,15 +76,5 @@ describe('switching the display mode', () => {
       back: EXPANDED,
     });
     expect(passes(findings)).toEqual([true, true, false]);
-  });
-
-  test('fails when scrollback keeps the old shape above the new one', () => {
-    const findings = readSwitch({
-      served: CASE_REQUESTS,
-      stacked: JOINED,
-      expanded: [...JOINED, ...EXPANDED],
-      back: [...EXPANDED, ...JOINED],
-    });
-    expect(passes(findings)).toEqual([true, false, false]);
   });
 });

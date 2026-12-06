@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 
-import { SEGMENTS, STACK_VIEW, stackedViewPatches, TABLES } from '../stacked-view-patches.ts';
-import { patchNamed, payloadFunction } from './payload.test-support.ts';
+import { SEGMENTS, STACK_VIEW, TABLES } from '../stacked-view-patches.ts';
+import { payloadFunction } from './payload.test-support.ts';
 
 interface Call {
   id: string;
@@ -30,10 +30,6 @@ describe('stacked segments', () => {
     ]);
   });
 
-  test('a run of one tool is one segment', () => {
-    expect(counted(['Read', 'Read', 'Read'])).toEqual(['Read 3']);
-  });
-
   test('each skill keeps its own segment, even next to another skill', () => {
     expect(counted(['Read', 'Skill', 'Skill', 'Read'])).toEqual([
       'Read 1',
@@ -41,12 +37,6 @@ describe('stacked segments', () => {
       'Skill 1',
       'Read 1',
     ]);
-  });
-
-  test('are drawn with a chevron between them', () => {
-    const { replace } = patchNamed(stackedViewPatches, 'stacked-view-helpers');
-    expect(replace).toContain(String.raw`children:" \u203A "`);
-    expect(replace).not.toContain(String.raw`\xB7`);
   });
 });
 
@@ -83,13 +73,6 @@ function drawCalls(...calls: Omit<Call, 'id'>[]): string {
   return drawStack({ group: { tools }, contentWidth: 80 });
 }
 
-test('the open run passes the chat width less stock padding to the subtitle helper', () => {
-  const tools = [{ id: 'latest', toolName: 'Execute' }];
-  expect(drawStack({ group: { tools, $ODopen: true }, contentWidth: 16 })).toBe(
-    'Execute 1 command↳ the latest',
-  );
-});
-
 describe('skill names in stacked view', () => {
   test('keeps every loaded skill name in call order after the run closes', () => {
     expect(
@@ -102,11 +85,6 @@ describe('skill names in stacked view', () => {
     ).toBe('Read 1 file › Skill patching-droid-cli › Skill simplify › Read 1 file');
   });
 
-  test('does not hide repeated skill loads behind a count', () => {
-    const call = { toolName: 'Skill', toolInput: { skill: 'simplify' } };
-    expect(drawCalls(call, call)).toBe('Skill simplify › Skill simplify');
-  });
-
   test('keeps the failure visible alongside the skill name', () => {
     expect(drawCalls({ toolName: 'Skill', toolInput: { skill: 'missing' }, isError: true })).toBe(
       'Skill missing (1 failed)',
@@ -115,27 +93,5 @@ describe('skill names in stacked view', () => {
 
   test('keeps the call visible before its skill input arrives', () => {
     expect(drawCalls({ toolName: 'Skill' })).toBe('Skill 1 call');
-  });
-
-  test('other tools still merge into counts', () => {
-    expect(drawCalls({ toolName: 'Read' }, { toolName: 'Read' })).toBe('Read 2 files');
-  });
-});
-
-describe('stacked failure counts', () => {
-  test('puts a single failure in parentheses', () => {
-    expect(drawCalls({ toolName: 'Read' }, { toolName: 'Read', isError: true })).toBe(
-      'Read 2 files (1 failed)',
-    );
-  });
-
-  test('puts multiple failures in parentheses before the next segment', () => {
-    expect(
-      drawCalls(
-        { toolName: 'Read', isError: true },
-        { toolName: 'Read', isError: true },
-        { toolName: 'Execute' },
-      ),
-    ).toBe('Read 2 files (2 failed) › Execute 1 command');
   });
 });

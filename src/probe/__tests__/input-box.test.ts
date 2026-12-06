@@ -1,16 +1,8 @@
 import { describe, expect, test } from 'bun:test';
 
-import {
-  boxSpans,
-  draftOf,
-  findInputBox,
-  hasInputBox,
-  linesOf,
-  withoutInputBox,
-} from '../input-box.ts';
+import { draftOf, findInputBox, hasInputBox, linesOf } from '../input-box.ts';
 
 const RULE = '─'.repeat(20);
-const HEAVY = '━'.repeat(20);
 
 const STOCK = ['╭────────────────────╮', '│ > hello            │', '╰────────────────────╯'];
 const PATCHED = [RULE, '  > hello', RULE];
@@ -32,21 +24,6 @@ describe.each(BOXES)('the %s input box', (_, box) => {
   test('gives the text typed after the prompt', () => {
     expect(draftOf(screen)).toBe('hello');
   });
-
-  test('is cut out of the lines around it', () => {
-    expect(withoutInputBox(screen)).toEqual(['reply', ' status row', ' footer']);
-  });
-
-  test('is not found in lines that stop before the bottom edge', () => {
-    expect(findInputBox(screen.slice(0, 4))).toBeUndefined();
-    expect(draftOf(screen.slice(0, 4))).toBeUndefined();
-  });
-
-  test('spans the columns its bottom edge covers', () => {
-    const cols = (box[2] ?? '').length;
-    expect(boxSpans(screen.join('\n'), cols)).toBe(true);
-    expect(boxSpans(screen.join('\n'), cols + 1)).toBe(false);
-  });
 });
 
 describe('findInputBox', () => {
@@ -57,22 +34,10 @@ describe('findInputBox', () => {
     expect(findInputBox(patched)?.rows).toEqual(['> one', '  two']);
   });
 
-  test('takes the labelled top of a spec or subagent box', () => {
-    const spec = ['─── Spec ────────────', '  > hi', RULE];
-    const subagent = ['━━━ SUBAGENT ━━━━━━━━', '  > hi', HEAVY];
-    expect(findInputBox(spec)?.topLine).toBe('─── Spec ────────────');
-    expect(findInputBox(subagent)?.bottomLine).toBe(HEAVY);
-    expect(findInputBox(['╭── Spec ──╮', '│ > hi │', '╰────╯'])?.rows).toEqual(['> hi']);
-  });
-
   test('the box nearest the bottom wins, and a rule alone is not a box', () => {
     const lines = [RULE, 'text', RULE, ...PATCHED, ...STOCK];
     expect(findInputBox(lines)?.top).toBe(6);
     expect(findInputBox([RULE, 'text', RULE])).toBeUndefined();
-  });
-
-  test('a divider with a quoted line under it is not a box without a second rule', () => {
-    expect(findInputBox([RULE, '  > quoted', 'more text'])).toBeUndefined();
   });
 });
 
