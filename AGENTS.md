@@ -213,8 +213,10 @@ Record a new measurement in the file for its area.
 
 The `verify` script is the "am I done?" gate: the checks the installed features own, run together,
 all failures reported. Before you say a task is finished, run `bun run verify --changed`. It runs
-only checks that can be scoped to your uncommitted work and names checks deferred to the full run.
-The pre-push hook runs every check. Fix what it reports in the code, not in the config.
+lint, comment and structure checks on the files you changed, the tests related to them, and every
+other check whole, except the `devkit` setup check. It names what it leaves to the full run. The
+pre-push hook runs every check on every file, so a push can still fail on a file you did not change.
+Fix what it reports in the code, not in the config.
 
 Read its output whole; do not pipe it through `tail`, `head` or `grep`. When a check's output is
 cut, read its log instead of running the check again.
