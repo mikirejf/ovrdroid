@@ -8,6 +8,192 @@ The sections below were measured on 0.218.1 with a paint marker that matches the
 (next section on 0.245.0). Treat their absolute times as old; the deltas between variants still
 stand.
 
+## Shipped: session creation walks no project folders, 2026-12-07
+
+Droid 1.28.0, darwin-arm64, Bun 1.4.3, load average 5 to 39 (other agents launching Droid). Creating
+a session no longer lists or probes the project folders of `~/.factory/sessions` before paint, in
+either of the two places that did it. On this host (6,871 folders), the final control (adopt check
+already skipped) spent 83 to 123 CPU samples before paint in cloud sync's lookup of the new
+transcript; the patched build spent 0 or 1, and 0 under `findSessionFile`, in all four profiles.
+Wall-clock paint, both steps together (`probe ab -r 24`, load 4 to 10): the build installed before
+these patches against the full set, which also carries the two model selector patches
+([model-switch.md](model-switch.md)), both in `/tmp/ovr-final` (12 entries). Paint median 477ms
+against 403ms, paired mean -71.0ms, sd 25.2ms, 95% CI -81.6 to -60.4. Quit is not resolved (mean
+3.1ms, CI -20.3 to 26.6).
+
+Two patches, in `src/patch/adopt-scan-patches.ts`:
+
+1. `minted-session-skips-adopt-scan` (with `-mark`) skips the adopt check for an ID this process has
+   just minted.
+2. `new-transcript-seeds-session-path-lookup` (with `session-path-lookup-seedable`) hands cloud
+   sync's session path lookup the transcript path that session creation has just written.
+
+### Step 1: the adopt check, for minted IDs only
+
+**Cause.** `createSessionWithIdInternal` always awaits `findTranscriptToAdopt`, which calls
+`findSessionFile({searchAllProjects:!0})`: after the cwd, base and btw folders it runs one
+`existsSync(<folder>/<id>.jsonl)` per project folder, after a `readdirSync` of the store in
+`getAllProjectDirectories`. It exists to refuse a requested ID whose transcript lives in another
+folder. A UUID that `createNewSession` minted a moment ago (`let s=be()`) can never be on disk, so
+for it the loop always runs to the end. The cost grows with the store: 504 folders in October, 6,871
+now. The gate runs under a scratch HOME and never sees it.
+
+**Patch.** `createNewSession` adds `$ODminted:!0` to the options it passes to `createSessionWithId`,
+which hands the same object to `createSessionWithIdInternal`; there
+`Ir=t.$ODminted?null:await this.findTranscriptToAdopt(...)`. Every ID that arrives from outside (SDK
+or daemon `initialize_session`, a sub-agent child, `exec --worktree`, imported history) goes through
+`createSessionWithId` directly and keeps the full check.
+
+Which entry paths mint in process, read from an instrumented build that logged each
+`findTranscriptToAdopt` call with its pid, duration and stack (`probe build --extra`), stock control
+against the patch:
+
+| Entry                  | Where the ID is minted                                             | Control scan |          Patched |
+| :--------------------- | :----------------------------------------------------------------- | -----------: | ---------------: |
+| TUI start, no flags    | App pre-create, `ensureCurrentSession` → `createNewSession`        |  41 to 337ms |          skipped |
+| `/clear`               | `_createSessionImpl` without `sessionId` → `createNewSession`      |   64 to 68ms |          skipped |
+| `droid exec "…"`       | `_createSessionImpl` without `sessionId` → `createNewSession`      |        600ms |          skipped |
+| Task sub-agent (child) | parent `initializeSession`: `e.sessionId??mt()`, sent to the child |   31 to 44ms | 20 to 28ms, kept |
+
+No path scans twice. The TUI's agent host re-creates the pre-created ID through `_createSessionImpl`
+with a `sessionId`; that call finds the transcript in the cwd folder at the first `existsSync`
+(0.02ms) and loads it instead of creating.
+
+Evidence, built from the stock 1.28.0 into `/tmp/ovr-scan/bin/` (holding only those two):
+
+```bash
+bun run probe build --without minted-session-skips-adopt-scan -o /tmp/ovr-scan/bin/droid-control
+bun run probe build -o /tmp/ovr-scan/bin/droid-patched
+bun run probe cpu -o /tmp/ovr-scan/cpu-<arm>-<n> /tmp/ovr-scan/bin/droid-<arm>   # n=4 per arm, alternating
+bun run probe ab -r 24 /tmp/ovr-scan/bin/droid-control /tmp/ovr-scan/bin/droid-patched
+```
+
+Samples before paint under `findSessionFile`: its `existsSync` loop, plus the `readdirSync` in
+`getAllProjectDirectories`; the second line counts the cloud-sync lookup (`touchSession` ←
+`enqueueCreate` ← `syncSessionCreate`) in the same profiles.
+
+| Profile (cut at paint)           | Control `findSessionFile` (existsSync + readdir) | Patched | Control cloud sync | Patched cloud sync |
+| :------------------------------- | -----------------------------------------------: | ------: | -----------------: | -----------------: |
+| run 1 (cold, paint 4.4s, no cut) |                                2074 (1934 + 140) |       0 |                  0 |                149 |
+| run 2                            |                                   153 (135 + 18) |       0 |                 52 |                 87 |
+| run 3                            |                                   166 (149 + 17) |       0 |                 20 |               1367 |
+| run 4                            |                                    114 (114 + 0) |       0 |                 22 |                 77 |
+
+The scan was gone, but the cost moved: with the first walk skipped, cloud sync's walk was the first
+to touch the cold directory entries and paid for them itself (patched run 3: about 465ms, paint at
+1.02s). Scan plus walk together: control 205, 186 and 136 samples, patched 87, 1367 and 77.
+`probe ab`, n=24, load 15 rising to 39: paint `mean 10.2ms sd 260.0ms 95% CI -99.6 to 120.1`, quit
+`mean -17.9ms sd 88.1ms 95% CI -55.1 to 19.3`; neither resolved (smallest resolvable effect
+109.8ms). So step 1 alone is not a robust win.
+
+### Step 2: cloud sync's lookup of the transcript it was just handed
+
+**Cause.** `syncSessionCreate` queues the create; the first `touchSession` for the ID builds the
+session's identity, which reads the organization recorded in the transcript (`Et(t)`:
+`s=ma({factoryHome:re(),factoryDirName:ne(),sessionId:t}); return s?await hv(s):void 0`). `ma`
+checks `sessions/<id>.jsonl`, `sessions/btw/<id>.jsonl` and a path cache (`P`, keyed
+`${resolve(sessions)}\0${id}`, filled by `fe`), then `readdirSync(sessions)` and one `existsSync`
+per `-` folder until it finds the file, and caches the hit. For a brand-new session the cache is
+always empty, so it walks, although `createSessionWithIdInternal` has just written the transcript to
+`Bt` = `getSessionMessagesPath(u, getSessionsDirectory(W))` =
+`sessionsDir/<project folder>/<id>.jsonl`, with `sessionsDir` = `join(re(),ne(),"sessions")`, the
+same root `ma` uses.
+
+**Patch.** The lookup's module publishes
+`globalThis.$ODseedSessionPath=(id,path)=>{…if(basename(dirname(path)).startsWith("-"))fe(`${resolve(dirname(dirname(path)))}\0${id}`,path)}`,
+and `createSessionWithIdInternal` calls it with `(u,Bt)` right after the transcript is written,
+before any cloud-sync call. The entry is exactly what the walk would have cached: same key, and a
+value whose file the lookup re-checks with `existsSync` before it returns it. A transcript outside a
+`-` folder, or under another sessions root, makes no entry, and the lookup walks as stock. Loads,
+resumes and handoffs never seed, so they keep the walk. No new cache: the stock one, with its 4,096
+entry bound, is filled one walk earlier.
+
+**Evidence.** Control = the tree with step 1
+(`--without session-path-lookup-seedable new-transcript-seeds-session-path-lookup`), patched =
+everything; `probe cpu`, n=4 per arm, alternating order, load 18 to 26:
+
+| Run                                     | Control cloud sync | Control `findSessionFile` | Patched cloud sync | Patched `findSessionFile` |
+| :-------------------------------------- | -----------------: | ------------------------: | -----------------: | ------------------------: |
+| 1 (paint 2.59s / 2.62s, patched no cut) |                120 |                         0 |                  1 |                         0 |
+| 2                                       |                 83 |                         0 |                  1 |                         0 |
+| 3                                       |                 91 |                         0 |                  1 |                         0 |
+| 4                                       |                123 |                         0 |                  0 |                         0 |
+
+The lookup's own duration and answer, from a build that logs `Et` (`probe build --extra`), one run
+per path:
+
+| Path                                          |      Control |      Patched | Organization read |
+| :-------------------------------------------- | -----------: | -----------: | :---------------- |
+| TUI start (`probe clear`)                     |       23.4ms |       0.06ms | same, both arms   |
+| `/clear` (`probe clear`)                      |       29.1ms |       0.04ms | same              |
+| `droid exec` (`probe system-prompt`)          |       16.6ms |       0.07ms | same              |
+| Task sub-agent children (`probe roster-view`) | 20.4, 30.3ms | 0.06, 0.06ms | same              |
+| TUI start under `roster-view`                 |       66.9ms |       0.06ms | same              |
+
+The agent host loading the TUI's session (a load, not a creation) still walks: 123.6ms control,
+28.8ms patched, in its own process.
+
+`src/patch/__tests__/adopt-scan-patches.test.ts` runs the shipped lookup from the stock binary with
+the seed patch against a scratch store: a seeded new transcript comes back as the same path the walk
+returns, with 0 `readdirSync` and 3 `existsSync`; an unseeded session still walks. The seeded case
+fails without the seed. `probe clear`, `probe first-send` and `probe highlight` pass on the patched
+build.
+
+### What sits between `first_paint` and `input_mounted`
+
+With the early shell, `App` renders `null` until `useDeferredValue(!u2&&!p2)` flips, then mounts the
+chat screen. Logged per run on 1.28.0 (patched and control, n=4 each): the auth check (`uD`) and the
+IDE extension check settle within 10ms of `first_paint`; the pre-created session
+(`X1.ensureCurrentSession()`) resolves 40 to 85ms later; its `.then` (`initializeSession`, file
+snapshot service start, which parses `~/.factory/snapshots/.index.json`, 2.5MB) is followed by an
+App re-render 40 to 60ms on, and `input_mounted` 25 to 40ms after that. So the input waits on
+session creation, not on a subprocess or the network, in a quiet spell.
+
+**Feature flags are not that wait.** `createSessionWithIdInternal` first awaits
+`ensureFeatureFlagsSettled` (a race of the flag fetch against 2000ms). A build that logged it, run
+from a scratch home (`FACTORY_HOME_OVERRIDE`, a stub API through `FACTORY_API_BASE_URL`, a fake
+`FACTORY_API_KEY`) whose `/api/feature-flags` either answered or never answered, saw it settle in
+0ms in every run: the startup bootstrap has settled the flags by then. The wait that a stalled flag
+fetch does cause sits before paint, in the bootstrap's `feature_flags_warm` phase, and only when no
+matching flag cache is on disk (`~/.factory/cache/feature-flags.json`; with one, the flags load from
+it at once and refresh in the background):
+
+| Scratch home                              |                   Paint |                                                     `input_mounted` |
+| :---------------------------------------- | ----------------------: | ------------------------------------------------------------------: |
+| no cache, flags answered (n=2)            |               5.3, 3.1s |                                                         3.07, 3.07s |
+| no cache, flags never answered (n=4)      | 13.0, 13.0, 13.0, 13.2s | 13.00, 13.23s (last two; the first two runs stopped watching at 9s) |
+| cache on disk, flags never answered (n=3) |       3.07, 3.06, 3.04s |                                                   3.06, 3.05, 3.04s |
+
+Droid's own log names the phase: `feature_flags_warm` `durationMs: 10069`, ending in
+`Failed to fetch feature flags, using default values`; the budget is `j=1e4` in the flags module.
+The scratch home's ~3s baseline is the setup, not the flags. So a user on a dropped connection waits
+about 10s with no app on screen only on the first launch, or after the account or org changes (the
+cache must match the principal); every later launch reads the cache. The real cache exists and was
+last rewritten today, so the ~260ms of sample-less time in the earlier loaded run is not the flags;
+it stays unexplained.
+
+### Open items
+
+- Sub-agent children still run the adopt check, 20 to 44ms each, for an ID their parent minted.
+  Skipping it means trusting a claim that arrives over JSON-RPC, so it stays.
+- The agent host's load of the TUI's own session walks the store in cloud sync (28 to 124ms), off
+  the TUI's main thread.
+- `readdirSync` of `~/.agent-browser` (1,984 stale `*.target`, `config` and `lock` entries) in the
+  agent-browser socket cleanup, ~7ms before paint. Grows with leftovers, not sessions.
+- `readPersistedIndex` (~11ms) is the file snapshot eviction index, `JSON.parse` plus a zod parse of
+  2.5MB, not the session index.
+- The store itself (`ls ~/.factory/sessions`, 2026-12-07): 6,871 project folders, 2,748 for
+  `/private/tmp` paths and 2,648 for `/private/var/folders` paths; 2,506 are empty, and 4,729 were
+  made in November. The largest groups are `mot-work` scratch runs (about 1,400),
+  `ovrdroid-task-ab-*` (367), `ovrdroid-stale-edit-*` (210) and `ovrdroid-stacked*` (134). The
+  probes deleted the sessions they created but left the project folder behind; they now remove it
+  once it is empty (`src/probe/owned-sessions.ts`). Every walk the two patches leave in place
+  (loads, resumes, outside IDs) still scales with this count.
+- Later on 2026-12-07 every project folder for a `/private/tmp` or `/private/var/folders` path was
+  deleted (4,244 folders, 3,826 of them with transcripts, 0.5GB), leaving 551 folders. Reading the
+  root and every project folder with `readdirSync` went from a median of 105ms to 50ms (21 runs
+  each, warm cache).
+
 ## Droid 1.3.0 copy check, 2026-11-04
 
 darwin-arm64, patched digest `6e038377039f`, Bun 1.4.3. Stock and patched copies sit together in

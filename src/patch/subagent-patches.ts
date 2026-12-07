@@ -1,3 +1,4 @@
+import { adoptScanPatches } from './adopt-scan-patches.ts';
 import { busySignalPatches } from './busy-signal-patches.ts';
 import { droidsViewPatches } from './droids-view-patches.ts';
 import type { Patch } from './patches.ts';
@@ -21,4 +22,5 @@ export const subagentPatches: readonly Patch[] = [
   ...sessionRosterPatches,
   ...busySignalPatches,
   ...subagentInputPatches,
+  ...adoptScanPatches,
 ];
