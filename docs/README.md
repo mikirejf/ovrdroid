@@ -40,6 +40,9 @@ Dated follow-ups. Run the check once it is due, record the result in its file, a
 - [menu-rescans.md](menu-rescans.md): why one new Droid makes every other Droid's slash menu rescan.
 - [stale-edits.md](stale-edits.md): why Edit refused files that changed since they were read, what
   the credit patch left, and the unique-match patch.
+- [model-switch.md](model-switch.md): why the footer effort flipped at startup, Enter on a typed
+  model filter kept the current model, and the status line vanished after every slash command, and
+  the patches that fix them.
 
 Prompt cache and token spend:
 
