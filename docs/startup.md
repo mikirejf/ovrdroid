@@ -294,6 +294,10 @@ module in the tail is worth touching. Only shipping fewer modules moves it, and 
 The first pass reported 153ms across 156 modules, because the dump dropped every body at or under
 0.2ms.
 
+On 1.28.0 (2026-12-07) `probe modules` reports 574 modules. Since the split-chunk layout (0.220.0)
+most module bodies run at chunk top level, outside the two wrappers the probe times, so the 3817
+figures above describe the older layout and the probe now covers only lazily wrapped modules.
+
 ## Null: the settings phases are not work
 
 `settings_local` lasts 121ms, but it only brackets awaits: credentials storage, keytar, dotenv and

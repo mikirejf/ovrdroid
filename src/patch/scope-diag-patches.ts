@@ -58,8 +58,7 @@ const REACT_TASK =
   'e={id:Vy++,callback:i,priorityLevel:e,startTime:l,expirationTime:c,sortIndex:-1},l>g?';
 const REACT_FIRE = 'xe.callback=null,Xt=xe.priorityLevel;var c=g(xe.expirationTime<=e);';
 const REACT_IMMEDIATE = 'if(typeof wQ==="function")Ka=function(){wQ(cc)};';
-const FOOTER_SETTINGS =
-  'r1=e1!=="0s",o1=m().getShowTokenUsageIndicator()&&g!==null&&g!==void 0&&g>0?WN1(g??null):null;';
+const FOOTER_SETTINGS = 'oe=ee!=="0s",ie=C().getShowTokenUsageIndicator()?';
 
 export const scopeDiagPatches: readonly Patch[] = [
   {
@@ -128,6 +127,6 @@ export const scopeDiagPatches: readonly Patch[] = [
   {
     name: 'scope-diag-footer-settings',
     find: FOOTER_SETTINGS,
-    replace: FOOTER_SETTINGS.replace('o1=m()', 'o1=(globalThis.__odScopeDiag?.footer(),m())'),
+    replace: FOOTER_SETTINGS.replace('ie=C()', 'ie=(globalThis.__odScopeDiag?.footer(),C())'),
   },
 ];

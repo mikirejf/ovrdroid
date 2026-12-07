@@ -1,5 +1,13 @@
 import { Database } from 'bun:sqlite';
-import { existsSync, readdirSync, readFileSync, realpathSync, rmSync, statSync } from 'node:fs';
+import {
+  existsSync,
+  readdirSync,
+  readFileSync,
+  realpathSync,
+  rmdirSync,
+  rmSync,
+  statSync,
+} from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -135,6 +143,12 @@ function deleteIndexRows(ids: readonly string[]): void {
   }
 }
 
+function removeFolderIfEmpty(folder: string): void {
+  if (existsSync(folder) && readdirSync(folder).length === 0) {
+    rmdirSync(folder);
+  }
+}
+
 function deleteSessions(sessions: readonly LedgerSession[], launchedAtMs: number): void {
   const deleted: string[] = [];
   for (const session of sessions) {
@@ -142,6 +156,7 @@ function deleteSessions(sessions: readonly LedgerSession[], launchedAtMs: number
       for (const file of sessionFiles(session)) {
         rmSync(file, { force: true });
       }
+      removeFolderIfEmpty(path.dirname(session.transcript));
       deleted.push(session.id);
     } else {
       warn(`kept session ${session.id}: its transcript existed before this probe launched Droid`);

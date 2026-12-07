@@ -21,7 +21,7 @@ export interface WatchReport {
 const DETAIL_AND_SUBJECT = 2;
 const TIME_WIDTH = 8;
 const KIND_WIDTH = 12;
-const DETAIL_WIDTH = 10;
+const DETAIL_WIDTH = 12;
 const GAP = '  ';
 
 export const WATCH_HEADER = [
@@ -60,14 +60,14 @@ export function parseWatch(text: string): WatchReport {
     relevantEvents: events.filter((row) => row.detail === 'relevant').length,
     ignoredEvents: events.filter((row) => row.detail === 'ignored').length,
     schedules: rows.filter((row) => row.kind === 'schedule').length,
-    rescans: rows.filter((row) => row.kind === 'status' && row.detail.endsWith('->refreshing'))
-      .length,
+    rescans: rows.filter((row) => row.kind === 'status' && row.detail.endsWith('->stale')).length,
     cacheWrites: rows.filter((row) => row.kind === 'cache-write').length,
   };
 }
 
 export function formatWatch(rows: readonly WatchRow[]): string {
   return rows
+    .filter((row) => !(row.kind === 'fsevent' && row.detail === 'ignored'))
     .map((row) =>
       [
         row.atMs.toFixed(0).padStart(TIME_WIDTH),

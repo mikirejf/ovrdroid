@@ -51,7 +51,7 @@ program
   )
   .option(
     '--heap',
-    'include the heap sampler: appends memory rows to $OD_HEAP every $OD_HEAP_MS ms and writes a heap snapshot on SIGUSR2',
+    'include the heap sampler: appends memory rows to $OD_HEAP every $OD_HEAP_MS ms and writes a heap snapshot on SIGUSR1',
   )
   .option(
     '--lag',

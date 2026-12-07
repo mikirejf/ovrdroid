@@ -266,5 +266,3 @@ orphans left, none of them dev servers.
 - A fix in how Droid tracks background processes would stop orphans at the source.
 - Each spawn builds 44 services from disk on the parent's thread. Sharing read-only catalogs across
   subagents could cut the spawn burst. Not tried.
-- The `--timers`, `--trace` and `--modules` probe patches anchor on `// @bun @bytecode`, which now
-  matches 671 modules. They need new anchors.

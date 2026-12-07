@@ -4,13 +4,13 @@ export const HEAP_VARIABLE = 'OD_HEAP';
 export const HEAP_INTERVAL_VARIABLE = 'OD_HEAP_MS';
 export const HEAP_TYPES_VARIABLE = 'OD_HEAP_TYPES_EVERY';
 export const HEAP_SNAPSHOT_SIGNAL = 'SIGUSR1';
-export const HEAP_ANCHOR = 'FACTORY_E2E_DISK_FAULT_FILE;';
+export const HEAP_ANCHOR = 'process.env.FACTORY_E2E_DISK_HEALTHY==="1";';
 const DEFAULT_INTERVAL_MS = 500;
 const DEFAULT_TYPES_EVERY = 10;
 const TOP_TYPES = 25;
 
 const SAMPLER = `${HEAP_ANCHOR}
-globalThis.__odHeap??=(()=>{
+globalThis.$ODheap??=(()=>{
 let $ODfile=process.env.${HEAP_VARIABLE};
 if(!$ODfile)return 0;
 let $ODfs=require("fs"),$ODjsc=require("bun:jsc"),$ODtick=0,$ODsnaps=0;

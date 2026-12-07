@@ -6,7 +6,7 @@ export const LAG_TICK_MS = 50;
 export const LAG_ROW_MS = 1000;
 
 const SAMPLER = `${HEAP_ANCHOR}
-globalThis.__odLag??=(()=>{
+globalThis.$ODlag??=(()=>{
 let $ODfile=process.env.${LAG_VARIABLE};
 if(!$ODfile)return 0;
 let $ODfs=require("fs"),$ODlates=[],$ODbusy=0,$ODlast=performance.now(),$ODrowStart=$ODlast;
