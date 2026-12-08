@@ -425,6 +425,17 @@ sub-agent's host closes (the coverage check requires at least 3s). Probes that p
 bound each flag listener to its subscriber's context (`AsyncResource.bind`) also passed 0/3, but it
 was left out because it fixed the same crash again.
 
+On Droid 1.29.0 (2026-12-08) stock binds the Ink host's `scheduleMicrotask` and `flushSyncWork` to
+the startup context with `AsyncResource.bind`, and the crash is gone without these patches:
+`probe scope-leak --flag-refresh -r 5` on `probe build --without` the three patches crashed 0/5 with
+coverage proved in all 5, as did the shipped set. Stock itself reads as unproven in every run: it
+sends one more chat request at about 69s, which the stub takes for a launch turn and re-arms on.
+
+The patches stay. Stock leaves the scheduler's `setImmediate` and `setTimeout` and the host's
+`scheduleTimeout` unbound, and its adapter getter still returns the agent's daemon adapter inside an
+agent scope, so the path the blank list took through the scheduler is still open. No probe
+reproduces the blank list, so that half has no run behind it either way.
+
 ## Retractions
 
 "Frame building is the streaming cost" was wrong. The 19ms per frame came from machine load (60-130)

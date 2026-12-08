@@ -35,6 +35,7 @@ Dated follow-ups. Run the check once it is due, record the result in its file, a
 - [turn-clock.md](turn-clock.md): adding a live footer display without repaint cost.
 - [idle.md](idle.md): CPU and memory of an idle session, and what limits parallel sessions.
 - [exec-startup.md](exec-startup.md): the connectors catalog wait in `droid exec` startup.
+- [exit.md](exit.md): which exits wait for the shutdown flush deadline, and what the patch drops.
 - [first-message.md](first-message.md): showing the first message at once, and how MCP servers
   start.
 - [subagents.md](subagents.md): what a subagent costs, and what fills the machine's memory.
