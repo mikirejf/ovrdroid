@@ -34,15 +34,15 @@
     "oxfmt": "^0.80.0"
   },
   "devDependencies": {
-    "@arx1/devkit": "0.24.0",
+    "@arx1/devkit": "0.28.0",
     "@commitlint/cli": "^21.0.0",
     "@types/bun": "^1.3.4",
     "jscpd": "^5.1.0",
     "knip": "^6.50.0",
     "konsistent": "1.0.0-beta.13",
-    "lefthook": "^2.1.0",
+    "lefthook": "^2.1.16",
     "oxlint": "^1.95.0",
-    "tsrs": "7.1.0-beta.tsrs5",
+    "tsrs": "7.1.0-beta.tsrs8",
     "typescript": "^7.0.0"
   },
   "packageManager": "bun@1.4.0",
@@ -62,7 +62,5 @@
   "patchedDependencies": {
     "konsistent@1.0.0-beta.13": "patches/konsistent@1.0.0-beta.13.patch"
   },
-  "trustedDependencies": [
-    "lefthook"
-  ]
+  "trustedDependencies": []
 }
