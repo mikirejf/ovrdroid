@@ -4,7 +4,6 @@ import { patchSource } from '../../binary/apply.ts';
 import type { App } from '../../binary/graph.ts';
 import { KEEP_WARM_COMMAND, keepWarmPatches } from '../keep-warm-patches.ts';
 import type { Patch } from '../patches.ts';
-import { wideTerminalPatches } from '../wide-terminal-patches.ts';
 import { describeStrayNames, payloadFunction } from './payload.test-support.ts';
 
 const COMMAND_CHUNK =
@@ -15,13 +14,6 @@ const COMMAND_CHUNK =
   'var tt={"terminal-setup":Ms,themes:Ts,tree:Bs,vim:Cs,commands:Me()},_s={};' +
   'var ot={fast:"idle-only",tree:"idle-only",settings:"immediate",quit:"interrupt",' +
   '"terminal-setup":"immediate",themes:"immediate",vim:"immediate"},ro={handoff:"main-chat","rewind-conversation":"main-chat",tui:"main-chat"};';
-
-const WIDE_COMMAND_PATCHES = new Set([
-  'wide-terminal-command-catalog',
-  'wide-terminal-command',
-  'wide-terminal-command-busy',
-  'wide-terminal-command-scope',
-]);
 
 interface Ephemeral {
   text: string;
@@ -57,10 +49,6 @@ const APP: App = [
   { name: 'chunk-commands.js', text: COMMAND_CHUNK },
 ];
 
-const WIDE: readonly Patch[] = wideTerminalPatches.filter((patch) =>
-  WIDE_COMMAND_PATCHES.has(patch.name),
-);
-
 function patchedChunk(list: readonly Patch[]): string {
   const [, chunk] = patchSource(APP, list);
   if (chunk === undefined) {
@@ -69,7 +57,7 @@ function patchedChunk(list: readonly Patch[]): string {
   return chunk.text;
 }
 
-function commandsWith(reply: string, list: readonly Patch[] = [...WIDE, ...keepWarmPatches]): Run {
+function commandsWith(reply: string, list: readonly Patch[] = keepWarmPatches): Run {
   const asked: (string | undefined)[] = [];
   const notes: Ephemeral[] = [];
   const registry = payloadFunction<[(command: Command) => Command, () => object, object], Registry>(
@@ -83,7 +71,6 @@ function commandsWith(reply: string, list: readonly Patch[] = [...WIDE, ...keepW
         asked.push(argument);
         return reply;
       },
-      __odSetWidth: (): string => 'width',
     },
   );
   const command = registry.tt[KEEP_WARM_COMMAND];
@@ -132,32 +119,14 @@ describe('the busy modes', () => {
     const { ot } = commandsWith('x').registry;
 
     expect(ot[KEEP_WARM_COMMAND]).toBe('immediate');
-    expect(ot['width']).toBe('immediate');
     expect(ot['tree']).toBe('idle-only');
     expect(ot['settings']).toBe('immediate');
   });
 
-  test('/keep-warm and /width stay out of a workstream composer, like /handoff', () => {
+  test('/keep-warm stays out of a workstream composer, like /handoff', () => {
     const { ro } = commandsWith('x').registry;
 
-    expect(ro).toMatchObject({ [KEEP_WARM_COMMAND]: 'main-chat', width: 'main-chat' });
-  });
-});
-
-describe('beside the width command', () => {
-  const orders: [string, readonly Patch[]][] = [
-    ['after them', [...WIDE, ...keepWarmPatches]],
-    ['before them', [...keepWarmPatches, ...WIDE]],
-  ];
-
-  test.each(orders)('both commands apply with the keep-warm patches %s', (_order, list) => {
-    const { tt, ob, ot } = commandsWith('x', list).registry;
-
-    for (const name of ['width', KEEP_WARM_COMMAND]) {
-      expect(Object.keys(tt)).toContain(name);
-      expect(Object.keys(ob)).toContain(name);
-    }
-    expect(ot).toMatchObject({ width: 'immediate', [KEEP_WARM_COMMAND]: 'immediate' });
+    expect(ro).toMatchObject({ [KEEP_WARM_COMMAND]: 'main-chat' });
   });
 });
 
