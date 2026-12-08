@@ -6,7 +6,6 @@ import {
   parentOf,
   replyCount,
   replyEfforts,
-  toolResultCount,
   turnEnded,
   turnOutcome,
 } from '../live-transcript.ts';
@@ -133,15 +132,6 @@ describe('transcript reading', () => {
       message('assistant', [toolUse]),
     );
     expect(finalReply(body)).toBe('last');
-  });
-
-  test('toolResultCount counts results across messages', () => {
-    const body = transcript(
-      header('c'),
-      message('user', [toolResult, toolResult]),
-      message('user', [toolResult]),
-    );
-    expect(toolResultCount(body)).toBe(3);
   });
 
   test('parentOf skips a header-only session and a subagent', () => {

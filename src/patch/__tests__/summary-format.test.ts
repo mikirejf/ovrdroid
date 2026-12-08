@@ -3,8 +3,6 @@ import { describe, expect, test } from 'bun:test';
 import {
   declines,
   isStoredSummary,
-  isSummary,
-  isSummaryReply,
   markdownHeadings,
   MIN_SUMMARY_SECTIONS,
   PARENT_BRIEF_LEAD,
@@ -13,6 +11,7 @@ import {
   summarySections,
 } from '../summary-format.ts';
 import { STORED_REFUSAL, STORED_REFUSAL_WITH_HEADINGS } from './summary-fixtures.test-support.ts';
+import { isSummary, isSummaryReply } from './summary-reply.test-support.ts';
 
 const TITLES = [
   'Chronological Play-by-Play',

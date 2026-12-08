@@ -42,15 +42,10 @@ function usage(at: number, cacheRead: number, written: number): UsageLine {
     at: new Date(at).toISOString(),
     sessionId: 's',
     modelId: 'custom:haiku',
-    version: '1.11.0',
     subagent: false,
-    attempt: 1,
     reason: 'stop',
     inputTokens: 2,
     cacheReadInputTokens: cacheRead,
-    totalInputTokens: cacheRead + written + 2,
-    reasoningTokens: 0,
-    outputTokens: 10,
     cachedTokensWritten: written,
   };
 }

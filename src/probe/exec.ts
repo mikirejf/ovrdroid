@@ -1,14 +1,9 @@
-import { summarise } from './ab.ts';
 import type { LaunchEnv } from './launch.ts';
 import { launchEnv, race } from './launch.ts';
 import { Ledger } from './owned-sessions.ts';
 
 export const DEFAULT_TIMEOUT_MS = 180_000;
 const CLIP = 120;
-
-export const STAGES = ['turn', 'help'] as const;
-
-export type Stage = (typeof STAGES)[number];
 
 export const MODEL_VARIABLE = 'OVRDROID_EXEC_MODEL';
 
@@ -47,44 +42,6 @@ export interface ExecCall {
   argv: readonly string[];
   createsSession: boolean;
   env?: LaunchEnv;
-}
-
-export interface Workload extends ExecCall {
-  expect: Expectation;
-  what: string;
-  firstMeans: string;
-}
-
-export function turnWorkload(model: string, prompt: string, expect: string): Workload {
-  return {
-    argv: ['exec', '-m', model, prompt],
-    createsSession: true,
-    expect: { exitCode: 0, contains: expect },
-    what: `a real one-shot turn on ${model}`,
-    firstMeans: 'the first byte of the answer, so it carries the model\u2019s own thinking time',
-  };
-}
-
-export function helpWorkload(): Workload {
-  return {
-    argv: ['exec', '--help'],
-    createsSession: false,
-    expect: { exitCode: 0, contains: 'Usage: droid exec' },
-    what: 'exec startup and shutdown only, with no session, no login and no model',
-    firstMeans: 'the first byte of the help text, so it is startup alone',
-  };
-}
-
-export interface TurnSpec {
-  model: string | undefined;
-  prompt: string;
-  expect: string;
-}
-
-export function workloadFor(stage: Stage, turn: TurnSpec): Workload {
-  return stage === 'help'
-    ? helpWorkload()
-    : turnWorkload(requireModel(turn.model), turn.prompt, turn.expect);
 }
 
 export function clip(text: string): string {
@@ -174,12 +131,4 @@ export async function measureExec(
   } finally {
     await ledger.release();
   }
-}
-
-export function formatExec(runs: readonly ExecRun[]): string {
-  return [
-    `  first  ${summarise(runs.map((run) => run.firstMs))}`,
-    `  tail   ${summarise(runs.map((run) => run.tailMs))}`,
-    `  total  ${summarise(runs.map((run) => run.totalMs))}`,
-  ].join('\n');
 }

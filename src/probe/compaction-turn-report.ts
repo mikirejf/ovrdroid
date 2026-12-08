@@ -1,4 +1,5 @@
 import { whole } from '../cli.ts';
+import { kept } from './anthropic.ts';
 import type { BodyRow, Json, JsonObject } from './bodies.ts';
 import {
   describePairing,
@@ -9,7 +10,6 @@ import {
   pairBodies,
   pathText,
 } from './bodies.ts';
-import { kept } from './effort-cache-verdict.ts';
 import type { UsageLine } from './logs.ts';
 import type { WarmCheck } from './warm-verdict.ts';
 import { describeChecks, warmPassed } from './warm-verdict.ts';

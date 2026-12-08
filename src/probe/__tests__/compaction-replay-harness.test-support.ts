@@ -1,5 +1,5 @@
 import { CUSTOM_INSTRUCTIONS_LEAD, SUMMARIZE_LINE } from '../../patch/compaction-patches.ts';
-import type { Json, JsonObject } from '../bodies.ts';
+import type { JsonObject } from '../bodies.ts';
 import { STOCK_SYSTEM_MARK } from '../compaction-replay-bodies.ts';
 
 export const SUMMARIZER = 'You write summaries.\n';
@@ -14,8 +14,6 @@ export const SUMMARY = [
   'Run the tests.',
   '</summary>',
 ].join('\n');
-
-export const REFUSAL = "I'm not going to write out that summary.\nI am still working.";
 
 export function askText(custom = '', summarizer = SUMMARIZER): string {
   const tail = custom === '' ? '' : `\n\n${CUSTOM_INSTRUCTIONS_LEAD}\n${custom}`;
@@ -78,23 +76,4 @@ export function stockCaptured(): JsonObject {
     system: [{ type: 'text', text: `You are Droid. ${STOCK_SYSTEM_MARK}.` }],
     messages: [{ role: 'user', content: 'Please summarize the following conversation: ...' }],
   };
-}
-
-export function pick(value: Json | undefined, ...path: (string | number)[]): Json | undefined {
-  let node = value;
-  for (const key of path) {
-    node =
-      typeof node === 'object' && node !== null
-        ? new Map(Object.entries(node)).get(String(key))
-        : undefined;
-  }
-  return node;
-}
-
-export function textAt(value: Json | undefined, ...path: (string | number)[]): string {
-  const found = pick(value, ...path);
-  if (typeof found !== 'string') {
-    throw new TypeError(`no text at ${path.join('.')}`);
-  }
-  return found;
 }

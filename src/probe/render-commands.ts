@@ -3,9 +3,7 @@ import type { Command } from 'commander';
 import { choice, count, guard } from '../cli.ts';
 import { INSTALLED_DROID } from '../paths.ts';
 import { blankLog, DEFAULT_BLANK_LOG } from './blank-log-run.ts';
-import { registerBusyKeysCommand } from './busy-keys-commands.ts';
 import { registerCopySelectCommand } from './copy-select-command.ts';
-import { counters, DEFAULT_KEYS } from './counters-run.ts';
 import { registerFrameGapCommand } from './frame-gap-command.ts';
 import { registerModelSwitchCommand } from './model-switch-command.ts';
 import { DEFAULT_DAYS, rendersLog } from './renders-log-run.ts';
@@ -13,26 +11,14 @@ import { DEFAULT_TOP, RENDER_SCENARIOS, renders } from './renders-run.ts';
 import { registerResumeCommands } from './resume-commands.ts';
 import { registerStreamCommands } from './stream-commands.ts';
 
-const COUNTERS_RUNS = 5;
 const RENDERS_RUNS = 3;
 
 export function registerRenderCommands(program: Command): void {
   registerStreamCommands(program);
-  registerBusyKeysCommand(program);
   registerCopySelectCommand(program);
   registerResumeCommands(program);
   registerFrameGapCommand(program);
   registerModelSwitchCommand(program);
-
-  program
-    .command('counters')
-    .description(
-      'count commits, frames, renders and markdown parses in an idle session, while typing, and while opening the slash menu; needs a build from probe build --counters',
-    )
-    .argument('<binaries...>')
-    .option('-r, --runs <n>', 'number of runs', count, COUNTERS_RUNS)
-    .option('-k, --keys <n>', 'keys typed in the typing window', count, DEFAULT_KEYS)
-    .action(guard(counters));
 
   program
     .command('renders')

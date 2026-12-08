@@ -1,10 +1,7 @@
 import { bodyPatches } from '../patch/body-patches.ts';
 import { counterPatches } from '../patch/counter-patches.ts';
-import { heapPatches } from '../patch/heap-patches.ts';
-import { lagPatches } from '../patch/lag-patches.ts';
 import type { Patch } from '../patch/patches.ts';
 import { scopeDiagPatches } from '../patch/scope-diag-patches.ts';
-import { timerPatches } from '../patch/timer-patches.ts';
 import { modulePatches, tracePatches } from '../patch/trace-patches.ts';
 import { watchPatches } from '../patch/watch-patches.ts';
 
@@ -12,11 +9,8 @@ export const PROBE_PATCH_SETS = {
   trace: tracePatches,
   modules: modulePatches,
   watch: watchPatches,
-  timers: timerPatches,
   bodies: bodyPatches,
   counters: counterPatches,
-  heap: heapPatches,
-  lag: lagPatches,
   scope: scopeDiagPatches,
 } satisfies Record<string, readonly Patch[]>;
 

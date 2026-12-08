@@ -11,12 +11,8 @@ function bustLine(at: string): BustLine {
     at,
     sessionId: 's',
     modelId: MODEL,
-    previousModelId: MODEL,
-    providerPath: 'anthropic',
     reason: 'not-append-only',
     firstMismatchIndex: 4,
-    previousSegmentLabel: 'a',
-    currentSegmentLabel: 'b',
     mismatchRegion: 'system',
     mismatchKind: 'content-changed',
   };

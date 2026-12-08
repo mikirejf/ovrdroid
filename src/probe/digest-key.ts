@@ -4,6 +4,8 @@ import path from 'node:path';
 export const DEFAULT_DIGEST_FOLDER = '/Users/andrej/dev/delegation-study/grunt-haiku/digests-haiku';
 export const BRIEF_RUNS: readonly number[] = [82, 83, 84];
 
+const DIGEST_FILE = /^\d+-.*\.md$/u;
+
 const TITLE_LINE = /^# Run (?<run>\d+): (?<title>.+)$/mu;
 const BRIEF_HEADING = '\n## Brief\n';
 const REPORT_HEADING = '\n## Report\n';
@@ -108,6 +110,19 @@ export function digestKey(texts: ReadonlyMap<string, string>): DigestKey {
       return { run, sentence: firstSentence(found.brief) };
     }),
   };
+}
+
+export function digestFiles(count: number): string[] {
+  const names = readdirSync(DEFAULT_DIGEST_FOLDER)
+    .filter((name) => DIGEST_FILE.test(name))
+    .toSorted()
+    .slice(0, count);
+  if (names.length < count) {
+    throw new Error(
+      `${DEFAULT_DIGEST_FOLDER} holds only ${names.length} digest files, not ${count}`,
+    );
+  }
+  return names.map((name) => path.join(DEFAULT_DIGEST_FOLDER, name));
 }
 
 export function readDigestFolder(folder: string): Map<string, string> {

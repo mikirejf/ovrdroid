@@ -10,7 +10,7 @@ const CHARS_PER_TOKEN = 3.5;
 
 export type CacheTtl = '5m' | '1h';
 
-export interface CacheControl {
+interface CacheControl {
   type: 'ephemeral';
   ttl?: CacheTtl;
 }
@@ -21,7 +21,7 @@ export interface SystemBlock {
   cache_control?: CacheControl;
 }
 
-export interface OutputConfig {
+interface OutputConfig {
   effort: string;
 }
 
@@ -41,7 +41,7 @@ interface SystemMessage {
   output_config: OutputConfig;
 }
 
-export type Message = UserMessage | AssistantMessage | SystemMessage;
+type Message = UserMessage | AssistantMessage | SystemMessage;
 
 export interface MessagesRequest {
   model: string;
@@ -87,6 +87,13 @@ export function filler(promptTokens: number, lineFor: (index: number) => string)
     length += line.length;
   }
   return lines.join('').slice(0, wanted);
+}
+
+const KEPT_SHARE = 0.9;
+type CacheCounts = Pick<Usage, 'cacheRead' | 'cacheWrite'>;
+
+export function kept(usage: CacheCounts, cached: number): boolean {
+  return usage.cacheRead >= cached * KEPT_SHARE;
 }
 
 export type RequestHeaders = Record<string, string>;

@@ -346,35 +346,6 @@ sample per run and needs far more rounds before its interval means anything.
 bun run probe keys /tmp/od-base /tmp/od-candidate --runs 4
 ```
 
-`probe idle` measures what a Droid costs while nobody is typing, which is the number that decides
-how many sessions fit on one machine. It waits for the input box, walks the whole process tree, and
-reads it once at the start and once at the end of an idle window, so the probe itself adds nothing
-to the window it is timing. Runs are interleaved and position-balanced like `probe ab`, and both
-metrics get a paired confidence interval.
-
-It reports **physical footprint**, not `ps` RSS. A Droid reports 350MB of RSS against a 179MB
-footprint: every process maps the same 159MB binary and RSS charges each one a full copy, so summing
-RSS across sessions overstates the machine's load by gigabytes. RSS stays in the output as a
-diagnostic.
-
-```bash
-bun run probe idle ~/.local/bin/droid.orig ~/.local/bin/droid --runs 4 --window 45
-```
-
-`probe timers` answers "what wakes an idle Droid?". Build with `--timers` and it wraps `setInterval`
-and `setTimeout`, logging every arm and every fire with the source of the callback, then groups the
-fires by site. An idle Droid fires 227 wake-ups a minute; the census is what proved they are not the
-idle cost.
-
-```bash
-bun run probe build --timers --out /tmp/od-timers
-bun run probe timers /tmp/od-timers --window 60
-```
-
-`probe idle-cpu` profiles the window **after** paint rather than before it, and ranks the frames an
-idle process is spending time in. Read it with the same care as `probe cpu`: a high inflation factor
-is a stall holding someone else's time, not work.
-
 `probe cpu` records a CPU profile of a startup, selects the profile belonging to the process it
 launched (Droid spawns a second Droid, which writes its own), cuts the samples at first paint, and
 ranks frames by `samples * median(sampling period)`. It prints each frame's sample count and, when
@@ -391,12 +362,12 @@ is deleted afterwards.
 
 `probe build --counters` builds a binary that counts work instead of time: commits, frames built and
 written, milliseconds inside Ink's `onRender`, root and message list renders, markdown parses and
-bytes. `probe counters` runs that binary and prints the counts. Counts resolve where wall time
-cannot.
+bytes. `probe stream` and `probe resume` print those counts when run on that build. Counts resolve
+where wall time cannot.
 
 ```bash
 bun run probe build --counters --out /tmp/od-counters
-bun run probe counters /tmp/od-counters
+bun run probe stream /tmp/od-counters
 ```
 
 `probe renders` tells which React components render and why, on any build with the shipped patch

@@ -28,12 +28,12 @@ import {
   WAKE_WORD,
 } from './mcp-wake-report.ts';
 import type { StagedRequest, WakeEvidence } from './mcp-wake-report.ts';
+import { offeredTypes } from './offered-types.ts';
 import { droidFileText } from './rewind.ts';
 import { ENTER, openSettledSession } from './session.ts';
 import type { Session } from './session.ts';
 import { streamEvents, toolEvents } from './stub-model.ts';
 import type { ToolCall } from './stub-model.ts';
-import { offeredTypes } from './subagents-setup.ts';
 
 const DROID_TYPE = 'ovrdroid-mcp-wake-probe';
 const TASK_TOOL = 'Task';

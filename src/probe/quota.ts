@@ -1,6 +1,5 @@
 import type { CacheTtl, MessagesRequest, SystemBlock, Usage } from './anthropic.ts';
 import { CLAUDE_CODE_SYSTEM, filler } from './anthropic.ts';
-import { fieldsOf, numberAt, worded } from './fields.ts';
 
 export const ARM_NAMES = ['1h', '5m', 'read', 'plain'] as const;
 
@@ -192,95 +191,4 @@ export function verdict(arm: ArmName, model: string, result: CrossingResult): st
 export function quotaSendLine(line: SendLine): string {
   const { index, tokens, cumulative, used } = line;
   return `#${index} tokens=${tokens} cum=${cumulative} 5h=${used.h5} 7d=${used.h7}`;
-}
-
-export interface RunRecord {
-  t: string;
-  arm: ArmName;
-  model: string;
-  tokens: number;
-  h5: number;
-}
-
-export interface MeasuredRate {
-  tokensPerPercent: number;
-  model: string;
-  arm: ArmName;
-  sends: number;
-  at: string;
-}
-
-export function parseRunRecord(raw: unknown): RunRecord | undefined {
-  const fields = fieldsOf(raw);
-  const arm = ARM_NAMES.find((name) => name === fields.get('arm'));
-  const tokens = numberAt(fields, 'tokens');
-  const h5 = numberAt(fields, 'h5');
-  const model = worded(fields, 'model');
-  if (arm === undefined || tokens === undefined || h5 === undefined || model === '') {
-    return undefined;
-  }
-  return { t: worded(fields, 't'), arm, model, tokens, h5 };
-}
-
-export function parseRuns(body: string): RunRecord[] {
-  const records: RunRecord[] = [];
-  for (const line of body.split('\n')) {
-    if (line.trim() === '') {
-      continue;
-    }
-    try {
-      const record = parseRunRecord(JSON.parse(line));
-      if (record !== undefined) {
-        records.push(record);
-      }
-    } catch {
-      continue;
-    }
-  }
-  return records;
-}
-
-function groupKey(record: RunRecord): string {
-  return `${record.model}\u0000${record.arm}`;
-}
-
-export function measuredRate(
-  records: readonly RunRecord[],
-  matches: (model: string) => boolean,
-): MeasuredRate | undefined {
-  const groups = new Map<string, RunRecord[]>();
-  for (const record of records) {
-    if (record.arm !== '1h' && record.arm !== '5m') {
-      continue;
-    }
-    if (!matches(record.model)) {
-      continue;
-    }
-    const key = groupKey(record);
-    const found = groups.get(key);
-    if (found === undefined) {
-      groups.set(key, [record]);
-    } else {
-      found.push(record);
-    }
-  }
-
-  let best: MeasuredRate | undefined;
-  for (const group of groups.values()) {
-    const result = crossings(group);
-    const first = group.at(0);
-    if (result.tokensPerPercent === undefined || first === undefined) {
-      continue;
-    }
-    if (best === undefined || group.length > best.sends) {
-      best = {
-        tokensPerPercent: result.tokensPerPercent,
-        model: first.model,
-        arm: first.arm,
-        sends: group.length,
-        at: group.at(-1)?.t ?? first.t,
-      };
-    }
-  }
-  return best;
 }

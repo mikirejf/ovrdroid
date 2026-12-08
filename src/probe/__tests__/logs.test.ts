@@ -24,15 +24,10 @@ describe('a usage line carries the per-request token truth', () => {
       at: '2026-09-17T22:02:49.597Z',
       sessionId: '16925e03-5cfe-41e2-996c-6e75e5c271c5',
       modelId: 'custom:droidproxy:fable-5-1',
-      version: '0.221.0',
       subagent: false,
-      attempt: 1,
       reason: 'tool-calls',
       inputTokens: 4,
       cacheReadInputTokens: 15_699,
-      totalInputTokens: 15_703,
-      reasoningTokens: 0,
-      outputTokens: 218,
       cachedTokensWritten: 127_572,
     });
   });
@@ -45,12 +40,8 @@ describe('a bust line carries where the prefix stopped matching', () => {
       at: '2026-09-17T22:06:04.777Z',
       sessionId: 'c3e62523-cb71-49ae-91cb-7d891796314d',
       modelId: 'claude-opus-5',
-      previousModelId: 'claude-opus-5',
-      providerPath: 'anthropic',
       reason: 'prefix_mismatch',
       firstMismatchIndex: 18,
-      previousSegmentLabel: 'anthropic.messages.0.user.metadata',
-      currentSegmentLabel: 'anthropic.tools.11',
       mismatchRegion: 'messages',
       mismatchKind: 'segment_changed',
     });

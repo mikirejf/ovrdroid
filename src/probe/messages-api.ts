@@ -5,17 +5,15 @@ import type { MessagesRequest, Usage } from './anthropic.ts';
 import { parseUsage } from './anthropic.ts';
 import { fieldsOf, worded } from './fields.ts';
 
-export interface MessagesCall {
+interface MessagesCall {
   endpoint: string;
   headers: Record<string, string>;
   body: MessagesRequest;
 }
 
-export interface MessagesReply {
+interface MessagesReply {
   usage: Usage;
   headers: Headers;
-  content: unknown[];
-  stopReason: string;
 }
 
 const CLI_PROXY_API_DIR = path.join(homedir(), '.cli-proxy-api');
@@ -43,7 +41,7 @@ async function bodyFields(response: Response) {
   }
 }
 
-export async function okFields(response: Response) {
+async function okFields(response: Response) {
   const fields = await bodyFields(response);
   if (!response.ok) {
     const detail = worded(fieldsOf(fields.get('error')), 'message');
@@ -65,9 +63,5 @@ export async function postMessages(call: MessagesCall): Promise<MessagesReply> {
   if (usage === undefined) {
     throw new Error('the response carried no usage object');
   }
-  const content = fields.get('content');
-  if (!Array.isArray(content)) {
-    throw new TypeError('the response carried no content array');
-  }
-  return { usage, headers: response.headers, content, stopReason: worded(fields, 'stop_reason') };
+  return { usage, headers: response.headers };
 }

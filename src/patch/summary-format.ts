@@ -47,14 +47,6 @@ export function summarySections(text: string): number {
   return found.size;
 }
 
-export function isSummary(text: string): boolean {
-  return summarySections(text) >= MIN_SUMMARY_SECTIONS;
-}
-
-export function isSummaryReply(text: string): boolean {
-  return text.toLowerCase().includes(SUMMARY_TAG) || isSummary(text);
-}
-
 export function summaryBody(stored: string): string {
   const lead = stored.lastIndexOf(`\n\n${PARENT_BRIEF_LEAD}`);
   return lead === -1 ? stored : stored.slice(0, lead);

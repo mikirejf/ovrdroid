@@ -3,14 +3,20 @@ import path from 'node:path';
 
 import { MS_PER_SECOND, say, whole } from '../cli.ts';
 import { bodiesEnv, newBodiesFile, parseBodies } from './bodies.ts';
-import { digestFiles, mainTranscript } from './compaction-capture.ts';
 import {
   compactionTurnVerdict,
   describeRequests,
   nextTurnPairing,
 } from './compaction-turn-report.ts';
+import { digestFiles } from './digest-key.ts';
 import { logOf } from './effort-switch-turn.ts';
-import { openLiveSession, sessionFolder, submit, withLiveDir } from './live-session.ts';
+import {
+  mainTranscript,
+  openLiveSession,
+  sessionFolder,
+  submit,
+  withLiveDir,
+} from './live-session.ts';
 import { turnEnded } from './live-transcript.ts';
 import { poll } from './poll.ts';
 import { describeProxyEntries, proxyEntries } from './proxy-log.ts';

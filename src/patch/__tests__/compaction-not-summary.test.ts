@@ -1,7 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 
 import { CANNED_REFUSAL } from '../../probe/compaction-fallback-report.ts';
-import { isSummaryReply } from '../summary-format.ts';
 import {
   FALLBACK_SUMMARY,
   MODEL,
@@ -13,6 +12,7 @@ import {
   replyWith,
   script,
 } from './compaction-reuse-harness.test-support.ts';
+import { isSummaryReply } from './summary-reply.test-support.ts';
 
 installHarness();
 

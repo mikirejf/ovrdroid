@@ -76,10 +76,6 @@ export function callerOf(text: string): string {
   return worded(fieldsOfJson(text.split('\n', 1)[0] ?? ''), 'callingSessionId');
 }
 
-export function toolResultCount(text: string): number {
-  return turnsOf(text).reduce((sum, turn) => sum + turn.toolResults, 0);
-}
-
 function isVisibleMessage(fields: Fields): boolean {
   return (
     worded(fields, 'type') === 'message' &&

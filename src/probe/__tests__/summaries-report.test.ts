@@ -1,14 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 
-import type { CompactionRecord, CompactRow } from '../summaries-report.ts';
-import {
-  compactionsOf,
-  JOIN_WINDOW_MS,
-  NO_LOG_LINE,
-  parseCompactRow,
-  summariesReport,
-  UNKNOWN_MODEL,
-} from '../summaries-report.ts';
+import { compactionsOf, parseCompactRow } from '../summaries-report.ts';
 
 const SUMMARY = [
   '## 1. Chronological Play-by-Play',
@@ -19,24 +11,8 @@ const SUMMARY = [
   'Run the tests.',
 ].join('\n');
 
-const REFUSAL = "I won't write that summary.\n  I'm still in the middle of the exploration.";
-
 const NOON = Date.parse('2026-10-11T12:00:00.000Z');
 const NOON_ISO = '2026-10-11T12:00:00.000Z';
-
-function compaction(overrides: Partial<CompactionRecord> = {}): CompactionRecord {
-  return {
-    sessionId: 'sess-a',
-    subagent: false,
-    timestamp: NOON_ISO,
-    text: SUMMARY,
-    ...overrides,
-  };
-}
-
-function row(overrides: Partial<CompactRow> = {}): CompactRow {
-  return { at: NOON, sessionId: 'sess-a', model: 'model-x', path: 'reuse', head: '', ...overrides };
-}
 
 function stored(fields: { summaryKind?: string; timestamp?: string } = {}): string {
   return JSON.stringify({
@@ -80,28 +56,5 @@ describe('compactionsOf reads stored summaries from a session file', () => {
     expect(compactionsOf('sess-a', text, NOON).map((record) => record.timestamp)).toEqual([
       NOON_ISO,
     ]);
-  });
-});
-
-describe('summariesReport joins each compaction to its compact row', () => {
-  test('a row at the same instant names the model and path', () => {
-    const lines = summariesReport(
-      [compaction({ text: REFUSAL })],
-      [row({ model: 'haiku', path: 'reuse' })],
-    );
-    expect(lines.find((line) => line.startsWith('sess-a'))).toContain('  haiku  reuse  ');
-  });
-
-  test('a row up to two minutes earlier matches, one millisecond more does not', () => {
-    const inside = summariesReport(
-      [compaction({ text: REFUSAL })],
-      [row({ at: NOON - JOIN_WINDOW_MS })],
-    );
-    const outside = summariesReport(
-      [compaction({ text: REFUSAL })],
-      [row({ at: NOON - JOIN_WINDOW_MS - 1 })],
-    );
-    expect(inside.join('\n')).not.toContain(NO_LOG_LINE);
-    expect(outside.join('\n')).toContain(`${UNKNOWN_MODEL}  ${NO_LOG_LINE}`);
   });
 });

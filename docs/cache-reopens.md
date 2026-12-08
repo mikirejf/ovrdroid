@@ -2,7 +2,21 @@
 
 Measured 2026-10-01 with `bun run probe reopens`, which reads `cache-usage.jsonl` and the `resume`
 `SessionStart` rows in the transcripts and sends nothing. Read this before you chase a cache miss
-after a reopen or after a long idle. The full evidence is in `RESUME_CACHE.md`.
+after a reopen or after a long idle. The full handoff notes were deleted on 2026-12-08, and
+`git log --diff-filter=D -- RESUME_CACHE.md` finds them.
+
+## Verdict
+
+Droid's resume rebuilds the request correctly, and nothing found blocks `move-work` on the Droid
+side. Crossing local midnight is a proven cause of misses, on the proxy side and for live sessions
+too. It is fixed in CLIProxyAPI 8.0.12, and 8.0.20 has been installed here since 2026-10-08. Of the
+29 misses below, 4 crossed midnight, 6 followed a setup change and 19 are unexplained. Explaining
+those 19 needs the request bodies as sent.
+
+If the misses matter, capture the next natural miss: run Droid on the body-capture probe build for
+daily work (`probe build --bodies`), or turn on the proxy's `request-log` for a while (large logs
+that contain prompts). When a reopen misses with no known cause (not midnight, not a setup change),
+diff the last live body and the first reopened body with `probe bodies`.
 
 ## A reopened session mostly reads its history from the cache
 

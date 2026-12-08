@@ -2,7 +2,7 @@ import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
 import { withLiveDir } from './live-session.ts';
-import { offeredTypes } from './subagents-setup.ts';
+import { offeredTypes } from './offered-types.ts';
 
 export interface ProjectDroid {
   type: string;

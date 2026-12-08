@@ -42,20 +42,11 @@ program
   .option('--trace', 'include the tracing patches')
   .option('--modules', 'include the module timing patches')
   .option('--watch', 'include the file-watcher and catalog logging patches')
-  .option('--timers', 'include the timer census patches')
   .option('--scope', 'observe runtime scope and UI callback ownership in $OD_SCOPE_LOG JSONL')
   .option('--bodies', 'include the patches that write every LLM request body to $OD_BODIES')
   .option(
     '--counters',
     'include the patches that count commits, frames, renders and markdown parses into $OD_COUNTERS',
-  )
-  .option(
-    '--heap',
-    'include the heap sampler: appends memory rows to $OD_HEAP every $OD_HEAP_MS ms and writes a heap snapshot on SIGUSR1',
-  )
-  .option(
-    '--lag',
-    'include the event-loop lag meter: appends one row per second to $OD_LAG with how late a 50ms timer fires; combines with --heap',
   )
   .option(
     '--without <names...>',

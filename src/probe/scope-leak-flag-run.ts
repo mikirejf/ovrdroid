@@ -11,7 +11,7 @@ import path from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 
 import { messageOf } from '../cli.ts';
-import { LIVE_LOG } from './logs-report.ts';
+import { LIVE_LOG } from './logs.ts';
 import { send } from './rewind.ts';
 import { startFlagStub } from './scope-leak-flag-stub.ts';
 import {

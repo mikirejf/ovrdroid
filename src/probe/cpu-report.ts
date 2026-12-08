@@ -1,26 +1,16 @@
 import { mkdir, mkdtemp } from 'node:fs/promises';
 import path from 'node:path';
-import { setTimeout as delay } from 'node:timers/promises';
 
-import { MS_PER_SECOND, say, seconds } from '../cli.ts';
+import { say, seconds } from '../cli.ts';
 import type { SelfTime } from './cpuprofile.ts';
 import { readProfile, selfTimes } from './cpuprofile.ts';
 import { launch } from './launch.ts';
-import { openSettledSession, standBy } from './session.ts';
 
 const SELF_TIME_COUNT = 10;
-const IDLE_SELF_TIME_COUNT = 12;
 const INFLATION_FLOOR = 2;
 const MICROS_PER_MS = 1000;
-const IDLE_STACK_DEPTH = 4;
-const FLUSH_MS = 2000;
-
 export interface CpuOptions {
   out: string;
-}
-
-export interface IdleCpuOptions extends CpuOptions {
-  window: number;
 }
 
 function profileEnv(dir: string) {
@@ -68,38 +58,4 @@ export async function cpu(binary: string, options: CpuOptions): Promise<void> {
     `${(report.chargedMicros / MICROS_PER_MS).toFixed(1)}ms estimated CPU, ${(report.rawMicros / MICROS_PER_MS).toFixed(1)}ms of wall time in the window`,
   );
   sayEntries(report.entries);
-}
-
-export async function idleCpu(binary: string, options: IdleCpuOptions): Promise<void> {
-  const dir = await profileDir(options.out, 'idle-');
-  const { session, settledAt } = await openSettledSession(binary, {
-    env: profileEnv(dir),
-    signal: 'SIGINT',
-    collect: false,
-  });
-
-  try {
-    await standBy(options.window);
-
-    const idleFromMicros = (settledAt - session.startedAt) * MICROS_PER_MS;
-    const bytes = session.bytes();
-    await session.close();
-    await delay(FLUSH_MS);
-
-    const found = await readProfile(dir, session.pid);
-    const report = selfTimes(found.profile, IDLE_SELF_TIME_COUNT, { fromMicros: idleFromMicros });
-
-    say('');
-    say(`profile ${found.name} (${found.written} written; droid spawns a second droid)`);
-    say(
-      `idle window starts at ${(idleFromMicros / MICROS_PER_MS / MS_PER_SECOND).toFixed(1)}s, ${report.sampleCount} samples`,
-    );
-    say(
-      `${(report.chargedMicros / MICROS_PER_MS).toFixed(0)}ms of CPU while idle, ${bytes} bytes painted`,
-    );
-    say('');
-    sayEntries(report.entries, IDLE_STACK_DEPTH);
-  } finally {
-    await session.close();
-  }
 }

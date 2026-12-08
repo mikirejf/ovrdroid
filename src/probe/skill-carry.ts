@@ -3,8 +3,14 @@ import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
 import { MS_PER_SECOND } from '../cli.ts';
-import { mainTranscript } from './compaction-capture.ts';
-import { compress, openLiveSession, sessionFolder, submit, withLiveDir } from './live-session.ts';
+import {
+  compress,
+  mainTranscript,
+  openLiveSession,
+  sessionFolder,
+  submit,
+  withLiveDir,
+} from './live-session.ts';
 import { turnEnded } from './live-transcript.ts';
 import { poll } from './poll.ts';
 import type { Session } from './session.ts';

@@ -1,8 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 
 import type { Series } from '../ab.ts';
-import type { IdleResult } from '../idle-report.ts';
-import { idleMeasures } from '../idle-report.ts';
 import type { KeysResult } from '../keys.ts';
 import { keysMeasures } from '../keys.ts';
 import type { Measure } from '../regressions.ts';
@@ -88,38 +86,6 @@ describe('keys verdict', () => {
 
   test('faster echo and less lag pass', () => {
     expect(labels(keysMeasures(pairOf(stock, shifted(-2, -10))))).toEqual([]);
-  });
-});
-
-function idleRun(cpuMsPerMinute: number, footprintMib: number): IdleResult {
-  return {
-    reading: {
-      windowMs: 60_000,
-      processes: [],
-      cpuMsPerMinute,
-      rssKib: 0,
-      footprintKib: footprintMib * 1024,
-      rssGrowthKibPerMinute: 0,
-    },
-    bytes: 0,
-  };
-}
-
-describe('idle verdict', () => {
-  const stock = [520, 540, 500, 530].map((cpu, at) => idleRun(cpu, 300 + at));
-
-  test('more idle CPU alone fails', () => {
-    const patched = stock.map((run) =>
-      idleRun(run.reading.cpuMsPerMinute + 400, run.reading.footprintKib / 1024),
-    );
-    expect(labels(idleMeasures(pairOf(stock, patched)))).toEqual(['idle cpu']);
-  });
-
-  test('less of both passes', () => {
-    const patched = stock.map((run) =>
-      idleRun(run.reading.cpuMsPerMinute - 200, run.reading.footprintKib / 1024 - 20),
-    );
-    expect(labels(idleMeasures(pairOf(stock, patched)))).toEqual([]);
   });
 });
 

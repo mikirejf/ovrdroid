@@ -6,11 +6,10 @@ import { MS_PER_SECOND, say } from '../cli.ts';
 import { FACTORY_LOGS } from '../paths.ts';
 import type { TurnName } from './effort-switch-verdict.ts';
 import { turnLines } from './effort-switch-verdict.ts';
-import { submit, transcriptsIn } from './live-session.ts';
-import { callerOf, replyCount, replyEfforts } from './live-transcript.ts';
-import { LIVE_LOG } from './logs-report.ts';
+import { mainTranscript, submit } from './live-session.ts';
+import { replyCount, replyEfforts } from './live-transcript.ts';
 import type { LogRecords, UsageLine } from './logs.ts';
-import { parseLog } from './logs.ts';
+import { LIVE_LOG, parseLog } from './logs.ts';
 import { poll } from './poll.ts';
 import type { Session } from './session.ts';
 
@@ -55,10 +54,6 @@ export function isolatedTurnLog(dir: string) {
     env: { FACTORY_LOG_FILE: file },
     read: (sessionId: string) => logOf(sessionId, file),
   };
-}
-
-function mainTranscript(folder: string, tag: string) {
-  return transcriptsIn(folder).find(({ text }) => callerOf(text) === '' && text.includes(tag));
 }
 
 export async function takeTurn(drive: Drive, turn: TurnName, sessionId?: string): Promise<Taken> {

@@ -3,8 +3,9 @@ import type { RequestHeaders } from './anthropic.ts';
 import { apiKeyHeaders, CLAUDE_CODE_SYSTEM, CLAUDE_ENDPOINT, oauthHeaders } from './anthropic.ts';
 import { entriesOf, worded } from './fields.ts';
 import { readAccessToken } from './messages-api.ts';
-import { ANTHROPIC } from './prices.ts';
 import { settingsFields } from './settings.ts';
+
+const ANTHROPIC = 'anthropic';
 
 interface DirectCredentials {
   route: 'direct';
@@ -24,7 +25,6 @@ interface ProxyCredentials {
 
 export type Credentials = DirectCredentials | ProxyCredentials;
 
-const OPENAI = 'openai';
 const ENV_REFERENCE = /\$\{(?<name>[A-Z_a-z]\w*)\}/gu;
 
 export function expandEnv(value: string, env: Record<string, string | undefined>): string {
@@ -90,21 +90,6 @@ async function readProxyCredentials(droidId: string): Promise<ProxyCredentials> 
     endpoint: endpointOf(baseUrl),
     headers: apiKeyHeaders(apiKey),
     leadText: undefined,
-  };
-}
-
-export interface ResponsesCredentials {
-  model: string;
-  endpoint: string;
-  headers: RequestHeaders;
-}
-
-export async function readResponsesCredentials(droidId: string): Promise<ResponsesCredentials> {
-  const { model, apiKey, baseUrl } = await readCustomModel(droidId, OPENAI, 'OpenAI Responses');
-  return {
-    model,
-    endpoint: `${baseUrl.replace(/\/+$/u, '')}/responses`,
-    headers: { authorization: `Bearer ${apiKey}`, 'content-type': 'application/json' },
   };
 }
 

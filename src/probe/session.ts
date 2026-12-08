@@ -1,6 +1,5 @@
 import { setTimeout as delay } from 'node:timers/promises';
 
-import { MS_PER_SECOND, say } from '../cli.ts';
 import { plain } from './ansi.ts';
 import type { LaunchEnv } from './launch.ts';
 import {
@@ -259,9 +258,4 @@ export async function sendAndRead<T>(session: Session, options: ReplyOptions<T>)
   } finally {
     await session.close();
   }
-}
-
-export async function standBy(windowSeconds: number): Promise<void> {
-  say(`standing by for ${windowSeconds}s`);
-  await delay(windowSeconds * MS_PER_SECOND);
 }

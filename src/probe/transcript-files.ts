@@ -7,7 +7,7 @@ import { inPool } from './pool.ts';
 const TRANSCRIPTS = '*/*.jsonl';
 const STAT_WIDTH = 16;
 
-export interface Transcripts {
+interface Transcripts {
   total: number;
   recent: string[];
 }

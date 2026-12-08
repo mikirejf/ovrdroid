@@ -131,15 +131,12 @@ and write that number into the table.
 - **Never put `vmmap` in a timing loop.** It suspends the target for ~650ms per call. Every lag and
   CPU number taken with `vmmap` in the loop is void.
 - **A higher footprint is not a leak.** Take a heap snapshot (it forces GC) and compare live heap.
-  `probe heapdiff` does that.
 
 ## Probe safety
 
 - A probe build runs against the real `~/.factory` unless told otherwise. A probe build that
   contained an unapproved store-pruning patch once pruned the real task store. Pass
   `--without <patch>` or use a throwaway `FACTORY_HOME_OVERRIDE`.
-- `probe exec` strips every `FACTORY_*` variable from the child, so an env override needs a wrapper
-  script.
 - `DROID_PROFILE=1` recorded zero `ink-render` events in every run. Do not trust it for render
   counts until someone finds out why.
 - A probe that types into a session must start it in a trusted folder. A fresh folder under

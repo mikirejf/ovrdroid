@@ -16,6 +16,7 @@ import type { LaunchEnv } from './launch.ts';
 import { PROBE_SETTINGS } from './launch.ts';
 import { sessionFolderName } from './ledger.ts';
 import type { Transcript } from './live-transcript.ts';
+import { callerOf } from './live-transcript.ts';
 import type { Session } from './session.ts';
 import { ENTER, openSession } from './session.ts';
 
@@ -66,6 +67,10 @@ export async function openLiveSession(binary: string, options: LiveOptions): Pro
 
 export function sessionFolder(cwd: string): string {
   return path.join(FACTORY_SESSIONS, sessionFolderName(realpathSync(cwd)));
+}
+
+export function mainTranscript(folder: string, tag: string): Transcript | undefined {
+  return transcriptsIn(folder).find(({ text }) => callerOf(text) === '' && text.includes(tag));
 }
 
 export function transcriptsIn(folder: string): Transcript[] {

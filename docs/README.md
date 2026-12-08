@@ -7,6 +7,9 @@ file for the area you are working on.
 Every number here came from a probe in `src/probe/`. Where a number was wrong, the file keeps the
 retraction, because how it went wrong is the reusable part.
 
+Probes these files name that no longer exist were deleted on 2026-12-08. The findings stay here;
+`git log --diff-filter=D --name-only -- src/probe` finds the commit whose parent still runs them.
+
 ## Checks due
 
 Dated follow-ups. Run the check once it is due, record the result in its file, and delete the line.
@@ -59,7 +62,7 @@ Prompt cache and token spend:
 - [openai-cache.md](openai-cache.md): how GPT caching differs, and why its write field reads zero.
 - [ttl-choice.md](ttl-choice.md): why choosing between 5m and 1h is closed, and the two wrong turns.
 - [cache-data.md](cache-data.md): where token data lives on disk, transcript shapes, Droid's hooks,
-  and the `probe ttl` schedules.
+  and the TTL schedules.
 
 ## Adding a finding
 

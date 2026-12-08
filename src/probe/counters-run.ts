@@ -1,11 +1,7 @@
 import { setTimeout as delay } from 'node:timers/promises';
 
-import type { RunOptions } from '../cli.ts';
-import { messageOf, say } from '../cli.ts';
-import { interleave } from './ab.ts';
-import type { Counted, Measured, Recorder } from './counter-file.ts';
-import { counterRecorder, endSpan, withRecorder } from './counter-file.ts';
-import { sayCounters } from './counters-report.ts';
+import type { Measured, Recorder } from './counter-file.ts';
+import { endSpan, withRecorder } from './counter-file.ts';
 import type { Span } from './counters.ts';
 import type { Session } from './session.ts';
 import { openSettledSession } from './session.ts';
@@ -16,10 +12,6 @@ const TRAILING_MS = 400;
 const CLEAR_INPUT_LINE = '\u0015';
 const MENU_TEXT = '/sessio';
 const LETTERS = 'abcdefghijklmnopqrstuvwxyz';
-
-export interface CountersOptions extends RunOptions {
-  keys: number;
-}
 
 function keysOf(length: number): string {
   return LETTERS.repeat(Math.ceil(length / LETTERS.length)).slice(0, length);
@@ -56,30 +48,4 @@ export async function measureTyping<R extends object>(
       await session.close();
     }
   });
-}
-
-async function measureCounters(binary: string, keys: number): Promise<Counted> {
-  const run = await measureTyping(binary, keys, counterRecorder);
-  if (run.counters === undefined) {
-    throw new Error('wrote no counter samples: build it with probe build --counters');
-  }
-  return run;
-}
-
-export async function counters(binaries: string[], options: CountersOptions): Promise<void> {
-  say(
-    `each run opens a session and measures three windows: ${IDLE_MS}ms idle, ${options.keys} typed keys, and the slash menu opened by typing "${MENU_TEXT}"`,
-  );
-  say(`each window ends ${TRAILING_MS}ms after its last key, so late renders count`);
-
-  const results = await interleave(
-    binaries,
-    async (binary) =>
-      await measureCounters(binary, options.keys).catch((error: unknown) => {
-        throw new Error(`${binary}: ${messageOf(error)}`);
-      }),
-    options.runs,
-  );
-
-  sayCounters(results);
 }

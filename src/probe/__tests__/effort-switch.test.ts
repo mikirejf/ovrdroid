@@ -72,15 +72,10 @@ function usageLine(modelId: string, at: string, cacheRead = 0): UsageLine {
     at,
     sessionId: 's',
     modelId,
-    version: '0.242.0',
     subagent: false,
-    attempt: 1,
     reason: 'stop',
     inputTokens: 3,
     cacheReadInputTokens: cacheRead,
-    totalInputTokens: cacheRead + 3,
-    reasoningTokens: 0,
-    outputTokens: 5,
     cachedTokensWritten: 7,
   };
 }

@@ -155,6 +155,11 @@ So when a scratch script earns its keep, generalise it before you stop:
 The existing commands are the shape to copy: `probe ab`, `keys`, `trace`, `modules`, `cpu`, `menu`,
 `watch`, `touches`, `extract`, `anchors`, `builds`, `grep`, `names`, `hub`.
 
+Delete a probe once nothing needs it. A probe is needed while the gate runs it
+(`src/gate/checks.ts`), a doc or skill tells someone to run it, or it is the only end-to-end check
+of a shipped patch. When none of those holds and its finding is written in `docs/`, delete it with
+its tests; git history keeps it.
+
 ## After a Droid update
 
 `ovrdroid update [version]` installs Factory's newest release (or the exact version you pass) and
