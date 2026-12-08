@@ -33,6 +33,7 @@ const CLEAR_COMMAND = '/clear';
 const COMMITTED = 'one\ntwo\nthree\n';
 const CHANGED = 'one\nTWO\nthree\nfour\n';
 const CHANGED_FILE = 'notes.txt';
+const PROJECT_SETTINGS = { hideChangelog: true };
 
 export const PAINT_FIXTURE: PaintFixture = {
   updateVersion: '0.0.0-ovrdroid-paint-probe',
@@ -68,6 +69,8 @@ async function makeRepo(dir: string): Promise<string> {
   mkdirSync(repo);
   await git(repo, ['init', '--quiet']);
   writeFileSync(path.join(repo, CHANGED_FILE), COMMITTED);
+  mkdirSync(path.join(repo, '.factory'));
+  writeFileSync(path.join(repo, '.factory', 'settings.json'), JSON.stringify(PROJECT_SETTINGS));
   await git(repo, ['add', '--all']);
   await git(repo, ['commit', '--quiet', '-m', 'probe']);
   writeFileSync(path.join(repo, CHANGED_FILE), CHANGED);
