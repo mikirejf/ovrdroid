@@ -226,7 +226,7 @@ export function sessionDriver(app: App, firstMessages: FirstMessages = {}): Driv
     callback,
     new RegExp(`if\\(!${escaped(named('_e'))}\\)\\{let [\\w$]+=(?<name>[\\w$]+)\\(`, 'u'),
   );
-  const commandMatches = calleeAfter(callback, /menuGroupBlock:[\w$]+\}=(?<name>[\w$]+)\(/u);
+  const commandMatches = calleeAfter(callback, /performance\.now\(\),[\w$]+=(?<name>[\w$]+)\(/u);
   stubs.set(commandQuery, (text: string, cursor: number) => {
     const lineEnd = text.indexOf('\n');
     return text.startsWith('/') && cursor <= lineEnd
@@ -236,10 +236,7 @@ export function sessionDriver(app: App, firstMessages: FirstMessages = {}): Driv
   const timings = calleeAfter(callback, /(?<name>[\w$]+)\.FILE_SUGGESTIONS_DEBOUNCE_MS/u);
   stubs.set(timings, FILE_TIMINGS);
   stubs.set(fileNames['pk'] ?? 'pk', (draft: string) => ({ draft }));
-  stubs.set(commandMatches, () => ({
-    commands: [{ name: 'sessions' }],
-    menuGroupBlock: undefined,
-  }));
+  stubs.set(commandMatches, () => [{ name: 'sessions' }]);
   stubs.set(named('qt'), undefined);
   stubs.set(named('Zt'), { status: 'ready' });
   stubs.set(calleeAfter(callback, /if\(!(?<name>[\w$]+)\.current\.showCommands/u), {

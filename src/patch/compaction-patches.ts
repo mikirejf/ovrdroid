@@ -75,7 +75,7 @@ const REUSE =
   'if(typeof $ODhist==="string")$ODhow=$ODhist;else{qe=$ODsnap.modelId;y?.($ODsnap.modelId);' +
   `let $ODres=await globalThis.${REUSE_GLOBAL}.send($ODcore,{modelId:$ODsnap.modelId,isSpecMode:$ODsnap.isSpecMode,` +
   'reasoningEffort:$ODsnap.reasoningEffort,systemMessage:$ODsnap.systemMessage,preparedHistory:$ODhist,' +
-  'instruction:$ODtext,maxTokensOverride:fe,sessionId:r});' +
+  'instruction:$ODtext,maxTokensOverride:fe,sessionId:r,turnId:tu});' +
   'if(S?.aborted)throw new DOMException("Compaction aborted","AbortError");' +
   'if(!$ODres.content)$ODhow="empty";else if($ODseen?.toolUses?.length)$ODhow="tool-call";' +
   `else if(!$ODisSummary($ODres.content))$ODhow="not-summary",$ODhead=$ODres.content.slice(0,${NOT_SUMMARY_HEAD_CHARS});` +
@@ -87,7 +87,7 @@ const REUSE =
 const STOCK_SEND_HEAD = 'me=async(W)=>{';
 
 const STOCK_SEND_BODY =
-  'let L=z(W).userContent;return qe=W.modelId,y?.(W.modelId),await hl(g,{providerRoutingOperation:X,systemPrompt:B,userContent:L,modelId:W.modelId,maxTokensOverride:fe,sessionId:r,abortSignal:S,';
+  'let L=z(W).userContent;return qe=W.modelId,y?.(W.modelId),await hl(g,{providerRoutingOperation:X,systemPrompt:B,userContent:L,modelId:W.modelId,maxTokensOverride:fe,sessionId:r,turnId:tu,abortSignal:S,';
 
 const PARENT_BRIEF =
   'try{let $ODsession=p();if($ODsession.getCallingSessionId(a)){' +
@@ -118,16 +118,16 @@ export const compactionPatches: readonly Patch[] = [
     name: 'compaction-reuse-extender',
     find: 'capturedAt:Date.now()};DJ(jn);',
     lookups: [
-      'js=Yn({rawHistory:ae,lastSummary:this.lastSummaryRef,reminders:Ot,keepHistoryReminders:jt,includeUserMessageIds:Yt,chatThreadOf:Ni,mentionsMembers:ss})',
+      'js=Yn({rawHistory:ae,lastSummary:this.lastSummaryRef,reminders:Ot,keepHistoryReminders:jt,includeUserMessageIds:Yt,chatThreadOf:Ni,mentionsMembers:ss,shedMedia:Sm})',
       'this.llmCore.prepareMessagesWithCaching(js,_t),Cd={apiProviderLock:',
-      'Di=async(E)=>{if(!Yt)return;',
+      'Di=async()=>{if(!Yt)return;',
     ],
     replace:
-      `capturedAt:Date.now(),${EXTENDER_KEY}:(($ODrem,$ODkeep,$ODopts,$ODsum,$ODids,$ODthread,$ODmentions)=>async($ODask)=>{` +
+      `capturedAt:Date.now(),${EXTENDER_KEY}:(($ODrem,$ODkeep,$ODopts,$ODsum,$ODids,$ODthread,$ODmentions,$ODshed)=>async($ODask)=>{` +
       'let $ODraw=[...this.params.getConversationHistory(),$ODask];return this.llmCore.prepareMessagesWithCaching(' +
       'Yn({rawHistory:$ODraw,lastSummary:$ODsum,reminders:$ODrem,keepHistoryReminders:$ODkeep,includeUserMessageIds:$ODids,' +
-      'chatThreadOf:await $ODthread($ODraw),mentionsMembers:$ODmentions}),$ODopts)})' +
-      '(Ot,jt,_t,this.lastSummaryRef,Yt,Di,ss)};DJ(jn);',
+      'chatThreadOf:await $ODthread(),mentionsMembers:$ODmentions,shedMedia:$ODshed}),$ODopts)})' +
+      '(Ot,jt,_t,this.lastSummaryRef,Yt,Di,ss,Sm)};DJ(jn);',
   },
   {
     name: 'compaction-reuse-prefix',
@@ -135,17 +135,14 @@ export const compactionPatches: readonly Patch[] = [
     lookups: [
       'g=ta({emitLlmRetryStatus:!0})',
       'customInstructions:k,contextLimitFallbackModelId:E,onModelRequest:y,',
-      'return async function({messages:s,sessionId:r,previousSummary:a,',
+      'return async function({messages:s,sessionId:r,',
     ],
     replace: `$ODfirst=!0,${REUSE},${STOCK_SEND_HEAD}if($ODfirst){$ODfirst=!1;let $ODdone=await $ODreuse(W);if($ODdone)return $ODdone}${STOCK_SEND_BODY}`,
   },
   {
     name: 'compaction-parent-brief',
     find: SUMMARIZER_END,
-    lookups: [
-      'h=f(),Te=p(),{requestedModelId:',
-      'return async function({messages:r,sessionId:a,previousSummary:d,',
-    ],
+    lookups: ['h=f(),Te=p(),{requestedModelId:', 'return async function({messages:r,sessionId:a,'],
     replace: `${PARENT_BRIEF}${SUMMARIZER_END}`,
   },
   ...skillCarryPatches,

@@ -11,9 +11,10 @@ type Gate = (call: {
 }) => boolean;
 
 const STOCK_GATE =
-  'function Bh({toolName:e,surface:o,policy:t}){if(o==="direct")return t.mode!=="script_only"||I.has(e)||b.has(e)||!t.allowSubagentsInScripts&&e===nr.llmId;if(t.mode==="direct_only")return!1;if(I.has(e)||b.has(e))return!1;return e!==nr.llmId||t.allowSubagentsInScripts}';
+  'function Bh({toolName:e,surface:o,policy:t,modelId:n}){if(Lv(e))return o==="direct"&&E(e===Bce,n);if(o==="direct")return t.mode!=="script_only"||b.has(e)||I.has(e)||!t.allowSubagentsInScripts&&e===nr.llmId;if(t.mode==="direct_only")return!1;if(b.has(e)||I.has(e))return!1;return e!==nr.llmId||t.allowSubagentsInScripts}';
 
-const OUTER_BINDINGS = 'let I=new Set(["Skill"]),b=new Set(["Execute"]),nr={llmId:"Task"};';
+const OUTER_BINDINGS =
+  'let b=new Set(["AskUser"]),I=new Set(["TaskOutput"]),nr={llmId:"Task"},Bce="SetUpComputerUse",Lv=(n)=>n===Bce||n==="ComputerUseAction",E=(setup)=>setup;';
 
 function named(name: string) {
   const found = toolSurfacePatches.find((candidate) => candidate.name === name);
@@ -62,7 +63,10 @@ describe('TodoWrite in the other modes', () => {
 
 describe('every other tool is gated as before', () => {
   test.each([
-    'Skill',
+    'AskUser',
+    'TaskOutput',
+    'SetUpComputerUse',
+    'ComputerUseAction',
     'Execute',
     'Task',
     'Read',

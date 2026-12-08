@@ -50,9 +50,12 @@ When you delete a patch:
 - **The code is still there, nearly unchanged.** The `find` reaches past what its `replace`
   changes, and that extra code moved: a call split into its own statement, a parameter list that
   gained a parameter or turned `t:n` into `t`, a `};` now followed by `,x=…`, a hook dependency
-  array with a new entry, declarations inserted mid-chain. `probe grep` a literal from the body on
-  both releases, then cut the `find` to the span the `replace` edits; when one patch edits two spots
-  that now have new code between them, split it into a `<name>-<part>` companion.
+  array with a new entry, declarations inserted mid-chain, a field added to every entry of a table.
+  `probe grep` a literal from the body on both releases, then cut the `find` to the span the
+  `replace` edits. Insert before a neighbour's opening (`vim:{name:"vim",`), not after its closing
+  `}`. When upstream deleted a call the `find` quoted, drop it from `replace` too, or the patch
+  reverts upstream. When one patch edits two spots that now have new code between them, split it
+  into a `<name>-<part>` companion.
 - **The literal you walk out from lands in code of a different form.** Upstream rewrote the site;
   port the payload's intent (see [Porting rewritten code](#porting-rewritten-code)).
 
@@ -88,10 +91,12 @@ with `lookups.slice(0, i)` for each `i`: the first `i` that reports `no-lookup` 
   definition (`X=(a)=>…`), not from another call the next rewrite can drop.
 - **The snippet is in the bundle, but in another chunk.** Capture the same binding from a use that
   stayed in the `find`'s module and check it with `probe names`; when none is left, move the `find`.
-- **It quotes a function header.** Upstream added a parameter, and every patch quoting `name(t,o){`
-  drifts at once. Quote headers as `name(t,o,`, and start a `find` at the first body statement.
-  Then search the set for the method: a payload that calls or proxies it with a fixed argument list
-  throws at runtime while every check stays clean. Forward `...args`.
+- **It quotes a function header or a destructuring.** Upstream added a parameter or field, and every
+  patch quoting `name(t,o){` or `{a:t,b:o}=` drifts at once. Quote up to the last name the
+  `replace` uses, ending at a comma (`name(t,o,`, `{a:t,b:o,`), and start a `find` at the first
+  body statement. Then search the set for the method: a payload that calls or proxies it with a
+  fixed argument list throws at runtime while every check stays clean. Forward `...args`, and when
+  the method starts returning a status, return what its callers now test on every payload path.
 - **Only a lookup broke.** The rewritten code is usually unchanged; still read it for upstream now
   doing the payload's job, and for a binding that changed kind (a `let` the payload reassigns
   becoming a `const`).
@@ -144,8 +149,10 @@ names its author had open, so search the other platform by shape, or read the re
 - **Upstream split one method in two** (a thin wrapper around a new method holding the old body, or
   one function per surface such as project and personal). Move the patch onto the method holding
   the old body, or split the payload the same way and hook each one.
-- **The payload replaces a whole method.** Diff the old and new stock text of every method it
-  replaces, not just the `find`, and port each new guard (a `shuttingDown` check, say).
+- **The payload replaces a whole method, or runs ahead of a stock branch** (it waits before stock
+  would). Diff the old and new stock text of every method it replaces or skips, not just the
+  `find`, and port each new guard (a `shuttingDown` check, a destination check). When stock now
+  clears state on the way (a cache dropped when a record is replaced), read it before calling stock.
 - **A value the payload reads changed shape** (a list became one verdict, a boolean a mode string).
   `.length>0` keeps compiling and silently switches the payload off. Read every value it consumes
   in the new extraction, and test each shape and mode.
@@ -164,7 +171,8 @@ names its author had open, so search the other platform by shape, or read the re
   Give every command the patch set adds an entry in each table.
 - **The payload copies a stock call** (a builder, a resolver). Upstream's new arguments land at its
   other call sites, not in your `find`. Mirror them in every payload copy, `await` included, and
-  make each caller await a payload that became async.
+  make each caller await a payload that became async. Pass the value stock used when it built what
+  the payload reuses (a local captured at turn start), not a fresh read that can differ.
 
 Borrow as few bindings as possible: each lookup is one more to keep working and one more chance to
 bind a stranger. `require("fs")` and `require("os").homedir()` work in any chunk and need no lookup.

@@ -156,7 +156,7 @@ const FOLD_NOTES =
   'z=$ODfold(z,$ODshown);' +
   're!==void 0&&(re=$ODfold(re,$ODshown))}';
 
-const MODEL_CONTENT_BINDING = 'if(a===void 0)return b(d,h),null;let{content:z,modelContent:re}=a;';
+const MODEL_CONTENT_BINDING = 'if(a===void 0)return b(d,h),null;let{content:z,modelContent:re,';
 
 const NESTED_CALL_BINDING =
   'return await ao(o,{sessionId:o.sessionId,toolUseId:e.toolUseId,toolName:e.toolName,';

@@ -107,6 +107,8 @@ export class HubWorld {
       _t: bareRecord,
       wi: (value: Configs) => ({ ...value }),
       Xu: () => this.era === 'modern',
+      jt: () => this.era === 'modern',
+      Vp: (config: ServerConfig) => config.command ?? config.url,
       i: Error,
       N5: ({ values }: { values?: Env }) => values,
       IH: never,
@@ -199,6 +201,15 @@ export class HubWorld {
       logInvalidToolsTransition: ignore,
       logUncompilableOutputSchemasTransition: ignore,
     });
+  }
+
+  async added(name: string, config: ServerConfig): Promise<boolean> {
+    await this.hub.addServer(name, config);
+    return this.hub.servers[name] !== undefined;
+  }
+
+  unconfigure(name = SERVER): void {
+    Reflect.deleteProperty(this.hub.userMcpConfigs, name);
   }
 
   async listed(name = SERVER): Promise<Tool[]> {

@@ -87,12 +87,13 @@ function settingsFactory(): (enabled: boolean) => Settings {
     matched(binding(row, 'action'), /;(?<refresh>[\w$]+)\([\w$]+\?\{toolOutputDisplay:/u),
     'refresh',
   );
+  const fallback = matched(resolver, /\?\?(?<default>[\w$]+)(?<call>\(\))?\)/u);
   const flag = matched(setter, /if\(!(?<read>[\w$]+)\((?<flags>[\w$]+)\.TuiConciseToolOutput\)\)/u);
   const names = [
     binding(matched(helpers, /Object.values\((?<enum>[\w$]+)\)/u), 'enum'),
     binding(flag, 'read'),
     binding(flag, 'flags'),
-    binding(matched(resolver, /\?\?(?<default>[\w$]+)\)/u), 'default'),
+    binding(fallback, 'default'),
     binding(matched(setter, /;(?<telemetry>[\w$]+)\.addToCounter/u), 'telemetry'),
     binding(matched(setter, /identifier:(?<key>[\w$]+),/u), 'key'),
   ];
@@ -112,7 +113,7 @@ function settingsFactory(): (enabled: boolean) => Settings {
     `${declaration}return ${enumName}`,
   )();
   const create = payloadFunction<
-    [Record<string, string>, () => boolean, object, string, object, string],
+    [Record<string, string>, () => boolean, object, string | (() => string), object, string],
     Settings
   >(
     names,
@@ -141,7 +142,9 @@ function settingsFactory(): (enabled: boolean) => Settings {
       values,
       () => enabled,
       { TuiConciseToolOutput: 'concise' },
-      'expanded',
+      fallback.groups?.['call'] === undefined
+        ? 'expanded'
+        : () => (enabled ? 'concise' : 'expanded'),
       { addToCounter() {} },
       'toolOutputDisplay',
     );

@@ -251,8 +251,7 @@ const injectPatch: Patch = {
   replace: ',fl()||globalThis.$ODr)me.injectIntoDevTools();',
 };
 
-const CATALOG_NEIGHBOUR =
-  'tree:{name:"tree",description:"Navigate the session fork tree",category:"session"},';
+const CATALOG_NEIGHBOUR = 'tree:{name:"tree",description:"Navigate the session fork tree",';
 
 const COMMAND_START = '{account:te,"agent-effectiveness-report":TY,';
 
@@ -310,7 +309,7 @@ export const renderProfilePatches: readonly Patch[] = [
   {
     name: 'render-profile-command-catalog',
     find: CATALOG_NEIGHBOUR,
-    replace: `${CATALOG_NEIGHBOUR}${RENDERS_COMMAND}:{name:${JSON.stringify(RENDERS_COMMAND)},description:${JSON.stringify(COMMAND_DESCRIPTION)},category:"config"},`,
+    replace: `${RENDERS_COMMAND}:{name:${JSON.stringify(RENDERS_COMMAND)},description:${JSON.stringify(COMMAND_DESCRIPTION)},category:"config"},${CATALOG_NEIGHBOUR}`,
   },
   {
     name: 'render-profile-command',

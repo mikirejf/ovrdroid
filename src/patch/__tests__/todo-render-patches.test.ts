@@ -25,7 +25,7 @@ describe('todo-panel-memo', () => {
     };
     const panel = payloadFunction<[typeof memo], unknown>(
       ['Qc'],
-      `${patch.replace}}return zI`,
+      `${patch.replace}showHiddenCount:E=!0}){}return zI`,
     )(memo);
     expect(wrapped).toHaveLength(1);
     expect(panel).toEqual({ memo: wrapped[0] });

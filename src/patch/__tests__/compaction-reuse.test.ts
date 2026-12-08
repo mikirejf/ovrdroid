@@ -11,6 +11,7 @@ import {
   SEEN,
   SESSION,
   SNAPSHOT,
+  TURN,
   buildSummarize,
   calls,
   failWith,
@@ -49,6 +50,7 @@ describe('compaction-reuse-prefix', () => {
         instruction: INSTRUCTION,
         maxTokensOverride: MAX_TOKENS,
         sessionId: SESSION,
+        turnId: TURN,
       },
     ]);
     expect(calls.logged.map((line) => line.compact)).toEqual(['reuse']);

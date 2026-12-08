@@ -21,8 +21,8 @@ const COMMAND =
 export const keepWarmPatches: readonly Patch[] = [
   {
     name: 'keep-warm-command-catalog',
-    find: 'category:"config"},workstreams:{name:"workstreams"',
-    replace: `category:"config"},${CATALOG_ENTRY}workstreams:{name:"workstreams"`,
+    find: 'workstreams:{name:"workstreams",',
+    replace: `${CATALOG_ENTRY}workstreams:{name:"workstreams",`,
   },
   {
     name: 'keep-warm-command',

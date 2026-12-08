@@ -136,11 +136,6 @@ export const patches: readonly Patch[] = [
   ...subagentSoundPatches,
   ...updateNoticePatches,
   {
-    name: 'command-menu-prefix-first',
-    find: 'if(m&&d)return 1;if(m)return 2;if(d)return 3;return 4}',
-    replace: 'if(d)return m?1:2;if(m)return 3;return 4}',
-  },
-  {
     name: 'settings-watch-after-paint',
     find: 'enableWatching(){if(this.watchingEnabled)return;this.watchingEnabled=!0,',
     replace:
@@ -253,8 +248,8 @@ export const patches: readonly Patch[] = [
   },
   {
     name: 'mcp-servers-start-together',
-    find: 'for(let[K,oe]of N)await te(K,oe);await Promise.all(z.map(([K,oe])=>te(K,oe)));',
-    replace: 'await Promise.all([...N,...z].map(([K,oe])=>te(K,oe)));',
+    find: 'for(let[b]of v)if(A(b))await O(b);else k.push(O(b));let L=[];for(let[b]of S)if(A(b))L.push(b);else k.push(O(b));await Promise.all(k);for(let b of L)await O(b);',
+    replace: 'await Promise.all([...v,...S].map(([b])=>O(b)));',
   },
   {
     name: 'byok-usage-check-only-when-enforced',

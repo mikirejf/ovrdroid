@@ -130,6 +130,11 @@ interface Conversion {
   includeUserMessageIds: boolean;
   chatThreadOf: ThreadOf;
   mentionsMembers: boolean;
+  shedMedia: ShedMedia;
+}
+
+interface ShedMedia {
+  blocks: string[];
 }
 
 interface ThreadOf {
@@ -166,7 +171,7 @@ interface Stored {
 
 describe('compaction-reuse-extender', () => {
   test.each([true, false])(
-    'rebuilds the live history and its chat threads with the snapshot options (mentions members: %p)',
+    'rebuilds the live history and its chat threads with the snapshot options and shed media (mentions members: %p)',
     async (mentionsMembers) => {
       const includeUserMessageIds = !mentionsMembers;
       const history = [textMessage('turn-1')];
@@ -184,8 +189,9 @@ describe('compaction-reuse-extender', () => {
         modelId: 'model',
         oneHourConversationCache: true,
       };
+      const shedMedia: ShedMedia = { blocks: ['image at snapshot'] };
       const capture = payloadFunction<unknown[], Stored>(
-        ['Yn', 'Ot', 'jt', '_t', 'DJ', 'Yt', 'ss', 'Di'],
+        ['Yn', 'Ot', 'jt', '_t', 'DJ', 'Yt', 'ss', 'Di', 'Sm'],
         `let jn={sessionId:"s",${EXTENDER}return jn`,
       );
       const snapshot = capture.call(
@@ -199,10 +205,11 @@ describe('compaction-reuse-extender', () => {
         },
         includeUserMessageIds,
         mentionsMembers,
-        async (raw: Message[]): Promise<ThreadOf> => {
+        async (): Promise<ThreadOf> => {
           await Promise.resolve();
-          return { threadsOf: raw };
+          return { threadsOf: [...history] };
         },
+        shedMedia,
       );
 
       expect(stored).toEqual([snapshot]);
@@ -218,8 +225,9 @@ describe('compaction-reuse-extender', () => {
             reminders: ['tool catalog', 'skills reminder', 'subagent reminder'],
             keepHistoryReminders: true,
             includeUserMessageIds,
-            chatThreadOf: { threadsOf: [textMessage('turn-1'), LAST_REPLY, ask] },
+            chatThreadOf: { threadsOf: [textMessage('turn-1'), LAST_REPLY] },
             mentionsMembers,
+            shedMedia,
           },
         },
         options: cacheOptions,

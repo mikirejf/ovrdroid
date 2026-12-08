@@ -217,14 +217,9 @@ export function enterKey(patched: string, rebased: readonly Rebase[], hooks: Hoo
   }
   const handler = arrowAround(patched, handlerAt, callbackName(rebased));
   const parts =
-    /let\{showSuggestions:[\w$]+,suggestions:[\w$]+\}=(?<state>[\w$]+)\(\);.*?"upArrow"\)\)return (?<move>[\w$]+)\(.*?return (?<select>[\w$]+)\(\{suggestion:[\w$]+\[(?<index>[\w$]+)\.current\],input:(?<store>[\w$]+)\.getState\(\)\.active\.text,cursorPosition:\k<store>\.getState\(\)\.active\.cursor\}\),!0;if\((?<is>[\w$]+)\([\w$]+,"escape"\)\)return (?<un>[\w$]+)\(\)/u.exec(
+    /let\{showSuggestions:[\w$]+,suggestions:[\w$]+\}=(?<state>[\w$]+)\(\);.*?"upArrow"\)\)return (?<move>[\w$]+)\(.*?return (?<select>[\w$]+)\(\{suggestion:[\w$]+\[\k<state>\(\)\.selectedSuggestionIndex\],input:(?<store>[\w$]+)\.getState\(\)\.active\.text,cursorPosition:\k<store>\.getState\(\)\.active\.cursor\}\),!0;if\((?<is>[\w$]+)\([\w$]+,"escape"\)\)return (?<un>[\w$]+)\(\)/u.exec(
       handler,
     );
-  const quiet = {
-    get current(): number {
-      return hooks.entry.keyIndex;
-    },
-  };
   const scopeNamed = renamed(scopeRebase);
   const what = 'suggestion key handler';
   const press = evaluate<(event: KeyEvent) => boolean>(
@@ -235,7 +230,11 @@ export function enterKey(patched: string, rebased: readonly Rebase[], hooks: Hoo
       [group(parts, 'is', what), keyIs],
       [
         group(parts, 'state', what),
-        () => ({ showSuggestions: hooks.isShown(), suggestions: hooks.rows() }),
+        () => ({
+          showSuggestions: hooks.isShown(),
+          suggestions: hooks.rows(),
+          selectedSuggestionIndex: hooks.entry.keyIndex,
+        }),
       ],
       [
         group(parts, 'move', what),
@@ -245,7 +244,6 @@ export function enterKey(patched: string, rebased: readonly Rebase[], hooks: Hoo
         },
       ],
       [group(parts, 'select', what), selectRow],
-      [group(parts, 'index', what), quiet],
       [
         group(parts, 'store', what),
         { getState: () => ({ active: { text: hooks.entry.text, cursor: hooks.entry.cursor } }) },

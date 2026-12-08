@@ -41,6 +41,7 @@ interface SendArguments {
   instruction: string;
   maxTokensOverride: number;
   sessionId: string;
+  turnId: string;
 }
 
 interface Core {
@@ -72,6 +73,7 @@ interface Summarize {
 }
 
 export const SESSION = 'parent';
+export const TURN = 'turn-of-compaction';
 export const MODEL = 'custom:droidproxy:sonnet-5-5';
 export const SUMMARIZER_PROMPT = 'You are the summarizer.';
 export const INSTRUCTION = `${SUMMARIZER_PROMPT}\n\n${NO_MENTION_LINE}`;
@@ -220,7 +222,7 @@ export function buildSummarize(
   messages: readonly Message[] = SEEN,
 ): Summarize {
   return payloadFunction<unknown[], Summarize>(
-    ['ta', 'hl', 'g', 'X', 'B', 'z', 'fe', 'r', 'S', 'he', 'k', 's', 'y'],
+    ['ta', 'hl', 'g', 'X', 'B', 'z', 'fe', 'r', 'tu', 'S', 'he', 'k', 's', 'y'],
     `let Me=!1,qe="initial-model",${script.prefix}${STOCK_SEND_TAIL};return Object.assign(me,{lastModel:()=>qe})`,
   )(
     fakeZi,
@@ -231,6 +233,7 @@ export function buildSummarize(
     () => ({ userContent: 'flattened' }),
     MAX_TOKENS,
     SESSION,
+    TURN,
     signal,
     { isSpecMode: () => false },
     customInstructions,

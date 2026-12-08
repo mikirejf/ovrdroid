@@ -129,7 +129,7 @@ const SUGGESTIONS_DEPS = '[Wa,Ba,Yi,Mt,qt,Zt.status,Nn,_e,Pe,Ko,Aj,On,cs]';
 const CLEAR_PATH_SUGGESTIONS = 'Yi(),Iq.current=null';
 
 const SUGGESTION_ENTER =
-  'if(N(to,"tab")||Ee()&&N(to,"return",{shift:!1,ctrl:!1}))return j({suggestion:xo[xt.current]';
+  'if(N(to,"tab")||Ee()&&N(to,"return",{shift:!1,ctrl:!1}))return j({suggestion:xo[';
 
 const FILE_SELECT =
   'uu.completeFilePath({sent:sd,cursorPosition:vr,selectedSuggestion:wn,readsTags:tV(sd,pa,bm)})';
@@ -208,9 +208,9 @@ export const sessionMentionPatches: readonly Patch[] = [
       'catch(E){return h(E,"Error occurred while fetching file suggestions"),[]}',
       'await p().getSessionsForSelector(I())',
     ],
-    find: 'v(()=>{Yi(),En([]),Qt(!1),Ro(0)},[Ba])',
+    find: 'v(()=>{Yi(),En([]),Qt(!1)},[Ba])',
     replace:
-      'v(()=>{Yi(),En([]),Qt(!1),Ro(0);' +
+      'v(()=>{Yi(),En([]),Qt(!1);' +
       `let $ODwarm=setTimeout(()=>{p().getSessionsForSelector(Ba.workingDirectory).catch(($ODe)=>h($ODe,"Failed to warm the # picker"))},${WARM_DELAY_MS});` +
       'return()=>{clearTimeout($ODwarm);if(uu.$ODredraw===Ba.$ODrefresh)uu.$ODredraw=void 0;Ba.$ODpool=Ba.$ODload=Ba.$ODfirst=Ba.$ODrefresh=void 0}},[Ba])',
   },

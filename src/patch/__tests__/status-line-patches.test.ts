@@ -156,6 +156,11 @@ describe.skipIf(stockDroid === undefined)('the status line under the slash-comma
     );
     expect(stock).toContain(`!${names('z1')}&&${names('t')}(${names('kwe')},{`);
     expect(patched).not.toContain(`!${names('z1')}&&${names('t')}(${names('kwe')},{`);
+    const site = groups(
+      element,
+      /sessionId:(?<session>[\w$]+),modelId:(?<model>[\w$]+)\?\?"",reasoningEffort:(?<effort>[\w$]+)\?\?"",width:(?<width>[\w$]+),/u,
+      'status line call site',
+    );
 
     const props = (menuOpen: boolean): Element | null =>
       evaluate<Element | null>(
@@ -164,10 +169,10 @@ describe.skipIf(stockDroid === undefined)('the status line under the slash-comma
           [names('t'), (type: Component, own: Element['props']): Element => ({ type, props: own })],
           [names('kwe'), STATUS_LINE],
           [names('z1'), menuOpen],
-          [names('j5'), 1],
-          [names('P6'), 2],
-          [names('hM'), null],
-          [names('Vn'), 80],
+          [site('session'), 1],
+          [site('model'), 2],
+          [site('effort'), null],
+          [site('width'), 80],
         ]),
       );
     for (const menuOpen of [true, false]) {

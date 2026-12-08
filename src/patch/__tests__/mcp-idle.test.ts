@@ -16,11 +16,13 @@ import { isPending } from './pending.test-support.ts';
 
 async function reloadWith(world: HubWorld, config: ServerConfig): Promise<void> {
   await world.hub.removeServer(SERVER);
+  world.hub.userMcpConfigs[SERVER] = config;
   await world.hub.addServer(SERVER, config);
 }
 
 const NEW_TOOLS = [...TOOLS, { name: 'navigate_page' }];
 const CHANGED_CONFIG = { ...STDIO_CONFIG, args: ['-y', 'chrome-devtools-mcp', '--headless'] };
+const MOVED_CONFIG = { ...STDIO_CONFIG, command: 'uvx' };
 
 describe('starting a session', () => {
   test('a cached tool list leaves the server dormant and lists its tools without spawning', async () => {
@@ -49,6 +51,64 @@ describe('starting a session', () => {
   });
 });
 
+describe('starting a session for a server that is no longer configured', () => {
+  test('a cached server whose config was removed is refused: no record, no tools, the connection rejected', async () => {
+    const world = new HubWorld();
+    world.seedCache();
+    world.hub.openPendingConnection(SERVER, STDIO_CONFIG);
+    const call = failureOf(world.hub.callTool(SERVER, 'click'));
+    world.unconfigure();
+
+    expect(await world.added(SERVER, STDIO_CONFIG)).toBe(false);
+
+    expect(world.hub.servers[SERVER]).toBeUndefined();
+    expect(await call).toContain('Server configuration not found');
+    expect(await failureOf(world.listed())).not.toBe('the call did not fail');
+    expect(world.spawned).toEqual([]);
+  });
+
+  test('a cached server whose config changed to another one is refused', async () => {
+    const world = new HubWorld();
+    world.seedCache();
+    world.hub.userMcpConfigs[SERVER] = CHANGED_CONFIG;
+
+    expect(await world.added(SERVER, STDIO_CONFIG)).toBe(false);
+
+    expect(world.hub.servers[SERVER]).toBeUndefined();
+    expect(await failureOf(world.listed())).not.toBe('the call did not fail');
+  });
+
+  test('the dormant record keeps the configured config, not the one passed in', async () => {
+    const world = new HubWorld();
+    world.seedCache();
+    const configured = { ...STDIO_CONFIG };
+    world.hub.userMcpConfigs[SERVER] = configured;
+
+    expect(await world.added(SERVER, STDIO_CONFIG)).toBe(true);
+
+    expect(world.hub.servers[SERVER]?.config).toBe(configured);
+    expect(world.dormant).toBe(true);
+    expect(await world.listed()).toEqual(TOOLS);
+  });
+
+  test('a restart in flight when a reload removes the server does not bring its cached tools back', async () => {
+    const world = await liveWorld();
+    const release = world.hold('close');
+    const restart = failureOf(world.hub.retryServer(SERVER));
+    await world.reached('close');
+
+    world.unconfigure();
+    await world.hub.reloadServers();
+    release();
+
+    expect(await restart).toContain('Server configuration not found');
+    expect(world.hub.servers[SERVER]).toBeUndefined();
+    expect(await failureOf(world.listed())).not.toBe('the call did not fail');
+    expect(world.alive).toEqual(new Set());
+    expect(world.spawned).toHaveLength(1);
+  });
+});
+
 describe('waking', () => {
   test('the first tool call wakes once and forwards its dispatch listener before sending', async () => {
     const world = await dormantWorld();
@@ -66,18 +126,36 @@ describe('waking', () => {
     expect(world.calls.filter((call) => call === 'dispatched')).toHaveLength(1);
   });
 
-  test('a call on a seeded server that arrives before it connects waits, then wakes it', async () => {
+  test.each([true, false])(
+    'a call that arrives before the server connects waits, then runs on one new process (seeded: %p)',
+    async (seeded) => {
+      const world = new HubWorld();
+      if (seeded) {
+        world.seedCache();
+      }
+      world.hub.openPendingConnection(SERVER, STDIO_CONFIG);
+
+      const call = world.hub.callTool(SERVER, 'click');
+
+      await world.hub.addServer(SERVER, STDIO_CONFIG);
+      await call;
+
+      expect(world.spawned).toHaveLength(1);
+      expect(world.calls).toContain('callTool:click');
+    },
+  );
+
+  test('a call that waited while the server was pointed elsewhere fails instead of running there', async () => {
     const world = new HubWorld();
-    world.seedCache();
+    world.seedCache(TOOLS, SERVER, MOVED_CONFIG);
     world.hub.openPendingConnection(SERVER, STDIO_CONFIG);
 
     const call = world.hub.callTool(SERVER, 'click');
+    world.hub.userMcpConfigs[SERVER] = MOVED_CONFIG;
+    await world.hub.addServer(SERVER, MOVED_CONFIG);
 
-    await world.hub.addServer(SERVER, STDIO_CONFIG);
-    await call;
-
-    expect(world.spawned).toHaveLength(1);
-    expect(world.calls).toContain('callTool:click');
+    expect(await failureOf(call)).toContain('pointed at another destination');
+    expect(world.spawned).toEqual([]);
   });
 
   test('a catalog change before send prevents dispatch notification and execution', async () => {

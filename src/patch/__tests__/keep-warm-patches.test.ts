@@ -8,8 +8,8 @@ import { wideTerminalPatches } from '../wide-terminal-patches.ts';
 import { describeStrayNames, payloadFunction } from './payload.test-support.ts';
 
 const COMMAND_CHUNK =
-  'var ob={tree:{name:"tree",description:"Navigate the session fork tree",category:"session"},' +
-  'vim:{name:"vim",description:"Toggle vim keybindings for the chat input",category:"config"},' +
+  'var ob={tree:{name:"tree",description:"Navigate the session fork tree",category:"session",keywords:["forks","branches"]},' +
+  'vim:{name:"vim",description:"Toggle vim keybindings for the chat input",category:"config",keywords:["keybindings","modal","editor"]},' +
   'workstreams:{name:"workstreams",description:"Alias for /missions",category:"tools",aliasOf:"missions"}};' +
   'var Cs=Gc({name:"vim",description:"Toggle vim keybindings for the chat input",execute:()=>({handled:!0})});' +
   'var tt={"terminal-setup":Ms,themes:Ts,tree:Bs,vim:Cs,commands:Me()},_s={};' +

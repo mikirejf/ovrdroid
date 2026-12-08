@@ -19,8 +19,6 @@ on the same schedule and which the rebase never touches. Tell them apart first:
 Copy the code off the new bundle again when the patch it feeds goes `missing`. Renaming letters by
 hand misses real changes.
 
-- **`command-menu.test.ts`** wraps the payload in the opening of stock's command ranking function.
-  Keep the test's own `internalMenu` field where stock reads the suggestion kind.
 - **`rm-safety-patches.test.ts`** carries three copies, each patched by its own payload:
   `STOCK_HARD_BLOCKS` (the Execute tool's block list), `STOCK_GUARD` (the rules engine's `rm`
   safeguard, with stand-ins for the dequoting helpers) and `STOCK_SCREEN` (the shell-word screen).
@@ -54,8 +52,9 @@ Every other stock-reading test finds its code by shape, so it survives renames a
 - **A stub keyed on a name binds nothing.** `renamed(rebase)` maps only names the `replace` uses; a
   name read from a `find` or lookup that the payload never names comes back in the source build's
   spelling. Find that binding by its role in the stock text.
-- **A literal became a constant reference** (`llmId:"X"` to `llmId:K.X`). Match both forms, and
-  check the constant's value in the reference form.
+- **A literal became a constant reference** (`llmId:"X"` to `llmId:K.X`), or a constant a call
+  (`??E` to `??T()`). Match both forms; check the constant's value, or stand in for the call with
+  a function that copies its logic.
 - **Compare a stock piece** with `holePattern`, which ignores minified names.
 
 ## Evaluating stock code in a test
