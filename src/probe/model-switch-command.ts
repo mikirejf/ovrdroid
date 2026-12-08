@@ -93,7 +93,7 @@ export function registerModelSwitchCommand(program: Command): void {
   program
     .command('model-switch')
     .description(
-      'pick a model the ways a user does (picker, Ctrl+N, at startup, after a turn, mid-stream, after /clear, across providers, while other Droids rewrite settings.json): does the footer label and status line go straight to the new model without flicking back, and does the reopened picker mark it?',
+      'pick a model the ways a user does (picker, Ctrl+N, Tab for the effort, at startup, after a turn, mid-stream, after /clear, across providers, while other Droids rewrite settings.json): does the footer label and status line go straight to the new model without flicking back, and does the reopened picker mark it?',
     )
     .argument('<binaries...>')
     .option('-r, --runs <n>', 'runs per binary and scenario, interleaved', count, 1)

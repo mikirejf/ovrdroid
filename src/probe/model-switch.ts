@@ -37,6 +37,7 @@ import {
   steadyHeld,
   trail,
 } from './model-switch-read.ts';
+import { tabEffort, tabPaint } from './model-switch-tab.ts';
 import type { ReplyPace, Rig, SettingsChurn, StubServer, World } from './model-switch-world.ts';
 import {
   churnSettings,
@@ -70,6 +71,8 @@ export const SCENARIO_NAMES = [
   'settings',
   'settings-picker',
   'history-provider',
+  'tab-effort',
+  'tab-paint',
 ] as const;
 
 export type Scenario = (typeof SCENARIO_NAMES)[number];
@@ -89,7 +92,13 @@ export const SCENARIOS: Record<Scenario, string> = {
   settings: 'G: idle, settings.json rewritten three ways as other Droids do, then a turn',
   'settings-picker': 'G: picker open with a filter typed, settings.json rewritten three ways',
   'history-provider': 'H: after a turn, switch to a Chat Completions model and run a turn on it',
+  'tab-effort':
+    'I: fresh start, settled: Tab once, then Tab twice: do the label and status line move forward only, never back to an earlier effort',
+  'tab-paint':
+    'I: fresh start, Tab the moment the footer label paints: do the label and status line move forward only',
 };
+
+const UNSETTLED: ReadonlySet<Scenario> = new Set(['startup', 'tab-paint']);
 
 export function isScenario(name: string): name is Scenario {
   return SCENARIO_NAMES.some((known) => known === name);
@@ -347,6 +356,8 @@ const DRIVERS: Record<Scenario, (context: Context) => Promise<Check[]>> = {
   settings,
   'settings-picker': settingsPicker,
   'history-provider': historyProvider,
+  'tab-effort': tabEffort,
+  'tab-paint': tabPaint,
 };
 
 export async function runScenario(binary: string, scenario: Scenario): Promise<Outcome> {
@@ -355,7 +366,7 @@ export async function runScenario(binary: string, scenario: Scenario): Promise<O
   try {
     const rig = await openRig(binary, world);
     try {
-      if (scenario !== 'startup') {
+      if (!UNSETTLED.has(scenario)) {
         await settle(rig);
       }
       return { scenario, binary, checks: await DRIVERS[scenario]({ rig, world, stub }) };

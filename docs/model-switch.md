@@ -5,7 +5,7 @@ footer shows the model or effort, or how the `/model` picker takes a selection.
 
 ## Result
 
-Three symptoms, all in stock Droid, all fixed by patches in `src/patch/model-select-patches.ts`:
+Four symptoms, all in stock Droid, all fixed by patches in `src/patch/model-select-patches.ts`:
 
 - **The effort label flips at startup.** The footer shows `Anthropic 1 (Medium)`, then
   `(Extra High)`, then `(Medium)` again within about 50ms of the app drawing. Patch:
@@ -19,6 +19,9 @@ Three symptoms, all in stock Droid, all fixed by patches in `src/patch/model-sel
   `status-line-stays-mounted-under-menu`, `status-line-takes-hidden-flag`,
   `status-line-gate-uses-peek-unless-hidden`, `status-line-signature-starts-from-config` and
   `status-line-service-peeks-cached-text`.
+- **Tab flips the effort label back, and the status line lags.** Tab right after a fresh start shows
+  `(High)`, then `(Medium)`, then `(High)` again; and after any Tab the status line keeps the old
+  effort until something else changes. Cause 4 below.
 
 Every other way of switching held without a wrong frame on stock and on the patched build: the
 picker on a fresh start, Ctrl+N, picking right after paint, after a finished turn, while a reply
@@ -247,6 +250,104 @@ bun run probe clear /tmp/ovr-final/droid-line
 bun run probe menu /tmp/ovr-final/droid-line
 bun run probe highlight /tmp/ovr-final/droid-line
 ```
+
+## Cause 4: Tab on a new session, the effort label and the status line
+
+Measured 2026-12-08 on Droid 1.29.0. Tab cycles the effort (`keybindings.reasoningCycle`, handler
+`J1e` at `work/readable/1.29.0/chunk-8zj8mmj1.jsx:188571-188587`, which calls `updateSettings`).
+Three stock defects, all present in the patched build before this fix.
+
+**The label flips back when Tab lands while the session is being created.** Droid starts creating
+the session right after paint (`P1`, `chunk-8zj8mmj1.jsx:160578`): it reads the settings (`yv()`,
+`chunk-jvvj6kq8.jsx:1019`), takes the stashed patch, then awaits `initializeTuiSession`. A Tab in
+that wait goes to `updateSettings` (`Gt`, `chunk-8zj8mmj1.jsx:160903`), which finds no session id
+yet, writes the new effort straight into the session store and stashes the patch for after creation.
+The daemon then answers creation with the settings the session was created with: a
+`settings_updated` notification (`chunk-00k5ve8f.jsx:24742-24760`) and the initialize reply
+(`installInitializedSession`, `chunk-00k5ve8f.jsx:20022-20025`) both write the old effort into the
+store, and only then does creation send the stashed patch. An instrumented build logged it: Tab at
+69ms writes `high`, the notification at 1055ms writes `medium` and the label draws `medium`, the
+stashed patch at 1132ms writes `high` again. A plain direct write is the only path that skips the
+pending-settings bookkeeping (`beginLocalSettingsUpdate`, `chunk-00k5ve8f.jsx:25308`) that keeps a
+daemon echo from overwriting a change still in flight.
+
+**The status line stays on the old effort.** For a local session the footer hands the status line
+`_().getReasoningEffort()` (`chunk-8zj8mmj1.jsx:185450`), the controller's copy, which catches up
+only after the daemon answers and does not re-render the footer. The status line service keys its
+cache on and builds the command input from that same copy (`buildSnapshotKey`, `buildContext` in
+`chunk-csy24has.js`). So after one Tab the line keeps the old effort until something else changes,
+and after two Tabs it shows the first Tab's effort.
+
+Patches:
+
+- `settings-held-while-session-starts`: a settings change while creation is in flight is also
+  registered as a pending local update on the session's manager, and released when creation ends.
+  The daemon's echo of the old settings then reconciles to the pending value.
+- `session-init-keeps-pending-settings`: the initialize reply goes through
+  `reconcileDaemonSettings`, as notifications already do, so it keeps a pending value too.
+- `status-line-effort-follows-label`: the footer hands the status line the store effort the label
+  shows, and the controller's copy while the store has none. A local session whose model is a Router
+  model (`rt`, `chunk-30n20d9w.jsx:6524`) keeps stock's controller copy: its label shows the routed
+  model's effort (`N1=rt(S1)?p9:null` … `UXe(N1??S1,N1!==null?Hu:…)`,
+  `chunk-8zj8mmj1.jsx:190003-190010`), not the store effort, and the controller path gave the status
+  line that routed effort. The payload is
+  `QC=jo||Mr!=null&&!(H6&&rt(H6))?H6?UXe(H6,Mr,f9):Mr:_().getReasoningEffort()`; `rt` is captured by
+  a lookup on the label's own `rt(S1)` call.
+- `status-line-snapshot-carries-effort`, `status-line-key-uses-shown-effort`,
+  `status-line-context-uses-shown-effort`: the status line snapshot carries that effort, and the
+  cache key and the command input prefer it over the controller's copy.
+- `status-line-queue-drops-stale-snapshot`: see the queued-run defect right after this list.
+
+**Third defect: a queued status line run can overwrite the one the key just asked for.** The service
+runs one command at a time and keeps one queued snapshot (`execute`, `startExecution`,
+`executeQueuedSnapshot`, `work/readable/1.29.0/chunk-csy24has.jsx:82-118`). When a snapshot's key
+equals the pending run's key, `execute` returns the pending promise (`:87`) but leaves an older
+queued snapshot in place, and that one runs after the pending run and paints last (`:90-95`,
+`:112-118`). With a command for Medium still running, Tab through High, Extra High and off (queued)
+and back to Medium (matches the pending run): the line ended on the queued effort while the label
+showed Medium. The patch clears `queuedSnapshot` when the key matches the pending one, so
+`executeQueuedSnapshot` returns the pending run's result. `status-line-queue.test.ts` runs the
+sequence on the stock line (ends on the queued effort) and on the patched one (ends on Medium).
+
+`tab-effort` starts fresh, waits for quiet, presses Tab once, then Tab twice 150ms apart.
+`tab-paint` presses Tab the moment the footer label paints. Each waits for quiet, then up to 15s for
+the status line to show the label's effort, then quiet again. Label and status line must leave the
+old effort, change at most once per key, never go back to a value they showed before, and end on the
+effort the keys lead to; at rest both must show one effort. Coalesced intermediate frames are
+allowed, a dropped key is not.
+
+The effort the keys lead to is derived from the label before them and the stub model's cycle, which
+Tab steps through in the order off, Low, Medium, High, Extra High and back to off (measured by
+pressing Tab eight times from Medium: `STUB_EFFORT_CYCLE`, `src/probe/model-switch-cycle.ts`). Off
+shows no effort in the label and `[off]` in the status line, so both read as no effort. From the
+start effort Medium, one Tab ends on High, and the two Tabs that follow end on no effort.
+
+| scenario, held k/n | stock `droid.orig`                                                                                                             | with the fix |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------ | ------------ |
+| `tab-paint`        | 0/5: label Medium, High, Medium, High in 5/5                                                                                   | 5/5          |
+| `tab-effort`       | 0/5: status line stays Medium after one Tab in 5/5; after two more it shows Extra High where the label shows no effort, in 5/5 | 5/5          |
+
+The build before the settings and status line patches (`tab-paint` 0/5, label flipping back in 5/5;
+`tab-effort` 0/5, the same as stock) was measured with the earlier check, which let the two-Tab case
+end on the first Tab's effort. The numbers above are the final build with the check that asserts the
+end effort, 2026-12-08, 5 paired runs each.
+
+The full default run on the fixed build held 2/2 in every scenario and exited 0, and
+`probe highlight` rendered a code block without a loading error.
+
+Commands:
+
+```bash
+bun run probe build -o /tmp/ovr-tab-fix2/droid
+bun run probe model-switch ~/.local/bin/droid.orig /tmp/ovr-tab-fix2/droid -s tab-paint,tab-effort -r 5
+bun run probe model-switch /tmp/ovr-tab-fix2/droid -r 2
+bun run probe highlight /tmp/ovr-tab-fix2/droid
+```
+
+Accepted limits: in Spec mode with a separate Spec model, Tab changes the Spec effort and the status
+line keeps the main effort, as stock does. Under `tab-paint` the status line first shows the old
+effort, then the new one. Its first command starts before the key and returns the effort it was
+given; the line never goes back after that.
 
 ## Open items
 
