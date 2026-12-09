@@ -24,14 +24,14 @@ interface HeldBindings {
   managers: { getSessionManager: (id: string) => Manager | undefined };
   write: (store: Store, patch: SettingsPatch) => void;
   patch: SettingsPatch;
-  pending: { current: string | null };
+  pending: string | null;
   creating: { current: Promise<string> | null };
 }
 
 const HELD_PAYLOAD = payloadFunction<[HeldBindings], boolean | 'sent'>(
   ['$bindings'],
-  'let{sessionId:Yt,managers:Dt,write:LIe,patch:_t,pending:He,creating:Ye}=$bindings;' +
-    `${HELD.replace}return"sent"`,
+  'let{sessionId:Q2,managers:ct,write:iBe,patch:S2,pending:at,creating:Ze}=$bindings;' +
+    `${HELD.replace}if(!at||Ze.current)return!0;return"sent"`,
 );
 
 function changeEffort(creation: Promise<string> | null): Manager {
@@ -55,7 +55,7 @@ function changeEffort(creation: Promise<string> | null): Manager {
       calls.push(`write ${JSON.stringify(patch)}`);
     },
     patch: { reasoningEffort: 'high' },
-    pending: { current: null },
+    pending: null,
     creating: { current: creation },
   });
   return manager;

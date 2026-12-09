@@ -41,7 +41,7 @@ const COUNTED = {
 function buildSession(): Session {
   return payloadFunction<[], Session>(
     [],
-    `return{currentSessionId:"parent",${LOG}return"committed"}}`,
+    `return{currentSessionId:"parent",commitTurnTokenUsage(t,s,{viaFactoryProxy:o}){${LOG}!1)return"managed";return"committed"}}`,
   )();
 }
 

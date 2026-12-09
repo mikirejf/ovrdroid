@@ -239,7 +239,7 @@ export const stackedViewPatches: readonly Patch[] = [
     name: 'stacked-view-helpers',
     find: 'var Xxe=a.toolName,VW=a.toolParam;',
     lookups: [
-      'function va(g){return"toolName"in g&&"status"in g}',
+      'function va(g){return"toolName"in g&&"status"in g}function Pz(h,k){return{...h,toolName:k.toolName,toolInput:k.input,',
       'return iD(g,y,void 0,v.showThinking,v)}',
       'function Jxe(g,y){let S=g.toolInput;if(!S)return null;switch(g.toolName){case"Read":',
       'var tbe=6;function zW(g,y){return Gc(he(g),y)}',

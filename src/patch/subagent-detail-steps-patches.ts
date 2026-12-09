@@ -11,16 +11,14 @@ const DETAIL_STEPS =
 const STOCK_TASK_RESULT =
   'function ghe(f){let{updates:y,liveSummary:E,invocationSummary:A}=phe(f);return fhe({...f,progressUpdates:y,liveSummary:E,invocationSummary:A})}';
 
-const STOCK_DETAIL_ARGS =
-  'renderDetailedView({input:f,result:y,isError:E,progressUpdates:A}){let{subagent_type:D,description:O,prompt:F}=f,';
+const STOCK_DETAIL_ARGS = 'renderDetailedView({input:f,result:y,isError:E,progressUpdates:A,';
 
 const STOCK_DETAIL_HEAD =
-  `${STOCK_DETAIL_ARGS}K=xe(y),q=y!==void 0,G=A??[],j=[];` +
+  '{let{subagent_type:D,description:O,prompt:F}=f,K=xe(y),q=y!==void 0,G=A??[],j=[];' +
   'G.forEach((oe,re)=>{let le=null;switch(oe.type){case"status":{';
 
 const PATCHED_DETAIL_HEAD =
-  'renderDetailedView({input:f,result:y,isError:E,progressUpdates:A,toolUseId:$ODtid}){let{subagent_type:D,description:O,prompt:F}=f,' +
-  'K=xe(y),q=y!==void 0,G=A??[],j=[];' +
+  '{let{subagent_type:D,description:O,prompt:F}=f,K=xe(y),q=y!==void 0,G=A??[],j=[];' +
   'function $ODstep(oe,re){let le=null;switch(oe.type){case"status":{';
 
 const STOCK_DETAIL_TAIL =
@@ -48,6 +46,11 @@ export const subagentDetailStepsPatches: readonly Patch[] = [
       'l(c,{flexDirection:"column",marginBottom:1,children:[t(o,{color:a.text.muted,bold:!0,children:u().t("common:toolDisplay.task.inputLabel")})',
     ],
     replace: `${STOCK_TASK_RESULT}${DETAIL_STEPS}`,
+  },
+  {
+    name: 'subagent-ui-detail-tool-use-id',
+    find: STOCK_DETAIL_ARGS,
+    replace: `${STOCK_DETAIL_ARGS}toolUseId:$ODtid,`,
   },
   {
     name: 'subagent-ui-detail-step',

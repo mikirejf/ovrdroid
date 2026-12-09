@@ -31,7 +31,7 @@ export const PLAIN_COMMUNICATION_GLOBAL = '$ODplainCommunication';
 
 export const FINAL_RESPONSE_GLOBAL = '$ODfinalResponseCommunication';
 
-const DEFINITION_SECTION = 'if(n?.kind==="definition")return n.definition.promptSection;';
+const DEFINITION_SECTION = 'if(n)return n.promptSection;';
 
 const FINAL_RESPONSE_EDITS =
   '.replace("These rules cover prose shown to the user: progress updates, questions, and final responses.","These rules cover prose shown in your final response.")' +
@@ -86,7 +86,7 @@ export const voiceRulesPatches: readonly Patch[] = [
   {
     name: 'voice-rules-mark-custom-style',
     find: DEFINITION_SECTION,
-    replace: `if(n?.kind==="definition")return(globalThis.${CUSTOM_STYLES_GLOBAL}??=new Set).add(n.definition.promptSection),n.definition.promptSection;`,
+    replace: `if(n)return(globalThis.${CUSTOM_STYLES_GLOBAL}??=new Set).add(n.promptSection),n.promptSection;`,
   },
   {
     name: 'voice-rules-custom-style-prompt',

@@ -15,6 +15,10 @@ const STOCK_FRAME =
   'us=Ze?a.missionV2:As?a.spec:ci?a.success:void 0,' +
   'Pa=Ze&&Je?Fh(Je):void 0,ds=co?Lge(I,co,Pa):void 0,';
 
+const STOCK_LABEL = 'co=Ze?wn:As?ss:ci?as:void 0,';
+
+const STOCK_LABEL_WIDTH = 'Lw=co&&Pw?Lx(co)+1:0,';
+
 const STOCK_BOX =
   't(c,{width:I,children:t(o,{color:cs,dimColor:!W,children:ds})}),' +
   't(c,{borderStyle:"round",borderColor:cs,borderDimColor:!W,borderTop:!1,width:I,';
@@ -27,8 +31,8 @@ export const subagentInputPatches: readonly Patch[] = [
   },
   {
     name: 'subagent-input-label',
-    find: 'co=Ze?wn:As?ss:ci?as:void 0,',
-    replace: `co=$ODsubagent?${JSON.stringify(SUBAGENT_LABEL)}:Ze?wn:As?ss:ci?as:void 0,`,
+    find: `${STOCK_LABEL}${STOCK_LABEL_WIDTH}`,
+    replace: `co=$ODsubagent?${JSON.stringify(SUBAGENT_LABEL)}:Ze?wn:As?ss:ci?as:void 0,${STOCK_LABEL_WIDTH}`,
   },
   {
     name: 'subagent-input-magenta-heavy-label',

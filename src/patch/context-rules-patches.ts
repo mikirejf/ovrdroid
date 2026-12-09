@@ -28,13 +28,13 @@ const PERSONAL_GUIDELINES =
 export const contextRulesPatches: readonly Patch[] = [
   {
     name: 'cursor-rules-join-agents-md',
-    find: 'async function ce(e){let{guidelines:t,skipped:n}=await ebe({startPath:e,surface:"project"}),{blocks:i,includedFilePaths:s}=N(t,"coding_guidelines","Guidelines truncated due to size limit");',
+    find: 'async function Ge(e){let{guidelines:t,skipped:i,complete:n}=await Hve({startPath:e,surface:"project"}),{blocks:s,includedFilePaths:a}=H(t,"coding_guidelines","Guidelines truncated due to size limit");',
     lookups: [
       'import tt from"fs";import Q from"os"',
       'import K from"path";import*as w from"fs"',
       'findSessionGitRoot(){let o=En(this.cwd);',
     ],
-    replace: `${ALWAYS_APPLY}${RULES_LOADER}async function ce(e){let{guidelines:$ODstock,skipped:n}=await ebe({startPath:e,surface:"project"}),t=[...$ODstock,...await $ODrules(e)],{blocks:i,includedFilePaths:s}=N(t,"coding_guidelines","Guidelines truncated due to size limit");`,
+    replace: `${ALWAYS_APPLY}${RULES_LOADER}async function Ge(e){let{guidelines:t,skipped:i,complete:n}=await Hve({startPath:e,surface:"project"}),{blocks:s,includedFilePaths:a}=H([...t,...await $ODrules(e)],"coding_guidelines","Guidelines truncated due to size limit");`,
   },
   {
     name: 'cursor-rules-show-home-path',

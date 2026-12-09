@@ -14,15 +14,17 @@ export const usagePatches: readonly Patch[] = [
   {
     name: 'custom-openai-shared-cache-key',
     find: 'prompt_cache_key:We??s,prompt_cache_retention:',
-    lookups: [',isCustomModel:g}='],
+    lookups: [',isCustomModel:g,'],
     replace: 'prompt_cache_key:We??(g?"ovrdroid":s),prompt_cache_retention:',
   },
   {
     name: 'cache-usage-log',
-    find: 'commitTurnTokenUsage(t,s,{viaFactoryProxy:o}){if(!this.currentSessionId)return;',
+    find: 'if(!this.currentSessionId)return;if(o&&',
+    lookups: ['commitTurnTokenUsage(t,s,{viaFactoryProxy:o,'],
     replace:
-      'commitTurnTokenUsage(t,s,{viaFactoryProxy:o}){if(!this.currentSessionId)return;' +
-      `if(!t.odWarm){${USAGE_LOG_OPEN}__odUsage({t:Date.now(),s:this.currentSessionId,m:s,in:t.inputTokens,cr:t.cacheReadTokens,cw:t.cacheCreationTokens,out:t.outputTokens,th:t.thinkingTokens})}`,
+      'if(!this.currentSessionId)return;' +
+      `if(!t.odWarm){${USAGE_LOG_OPEN}__odUsage({t:Date.now(),s:this.currentSessionId,m:s,in:t.inputTokens,cr:t.cacheReadTokens,cw:t.cacheCreationTokens,out:t.outputTokens,th:t.thinkingTokens})}` +
+      'if(o&&',
   },
   {
     name: 'cache-miss-usage-log',

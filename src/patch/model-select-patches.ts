@@ -11,13 +11,13 @@ export const modelSelectPatches: readonly Patch[] = [
   },
   {
     name: 'settings-held-while-session-starts',
-    find: 'let h2=Yt?Dt.getSessionManager(Yt)?.getStore():null;if(h2)LIe(h2,_t);let t2=He.current;if(!t2||Ye.current)return!0;',
+    find: 'let t3=Q2?ct.getSessionManager(Q2)?.getStore():null;if(t3)iBe(t3,S2);',
+    lookups: ['||Ze.current)return!0;return!(await '],
     replace:
-      'let h2=Yt?Dt.getSessionManager(Yt)?.getStore():null;if(h2)LIe(h2,_t);let t2=He.current;' +
-      'if(Ye.current&&Yt){let $ODmanager=Dt.getSessionManager(Yt);if($ODmanager){' +
+      'let t3=Q2?ct.getSessionManager(Q2)?.getStore():null;if(t3)iBe(t3,S2);' +
+      'if(Ze.current&&Q2){let $ODmanager=ct.getSessionManager(Q2);if($ODmanager){' +
       'let $ODid=crypto.randomUUID(),$ODsettle=()=>$ODmanager.settleLocalSettingsUpdate($ODid,!1);' +
-      '$ODmanager.beginLocalSettingsUpdate($ODid,_t),Ye.current.then($ODsettle,$ODsettle)}}' +
-      'if(!t2||Ye.current)return!0;',
+      '$ODmanager.beginLocalSettingsUpdate($ODid,S2),Ze.current.then($ODsettle,$ODsettle)}}',
   },
   {
     name: 'session-init-keeps-pending-settings',

@@ -48,7 +48,7 @@ interface SystemBlock {
   text: string;
 }
 
-type StyleEntry = { kind: 'definition'; definition: { promptSection: string } } | { kind: 'issue' };
+type StyleDefinition = { promptSection: string } | undefined;
 
 function variantsIn(app: App): Variants {
   const holder = app.find(({ text }) => text.includes('(($ODplain)=>`# Communication'));
@@ -145,15 +145,12 @@ function blocksFrom(body: string, input: BuilderInput): SystemBlock[] {
 
 describe('the selected output style', () => {
   const mark = patchNamed(voiceRulesPatches, 'voice-rules-mark-custom-style');
-  const resolve = (body: string, scope: Scope, found: StyleEntry): string =>
-    payloadFunction<[StyleEntry, Scope], string>(['n', 'globalThis'], `${body}return"unavailable"`)(
-      found,
-      scope,
-    );
-  const definition: StyleEntry = {
-    kind: 'definition',
-    definition: { promptSection: '# Output style: Mine' },
-  };
+  const resolve = (body: string, scope: Scope, found?: StyleDefinition): string =>
+    payloadFunction<[StyleDefinition, Scope], string>(
+      ['n', 'globalThis'],
+      `${body}return"unavailable"`,
+    )(found, scope);
+  const definition: StyleDefinition = { promptSection: '# Output style: Mine' };
 
   test('a custom style resolves to the same section as stock', () => {
     expect(resolve(mark.replace, {}, definition)).toBe(resolve(mark.find, {}, definition));
@@ -167,7 +164,7 @@ describe('the selected output style', () => {
 
   test('an unavailable style is not remembered', () => {
     const scope: Scope = {};
-    expect(resolve(mark.replace, scope, { kind: 'issue' })).toBe('unavailable');
+    expect(resolve(mark.replace, scope)).toBe('unavailable');
     expect(scope.$ODcustomOutputStyles).toBeUndefined();
   });
 });

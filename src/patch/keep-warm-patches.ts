@@ -32,8 +32,8 @@ export const keepWarmPatches: readonly Patch[] = [
   },
   {
     name: 'keep-warm-command-busy',
-    find: 'tree:"idle-only",settings:"immediate",',
-    replace: `tree:"idle-only",${JSON.stringify(KEEP_WARM_COMMAND)}:"immediate",settings:"immediate",`,
+    find: 'settings:"immediate",quit:"interrupt",',
+    replace: `${JSON.stringify(KEEP_WARM_COMMAND)}:"immediate",settings:"immediate",quit:"interrupt",`,
   },
   {
     name: 'keep-warm-command-scope',

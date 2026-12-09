@@ -62,7 +62,7 @@ When you delete a patch:
 ## ambiguous
 
 - **The `find` is mostly names.** It matches by shape in many places. Anchor it on a neighbouring
-  keyword or literal, or extend it into the literal value it assigns.
+  keyword or literal, extend it into the literal value it assigns, or into the statement after it.
 - **A new module copies your constants** (a timeout list declared twice). Widen into the whole
   declaration, then `probe grep` the result to confirm it is the module you meant.
 - **Upstream added a second reader of the flag or value you patch** (a value read in two branches, a
@@ -82,7 +82,8 @@ with `lookups.slice(0, i)` for each `i`: the first `i` that reports `no-lookup` 
 - **It matches several times.** A lookup made of short names and punctuation is unique as text but
   not by shape, and `probe grep` counts text. Widen it within its declaration until a literal or a
   dotted name pins it. It can break with its own site untouched when upstream adds a same-shaped
-  function elsewhere in the module.
+  function elsewhere in the module; then extend it into the next function's header, with letters of
+  its own.
 - **It matches nowhere, but the binding is still there.** Its surroundings moved. Trim it to the
   names the `replace` uses plus just enough text to match once. Or it reuses one of `find`'s
   letters for a different binding, which held only while the minifier gave both the same name; give
@@ -164,7 +165,8 @@ names its author had open, so search the other platform by shape, or read the re
   it. Audit new fields stock writes on it too: a reader comparing a field the placeholder lacks
   evicts it (a reload dropping every dormant record). Test each reader as well as execution.
 - **Upstream moved a step into a helper.** Call the helper instead of redoing the step: one borrowed
-  binding instead of several, and upstream's validation comes free. A payload hooked around the old
+  binding instead of several, and upstream's validation comes free. When another feature calls the
+  helper too, patch your feature's call to it, not the helper's body. A payload hooked around the old
   inline call re-anchors on the helper call; check the events it listens for still fire inside it.
 - **Upstream added a per-command table** beside one a patch extends (busy mode, then session
   scope). A command a patch adds falls back to the table's default, here being sent as chat text.

@@ -19,7 +19,6 @@ interface World {
 
 const SESSION_MODEL = 'custom:proxy:opus';
 const STOCK_FALLBACK = 'claude-haiku-4-5-20251001';
-const STOCK_TRIES = 2;
 
 function titleModelsIn(world: World): string {
   const settings = {
@@ -32,19 +31,17 @@ function titleModelsIn(world: World): string {
     world.sessionModel === undefined
       ? { modelId: 'gpt-6-sol' }
       : { modelId: world.sessionModel, customModel: { id: world.sessionModel } };
-  const stockModels = (modelId: string) => {
-    expect(modelId).toBe('gpt-6-sol');
-    return {
-      modelIds: [STOCK_FALLBACK, 'gpt-6-sol']
-        .filter((id) => builtInAllowed(id))
-        .slice(0, STOCK_TRIES),
-      usesPolicyDefault: false,
-    };
-  };
+  const stockModels = (pick: ReturnType<typeof stockPick>) =>
+    pick.customModel === undefined
+      ? {
+          modelIds: [STOCK_FALLBACK, 'gpt-6-sol'].filter((id) => builtInAllowed(id)),
+          usesPolicyDefault: false,
+        }
+      : { modelIds: [pick.modelId], usesPolicyDefault: false };
   return payloadFunction<
     [typeof builtInAllowed, () => typeof settings, typeof stockPick, typeof stockModels],
     string
-  >(['fl', 'f', 'Iy', 'qr'], `${PATCH.replace}$ODresult=v.modelIds.join(",");return $ODresult`)(
+  >(['xl', 'y', 'my', 'bze'], `${PATCH.replace}($ODid)=>$ODid);return v.modelIds.join(",")`)(
     builtInAllowed,
     () => settings,
     stockPick,

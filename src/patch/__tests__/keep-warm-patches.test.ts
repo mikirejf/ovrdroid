@@ -12,7 +12,7 @@ const COMMAND_CHUNK =
   'workstreams:{name:"workstreams",description:"Alias for /missions",category:"tools",aliasOf:"missions"}};' +
   'var Cs=Gc({name:"vim",description:"Toggle vim keybindings for the chat input",execute:()=>({handled:!0})});' +
   'var tt={"terminal-setup":Ms,themes:Ts,tree:Bs,vim:Cs,commands:Me()},_s={};' +
-  'var ot={fast:"idle-only",tree:"idle-only",settings:"immediate",quit:"interrupt",' +
+  'var ot={fast:"idle-only",tree:"idle-only",recap:"idle-only",settings:"immediate",quit:"interrupt",' +
   '"terminal-setup":"immediate",themes:"immediate",vim:"immediate"},ro={handoff:"main-chat","rewind-conversation":"main-chat",tui:"main-chat"};';
 
 interface Ephemeral {

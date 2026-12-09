@@ -126,30 +126,27 @@ describe('the rule loader', () => {
         { homedir: () => string },
         typeof fs,
         typeof insideRepo,
-        () => { guidelines: Rule[]; skipped: typeof skipped },
+        () => { guidelines: Rule[]; skipped: typeof skipped; complete: boolean },
         Limiter,
       ],
-      (start: string) => Promise<{ guidelines: Rule[]; skipped: typeof skipped }>
-    >(
-      ['K', 'Q', 'tt', 'En', 'ebe', 'N'],
-      `${JOIN.replace}return {guidelines:t,skipped:n}}return ce`,
-    )(
+      (start: string) => Promise<{ skipped: typeof skipped; complete: boolean }>
+    >(['K', 'Q', 'tt', 'En', 'Hve', 'H'], `${JOIN.replace}return {skipped:i,complete:n}}return Ge`)(
       path,
       { homedir: () => home },
       fs,
       insideRepo,
-      () => ({ guidelines: [guideline], skipped }),
+      () => ({ guidelines: [guideline], skipped, complete: true }),
       (...args) => {
         calls.push(args);
         return { blocks: [], includedFilePaths: [] };
       },
     );
     const result = await join(repo);
-    expect(result.guidelines.map((rule) => rule.content)).toEqual(['STOCK', 'ALPHA', 'BRAVO']);
-    expect(result.skipped).toBe(skipped);
-    expect(calls).toEqual([
-      [result.guidelines, 'coding_guidelines', 'Guidelines truncated due to size limit'],
-    ]);
+    expect(result).toEqual({ skipped, complete: true });
+    const [[rules, ...labels] = []] = calls;
+    expect(rules?.map((rule) => rule.content)).toEqual(['STOCK', 'ALPHA', 'BRAVO']);
+    expect(labels).toEqual(['coding_guidelines', 'Guidelines truncated due to size limit']);
+    expect(calls).toHaveLength(1);
   });
 
   test('passes stock personal guidelines and home cursor rules together to the size limiter', async () => {
