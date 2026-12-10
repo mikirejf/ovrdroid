@@ -7,7 +7,7 @@ import { BUILD_FLAGS } from '../../binary/build-flags.ts';
 import { MCP_TOOLS_KEY_LENGTH, MCP_TOOLS_UNDER_HOME, mcpIdlePatches } from '../mcp-idle-patches.ts';
 import { markerStatement } from '../patches.ts';
 import { fakeFs } from './mcp-fake-fs.test-support.ts';
-import { bareRecord, ignore, listing, never, withBound } from './mcp-hub-stand.test-support.ts';
+import { HUB_STAND, ignore, listing, never, withBound } from './mcp-hub-stand.test-support.ts';
 import type {
   Configs,
   Connection,
@@ -104,7 +104,7 @@ export class HubWorld {
     };
     const stand = {
       ...RELOAD_STAND,
-      _t: bareRecord,
+      ...HUB_STAND,
       wi: (value: Configs) => ({ ...value }),
       Xu: () => this.era === 'modern',
       jt: () => this.era === 'modern',
@@ -112,6 +112,7 @@ export class HubWorld {
       i: Error,
       N5: ({ values }: { values?: Env }) => values,
       IH: never,
+      po: () => this.env,
       $a: (env: Env, overrides: { name: string; value: string }[]) => ({
         ...env,
         ...Object.fromEntries(overrides.map(({ name, value }) => [name, value])),

@@ -49,7 +49,7 @@ const SLEEP =
 
 const WAKE =
   '$ODMw($ODname){let $ODsrv=this.servers[$ODname];if(!$ODsrv?.$ODMz)return;if($ODsrv.$ODMb)return $ODsrv.$ODMb;let $ODprev=this.toolsListCache.get($ODname);' +
-  'return $ODsrv.$ODMb=this.$ODMspawn($ODname,$ODsrv.config,$ODsrv.eraNegotiation).then(($ODok)=>{if($ODok===!1)throw this.discardedConnectError($ODname);let $ODnow=this.servers[$ODname];if($ODnow&&$ODsrv.$ODMstop)$ODnow.$ODMstop=$ODsrv.$ODMstop;this.$ODMf($ODname,$ODprev)}).catch(($ODerr)=>{throw $ODsrv.$ODMb=void 0,$ODerr})}' +
+  'return $ODsrv.$ODMb=this.$ODMspawn($ODname,$ODsrv.config,$ODsrv.eraNegotiation).then(($ODok)=>{if($ODok===!1)throw this.discardedConnectError($ODname);let $ODnow=this.servers[$ODname];if($ODnow&&$ODsrv.$ODMstop)$ODnow.$ODMstop=$ODsrv.$ODMstop;return this.$ODMf($ODname,$ODprev),$ODnow}).catch(($ODerr)=>{throw $ODsrv.$ODMb=void 0,$ODerr})}' +
   '$ODMf($ODname,$ODprev){if($ODprev?.state!=="ready")return;this.toolsListCache.delete($ODname);' +
   'this.listToolsForServer($ODname,{includeDisabled:!0}).then(({tools:$ODtools})=>{' +
   'if(JSON.stringify($ODprev.list.tools)!==JSON.stringify($ODtools))return this.handleToolsListChanged($ODname)})' +
@@ -57,15 +57,15 @@ const WAKE =
 
 const USE =
   'async $ODMu($ODname,$ODrun){let $ODsrv=this.servers[$ODname];if(!$ODsrv||$ODMh($ODsrv.config))return await $ODrun();' +
-  'let $ODst=this.$ODMg($ODname);$ODst.n++,clearTimeout($ODst.t);try{return await this.$ODMw($ODname),await $ODrun()}finally{if(!--$ODst.n)this.$ODMa($ODname)}}';
+  'let $ODst=this.$ODMg($ODname);$ODst.n++,clearTimeout($ODst.t);try{return await $ODrun(await this.$ODMw($ODname))}finally{if(!--$ODst.n)this.$ODMa($ODname)}}';
 
 const FETCH =
   'async requestToolsList(t){return await this.$ODMu(t,async()=>{let $ODlist=await this.$ODMlist(t),$ODsrv=this.servers[t];' +
   'if($ODsrv&&!$ODMh($ODsrv.config)&&JSON.stringify($ODMr(t,$ODsrv.config))!==JSON.stringify($ODlist.tools))$ODMW(t,$ODsrv.config,$ODlist.tools);return $ODlist})}';
 
-const REPOINTED_MESSAGE =
-  'The MCP server was pointed at another destination before this call was sent; retry the tool call';
-
+const TOOL_CALL_START = 'let{client:q}=p;if(!v&&this.settledTools.get(t)?.client!==q&&';
+const TOOL_CALL_END =
+  'this.logger?.warn("MCP remote tool-call success handler threw",{name:t,error:q})}return p.data';
 const STALE_ENTRY_LOG = 'this.logger?.warn("MCP server already exists in hub state;';
 
 export const mcpIdlePatches: readonly Patch[] = [
@@ -91,17 +91,13 @@ export const mcpIdlePatches: readonly Patch[] = [
   },
   {
     name: 'mcp-idle-call-tool',
-    find: 'async callTool(t,r,s,o="unknown-session",l="AGENT",u=void 0,v=void 0,w=void 0,x=void 0){',
-    lookups: [
-      'if(await QH(A.resolvers.promise,u),p=this.servers[t],!p)',
-      `if(!W||Vp(W)!==Vp(p.config))throw new i("${REPOINTED_MESSAGE}"`,
-    ],
-    replace:
-      'async callTool(...$ODargs){let $ODpend=!this.servers[$ODargs[0]]&&this.pendingConnections.get($ODargs[0]);' +
-      'if($ODpend){let $ODcfg=this.configuredConfig($ODargs[0]),$ODsrv;await QH($ODpend.resolvers.promise,$ODargs[5]),$ODsrv=this.servers[$ODargs[0]];' +
-      `if($ODsrv&&(!$ODcfg||Vp($ODcfg)!==Vp($ODsrv.config)))throw new i("${REPOINTED_MESSAGE}",{name:$ODargs[0]})}` +
-      'return await this.$ODMu($ODargs[0],()=>this.$ODMcall(...$ODargs))}' +
-      'async $ODMcall(t,r,s,o="unknown-session",l="AGENT",u=void 0,v=void 0,w=void 0,x=void 0){',
+    find: TOOL_CALL_START,
+    replace: `return await this.$ODMu(t,async($ODlive)=>{if($ODlive)p=$ODlive;${TOOL_CALL_START}`,
+  },
+  {
+    name: 'mcp-idle-call-tool-end',
+    find: `${TOOL_CALL_END}}`,
+    replace: `${TOOL_CALL_END}})}`,
   },
   {
     name: 'mcp-idle-admission-wakes-server',

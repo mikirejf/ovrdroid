@@ -1,10 +1,22 @@
 import type { Configs, FakeClient, Listing } from './mcp-hub-types.test-support.ts';
 
-export function bareRecord(): Configs {
+function bareRecord(): Configs {
   const record: Configs = {};
   Object.setPrototypeOf(record, null);
   return record;
 }
+
+class McpServerChangedSinceApprovalError extends Error {
+  readonly serverName: string;
+
+  constructor(serverName: string) {
+    super('The MCP server changed after the call was approved');
+    this.name = 'McpServerChangedSinceApprovalError';
+    this.serverName = serverName;
+  }
+}
+
+export const HUB_STAND = { _t: bareRecord, qU: McpServerChangedSinceApprovalError };
 
 interface Bound {
   signal?: AbortSignal;

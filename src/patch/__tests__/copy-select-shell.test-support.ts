@@ -49,7 +49,7 @@ function captureLayout(modules: readonly string[]) {
   const layout = resolveShellPatch(
     {
       name: 'shell-wrapped-layout',
-      find: 'function N2({value:e,maxLineWidth:n,firstLineInset:t=0}){',
+      find: 'function N2({value:e,maxLineWidth:n,firstLineInset:t=0,imageLabels:r}){',
       replace: '',
     },
     modules,
@@ -68,7 +68,7 @@ function captureLayout(modules: readonly string[]) {
   const wrapping = resolveShellPatch(
     {
       name: 'shell-line-wrap',
-      find: 'let h=r[u]??"",{ends:g,visible:m}=Yue(h,o,u===0?s:o),f=m===h,S=0;',
+      find: 'else{let h=Yue(l,i,m);u=h.ends,c=h.visible===l}',
       replace: '',
     },
     [closure],

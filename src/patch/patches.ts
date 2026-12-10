@@ -197,14 +197,14 @@ export const patches: readonly Patch[] = [
     name: 'first-message-shows-at-once',
     find: `n3=P2??A1.current;${SEND_WAIT_FOR_SESSION}${SEND_SESSION_MANAGER},`,
     lookups: [
-      'F3=cT(ne.queuePlacement);if(I3&&F3==="end_of_turn"){let Ut=u3({text:M3,images:Bh(ne.images),files:ne.files})',
+      'F3=cT(ne.queuePlacement);if(I3&&F3==="end_of_turn"){let Ut=u3({text:M3,images:ne.images,files:ne.files})',
       'e2=ne.requestId??x2?.requestId??pt(),R2=ne.messageId??x2?.messageId??pt(),y2',
     ],
     replace:
       'n3=P2??A1.current,$ODe=null;if(!n3&&cT(ne.queuePlacement)==="end_of_turn"){' +
       'let $ODm=Qe?be.getSessionStateManager().getSessionManager(Qe):null;' +
       'if($ODm&&$ODm.getDroidWorkingState()==="idle"){let $ODi=$ODm.getStore().getInteractionMode();' +
-      '$ODm.addOptimisticMessage(e2,{id:R2,role:ne.role??"user",content:u3({text:ne.message,images:Bh(ne.images),files:ne.files}),' +
+      '$ODm.addOptimisticMessage(e2,{id:R2,role:ne.role??"user",content:u3({text:ne.message,images:ne.images,files:ne.files}),' +
       'createdAt:Date.now(),updatedAt:Date.now(),...$ODi&&{interactionMode:$ODi},...ne.visibility&&{visibility:ne.visibility}}),' +
       '$ODm.setThinking(),$ODe=$ODm,y2={remove:()=>{$ODm.removeOptimisticMessage(e2);' +
       'if($ODm.getDroidWorkingState()==="thinking")$ODm.stopStreaming()},isConfirmed:()=>$ODm.getOptimisticMessage(e2)===void 0}}}' +

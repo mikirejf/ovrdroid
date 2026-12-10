@@ -39,8 +39,8 @@ Claude reads less past 5 minutes (41 of 59), but gaps of 20 to 60 minutes still 
 
 Three controlled recordings, live against reopened, were byte-identical in the shared prefix except
 that reopened tool results carried `"is_error": false`. Droid only writes that key for messages
-loaded from disk. `tool-result-omit-false-is-error` now writes it only when true. The cache hit with
-the key present, so this is a cleanup, not the cause of the misses.
+loaded from disk. Since Droid 1.31.0 stock writes it only when true. The cache hit with the key
+present, so this is a cleanup, not the cause of the misses.
 
 The probe sorts the 29 misses by cause:
 

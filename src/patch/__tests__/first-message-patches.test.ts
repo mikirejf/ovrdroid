@@ -34,11 +34,13 @@ function newSession(...ids: string[]) {
 }
 
 describe.skipIf(sites === undefined)('first-message-shows-at-once', () => {
-  test('shows the message and Thinking while the session is still being created', async () => {
+  test('shows the message with its image and Thinking before the session exists', async () => {
     const { world, manager } = newSession('s1');
-    const result = world.send('hello');
+    const images = [{ base64Data: 'aW1hZ2U=', mimeType: 'image/png', textOffset: 2 }];
+    const result = world.send('hello', { images });
     await world.sessionRequested();
     expect(manager('s1').shown()).toEqual(['hello']);
+    expect(manager('s1').optimistic.get('id-1')?.content.images).toEqual(images);
     expect(manager('s1').state).toBe('thinking');
     expect([...manager('s1').optimistic.keys()]).toEqual(['id-1']);
     expect(world.sent).toEqual([]);

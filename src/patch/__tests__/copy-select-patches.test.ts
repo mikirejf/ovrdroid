@@ -155,6 +155,7 @@ describe.skipIf(stockDroid === undefined)('the captured early input renderer', (
           };
           const rounded = stock(options);
           const straight = flat(options);
+          expect(straight).not.toEqual(rounded);
           expect(straight).toEqual(
             rounded.map((row) => row.map((span) => ({ ...span, text: flatShellText(span.text) }))),
           );

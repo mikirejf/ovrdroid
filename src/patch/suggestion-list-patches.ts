@@ -8,8 +8,7 @@ const SUGGESTIONS_OPEN = 'let{showSuggestions:l1,suggestions:b1}=H();if(l1&&b1.l
 
 const COMMANDS_OPEN = 'let{showCommands:l1,filteredCommands:b1}=H();if(l1&&b1.length>0){';
 
-const REMEMBER_DRAFT =
-  ',Y1.current={input:Pe.getState().active.text,cursorPosition:Pe.getState().active.cursor}';
+const REMEMBER_DRAFT = ',S1()';
 
 function arrowKeys(up: string, down: string, afterMove = ''): string {
   return (

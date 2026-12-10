@@ -117,7 +117,7 @@ const COMPLEXITY_DESCRIPTION =
   "When a built-in inherits this session's model, light does not reason at all where the model allows it, heavy reasons most, and the tier never raises effort above this session; it also selects the tier model when tier models are configured in settings.";
 
 const STOCK_FUSION_COMPLEXITY =
-  "Optional complexity tier. A built-in subagent runs on this session's worker model at every tier, unless settings route that tier to its own model. Ignored for custom subagents, which run on their configured model and reasoning effort, or on this session's when they inherit.";
+  "Optional complexity tier. A built-in subagent runs on this session's worker model at light and medium, and on a stronger, costlier model at heavy. Ignored for custom subagents, which run on their configured model and reasoning effort, or on this session's when they inherit.";
 
 const FUSION_COMPLEXITY_DESCRIPTION =
   `Optional complexity tier, one of ${TIERS.join(', ')}. ` +

@@ -42,15 +42,14 @@ session does not close the runtime. Preview reads could therefore leave finished
 slots indefinitely. The daemon's history handler already reads the saved transcript directly and
 does not need a running agent.
 
-`session-history-read-without-runtime-load` adds that history method to the client's existing set of
-requests that must not load a runtime first. Live operations keep their normal load behavior. The
-patch does not raise any limit or change inactivity cleanup for actual working sessions.
+Droid 1.31.0 fixed this upstream: the client's before-request hook now only waits for a load already
+in flight before `daemon.get_session_messages` and never starts one, so the patch that skipped the
+load was removed.
 
-The unit regression reads 64 completed-session histories without loading a runtime and checks that
-live message and settings operations still load theirs. `probe history-preview <binary>` finishes
-stub-model helpers, opens their roster previews and checks the process's log for runtime reloads. It
-requires a saved reply to appear and hosting logs to be present, so an unexercised run cannot pass.
-It makes no paid model calls.
+`probe history-preview <binary>` finishes stub-model helpers, opens their roster previews and checks
+the process's log for runtime reloads, which stock 1.31.0 no longer makes. It requires a saved reply
+to appear and hosting logs to be present, so an unexercised run cannot pass. It makes no paid model
+calls.
 
 On copied Droid 1.2.0 binaries with the same existing patch set, the control reopened all three
 completed helpers when their saved replies appeared. With the history exemption, the same probe

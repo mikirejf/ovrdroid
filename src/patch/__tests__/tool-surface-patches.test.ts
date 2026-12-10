@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 
+import { rebasePatch } from '../rebase.ts';
 import { toolSurfacePatches } from '../tool-surface-patches.ts';
 
 type Mode = 'direct_only' | 'script_only' | 'mixed';
@@ -26,6 +27,27 @@ function named(name: string) {
 
 const patch = named('todo-write-direct');
 const modelPatch = named('script-mode-every-model');
+
+test('Script-only guidance keeps stock’s incremental validation reminder', () => {
+  const validation =
+    '- It is a good idea to validate incrementally after edit batches, rather than deferring all of it till the end.';
+  const stockPrompt = JSON.stringify(
+    [
+      '# Script-only tool execution',
+      '- Guidance elsewhere that tells you to call a Script-bound tool directly, or to issue independent calls together in one message, applies to its `tools.<path>(input)` binding: put the calls in one Script and start independent ones together.',
+      validation,
+    ].join('\n'),
+  );
+  const scriptPatch = named('script-only-section-steers-to-scripts');
+  const rebased = rebasePatch(scriptPatch, [stockPrompt]);
+  expect(rebased.status).toBe('unchanged');
+
+  const steered: unknown = JSON.parse(stockPrompt.replace(rebased.find, () => rebased.replace));
+  expect(steered).toContain('Your top-level tools are exactly the ones in your tool list.');
+  expect(steered).toContain('put the calls in one Script and start independent ones together.');
+  expect(steered).toContain('loop inside one Script instead of spending a turn per call.');
+  expect(steered).toContain(validation);
+});
 
 function buildGate(source: string): Gate {
   // SAFETY: the body is the shipped surface gate with its outer sets bound: the always-direct set, the script-bound set and the subagent tool.

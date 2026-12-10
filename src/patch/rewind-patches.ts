@@ -18,14 +18,12 @@ export const MOVE_TASKS =
   '$ODe.parentSessionId=$ODto,$ODe.parentTranscriptPath=$ODpath,$ODe.updatedAt=Date.now(),$ODmoved.push(v($ODe));' +
   'return $ODmoved.length>0});return $ODmoved};';
 
-const FORK =
-  'S=await c.forkSession(l,{kind:"beforeMessage",messageId:t},a,l,"rewind",' +
-  '{preserveCurrentSession:!0,keepPromptCacheKey:!0,extraTags:[{name:m6,metadata:{[Aye]:l}}]}),';
+const REWIND_FILES = 'c=await ch().rewindFiles(n,e.params);';
 
 const FORK_LOOKUPS = [
-  'hT().recoverParentBackgroundChildren(y,Cq,{reconcileStale:N().reachesHostingDaemon()})',
-  'await N().close(),this.ideInitPromise',
-  'h(d,"[Daemon] JSON-RPC failed to execute rewind")',
+  'u=await o.forkSession(n,{kind:"beforeMessage",messageId:t},s,n,"rewind",',
+  'Kc().recoverParentBackgroundChildren(y,iet,{reconcileStale:L().reachesHostingDaemon()})',
+  'R(z,"[Daemon] JSON-RPC failed to execute rewind")',
 ];
 
 export const KEPT_TOOL_CALLS =
@@ -41,15 +39,15 @@ export const RETAG =
 
 export const HAND_OVER =
   `${KEPT_TOOL_CALLS}${RETAG}` +
-  'async function $ODhandOver($ODfrom,$ODto){let $ODfs=require("fs"),$ODpath=c.getSessionTranscriptPath($ODto);if(!$ODpath)return;' +
+  'async function $ODhandOver($ODfrom,$ODto){let $ODfs=require("fs"),$ODpath=o.getSessionTranscriptPath($ODto);if(!$ODpath)return;' +
   `let $ODmoved=await globalThis.${REWIND_MOVE_GLOBAL}($ODfrom,$ODto,$ODkeptToolCalls($ODfs.readFileSync($ODpath,"utf8")),$ODpath),` +
-  '$ODclient=N();for(let $ODi of $ODmoved){let $ODchild=$ODi.childSessionId;' +
-  'hT().trackBackgroundChild({parentSessionId:$ODto,childSessionId:$ODchild,parentToolUseId:$ODi.parentToolUseId,taskInvocationId:$ODi.taskInvocationId,deliveryEligible:!0});' +
+  '$ODclient=L();for(let $ODi of $ODmoved){let $ODchild=$ODi.childSessionId;' +
+  'Kc().trackBackgroundChild({parentSessionId:$ODto,childSessionId:$ODchild,parentToolUseId:$ODi.parentToolUseId,taskInvocationId:$ODi.taskInvocationId,deliveryEligible:!0});' +
   '$ODclient.getSessionStateManager().getSessionManager($ODchild)?.getStore().setCallingSessionId($ODto);' +
-  'let $ODcp=c.getSessionTranscriptPath($ODchild)?.replace(/\\.jsonl$/,".settings.json"),' +
+  'let $ODcp=o.getSessionTranscriptPath($ODchild)?.replace(/\\.jsonl$/,".settings.json"),' +
   '$ODtags=$ODcp&&$ODfs.existsSync($ODcp)?$ODretag(JSON.parse($ODfs.readFileSync($ODcp,"utf8")).tags??[],$ODfrom,$ODto):void 0;' +
   'if($ODtags)await $ODclient.updateSessionSettings({sessionId:$ODchild,tags:$ODtags})}}' +
-  'try{await $ODhandOver(l,S)}catch($ODerr){h($ODerr,"[ovrdroid] Failed to hand running tasks to the rewound session")}';
+  'try{await $ODhandOver(n,u)}catch($ODerr){R($ODerr,"[ovrdroid] Failed to hand running tasks to the rewound session")}';
 
 const TASK_OUTPUT_FIND = 'S=$w(p,g)??C();';
 
@@ -68,9 +66,9 @@ export const rewindPatches: readonly Patch[] = [
   },
   {
     name: 'rewind-hands-running-tasks-to-new-session',
-    find: FORK,
+    find: `,${REWIND_FILES}`,
     lookups: FORK_LOOKUPS,
-    replace: `${FORK.slice(0, -1)};${HAND_OVER}let `,
+    replace: `;${HAND_OVER}let ${REWIND_FILES}`,
   },
   {
     name: 'task-output-attaches-moved-running-task',

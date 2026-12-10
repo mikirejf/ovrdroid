@@ -18,24 +18,21 @@ export const SUBAGENT_ROWS =
   'for(let $ODk of $ODkids.values())$ODk.sort($ODnewest);' +
   'return{listed:[...$ODtops.values()].filter(($ODs)=>!$ODattached.has($ODs.id)).sort(($ODa,$ODb)=>$ODstamp($ODb)-$ODstamp($ODa)),subagentsByCaller:$ODkids,subagentCounts:new Map}}';
 
-const ACTIVE_TAB = 'E1=UEe(we),c1=Ee(we),{listed:_1,subagentsByCaller:P1}=c1';
+const ACTIVE_TAB = 'Fe=Se??(ke("currentFolder")?"currentFolder":ke("archived")?"archived":"all")';
+const ARCHIVED_TAB = '{id:"archived",labelKey:"sessions.tabs.archived",showsLocation:!0,filter:dP}';
+const SUBAGENT_VIEW = `Fe==="${SUBAGENT_TAB_ID}"`;
 
 export const subagentsTabPatches: readonly Patch[] = [
   {
-    name: 'subagent-tab-label',
-    find: 'favorites:"Favorites",archived:"Archived"}',
-    replace: 'favorites:"Favorites",archived:"Archived",subagents:"Subagents"}',
-  },
-  {
     name: 'subagent-tab-exclude-from-primary-tabs',
-    find: 'if(!A2)A2=nqe(g,UEe(S2).filter),T1.set(S2,A2);return A2',
+    find: 'if(!s3)s3=c7e(m,WVe(o3)),St.set(V2,s3);return s3',
     replace:
-      'if(!A2)A2=nqe(S2==="currentFolder"||S2==="all"||S2==="exec"?g.filter(($ODs)=>!$ODs.isSubagent):g,UEe(S2).filter),T1.set(S2,A2);return A2',
+      'if(!s3)s3=c7e(o3.tab==="currentFolder"||o3.tab==="all"&&(o3.filter===null||o3.filter==="exec")?m.filter(($ODs)=>!$ODs.isSubagent):m,WVe(o3)),St.set(V2,s3);return s3',
   },
   {
     name: 'subagent-tab-def',
-    find: 'showPath:!0,filter:Kte}],z2e=',
-    replace: `showPath:!0,filter:Kte},{id:"${SUBAGENT_TAB_ID}",labelKey:"sessions.tabs.subagents",showPath:!0,filter:($ODs)=>Boolean($ODs.isSubagent)&&!$ODs.archivedAt}],z2e=`,
+    find: `${ARCHIVED_TAB}]`,
+    replace: `${ARCHIVED_TAB},{id:"${SUBAGENT_TAB_ID}",labelKey:"sessions.filters.subagents",showsLocation:!0,filter:($ODs)=>Boolean($ODs.isSubagent)&&!dP($ODs)}]`,
   },
   {
     name: 'subagent-tab-rows-fn',
@@ -44,42 +41,40 @@ export const subagentsTabPatches: readonly Patch[] = [
   },
   {
     name: 'subagent-tab-rows',
-    find: `${ACTIVE_TAB},q1=Me.trim().toLowerCase(),g2=C((T1)=>!q1||T1.title.toLowerCase().includes(q1),[q1])`,
-    lookups: [
-      'a2=y(()=>oqe(Y1,c1,(T1,S2)=>p2.has(T1)||T2.has(T1)?S2.filter(G2):[]),[Y1,c1,p2,T2,G2])',
-      'e3=y(()=>g.map((T1)=>T1.id).join("\\x00"),[g])',
-    ],
-    replace: `E1=UEe(we),q1=Me.trim().toLowerCase(),c1=y(()=>we==="${SUBAGENT_TAB_ID}"?$ODsubagentRows(g,E1.filter,q1):Ee(we),[we,g,E1,q1,Ee]),{listed:_1,subagentsByCaller:P1}=c1,g2=C((T1)=>we==="${SUBAGENT_TAB_ID}"||!q1||T1.title.toLowerCase().includes(q1),[we,q1])`,
+    find: 'ot=$Ve(Fe),tt=Pe(He),{listed:Q1,subagentsByCaller:R1}=tt,T1=We.trim().toLowerCase(),st=k((St)=>!T1||St.title.toLowerCase().includes(T1),[T1])',
+    lookups: ['ut=S(()=>u7e(g,m),[g,m]),xt=S(()=>Z1??new Set(ut),[Z1,ut])'],
+    replace: `ot=$Ve(Fe),T1=We.trim().toLowerCase(),tt=S(()=>${SUBAGENT_VIEW}?$ODsubagentRows(m,ot.filter,T1):null,[Fe,m,ot,T1])??Pe(He),{listed:Q1,subagentsByCaller:R1}=tt,st=k((St)=>${SUBAGENT_VIEW}||!T1||St.title.toLowerCase().includes(T1),[Fe,T1])`,
   },
   {
     name: 'subagent-tab-grey',
-    find: 'let{session:L2}=v1,O2=v1===nt,Ht=v1!==m4&&J1(v1),W2=Re==="archive-confirm"&&d4(v1),Ft={bold:O2,color:W2?W3.color:O2?a.text.primary:Ht?a.text.secondary:a.text.muted}',
+    find: 'Ln=je==="archive-confirm"&&x3(St),F6={bold:X3,color:Ln?k4.color:X3?a.text.primary:Y4?a.text.secondary:a.text.muted}',
+    lookups: ['P4.map(({row:St,index:o3})=>{let{session:V2}=St,'],
     replace:
-      'let{session:L2}=v1,O2=v1===nt,Ht=v1!==m4&&J1(v1),W2=Re==="archive-confirm"&&d4(v1),Ft={bold:O2,color:W2?W3.color:O2?a.text.primary:L2.$ODhead?a.diff.unchanged.dimText:Ht?a.text.secondary:a.text.muted}',
+      'Ln=je==="archive-confirm"&&x3(St),F6={bold:X3,color:Ln?k4.color:X3?a.text.primary:V2.$ODhead?a.diff.unchanged.dimText:Y4?a.text.secondary:a.text.muted}',
   },
   {
     name: 'subagent-tab-keeps-tree-order',
-    find: '{sessions:Y1,forkIndentById:V1}=y(()=>PEe(x2,g),[x2,g])',
+    find: '{sessions:lt,forkIndentById:yt}=S(()=>gVe(h1,m),[h1,m])',
     lookups: [ACTIVE_TAB],
-    replace: `{sessions:Y1,forkIndentById:V1}=y(()=>we==="${SUBAGENT_TAB_ID}"?{sessions:x2,forkIndentById:new Map}:PEe(x2,g),[we,x2,g])`,
+    replace: `{sessions:lt,forkIndentById:yt}=S(()=>${SUBAGENT_VIEW}?{sessions:h1,forkIndentById:new Map}:gVe(h1,m),[Fe,h1,m])`,
   },
   {
     name: 'subagent-tab-shows-all-matching-branches',
-    find: 'a2=y(()=>oqe(Y1,c1,(T1,S2)=>p2.has(T1)||T2.has(T1)?S2.filter(G2):[]),[Y1,c1,p2,T2,G2])',
+    find: 'Ft=S(()=>mit(lt,tt,(St,o3)=>xt.has(St)||_1.has(St)?o3.filter(ct):[]),[lt,tt,xt,_1,ct])',
     lookups: [ACTIVE_TAB],
-    replace: `a2=y(()=>oqe(Y1,c1,(T1,S2)=>we==="${SUBAGENT_TAB_ID}"?S2:p2.has(T1)||T2.has(T1)?S2.filter(G2):[]),[we,Y1,c1,p2,T2,G2])`,
+    replace: `Ft=S(()=>mit(lt,tt,(St,o3)=>${SUBAGENT_VIEW}?o3:xt.has(St)||_1.has(St)?o3.filter(ct):[]),[Fe,lt,tt,xt,_1,ct])`,
   },
   {
     name: 'subagent-tab-fixed-branches',
-    find: 'if(st.shownSubagentCount>0)return d2((Vt)=>Vt.delete(S2)),!0;if(st.indent>0&&A2)',
-    lookups: ['if(oe(T1,"tab"))return a1(null),ve(Sm1(we)),!0;'],
-    replace: `if(st.shownSubagentCount>0&&we!=="${SUBAGENT_TAB_ID}")return d2((Vt)=>Vt.delete(S2)),!0;if(st.indent>0&&A2)`,
+    find: 'if(a4.shownSubagentCount>0)return z1((s3)=>s3.delete(o3)),!0;if(a4.indent>0&&V2)',
+    lookups: [ACTIVE_TAB],
+    replace: `if(a4.shownSubagentCount>0&&Fe!=="${SUBAGENT_TAB_ID}")return z1((s3)=>s3.delete(o3)),!0;if(a4.indent>0&&V2)`,
   },
   {
     name: 'subagent-tab-no-expand-hint',
-    find: 'let J3=!Me&&P1.size>0,c4=Me.trim(),',
+    find: 'let B2=!We&&R1.size>0,F1=We.trim(),',
     lookups: [ACTIVE_TAB],
-    replace: `let J3=we!=="${SUBAGENT_TAB_ID}"&&!Me&&P1.size>0,c4=Me.trim(),`,
+    replace: `let B2=Fe!=="${SUBAGENT_TAB_ID}"&&!We&&R1.size>0,F1=We.trim(),`,
   },
   {
     name: 'session-rewind-marker',

@@ -6,14 +6,14 @@ const ALWAYS_DIRECT = 'b.has(e)';
 
 const SCRIPT_MODEL_GATE = 'return n?.some((s)=>s===t.modelId||s===o)?"script_only":"direct_only"';
 
-const SCRIPT_ONLY_SECTION =
-  '"# Script-only tool execution\\n- Guidance elsewhere that tells you to call a Script-bound tool directly, or to issue independent calls together in one message, applies to its `tools.<path>(input)` binding: put the calls in one Script and start independent ones together."';
+const SCRIPT_ONLY_SECTION_PREFIX =
+  '"# Script-only tool execution\\n- Guidance elsewhere that tells you to call a Script-bound tool directly, or to issue independent calls together in one message, applies to its `tools.<path>(input)` binding: put the calls in one Script and start independent ones together.';
 
-const SCRIPT_ONLY_SECTION_STEERED = [
+const SCRIPT_ONLY_SECTION_STEERED_PREFIX = [
   '"# Script-only tool execution',
   '- Your top-level tools are exactly the ones in your tool list. Read, Grep, Glob, LS, Execute, Edit, Create and every other tool exist only as `tools.<Name>(input)` inside a Script; never call them top level.',
   '- Guidance elsewhere that tells you to call a tool directly, or to issue independent calls together in one message, applies to its binding: put the calls in one Script and start independent ones together.',
-  '- When each step needs the result of the one before, such as following a chain of files, loop inside one Script instead of spending a turn per call."',
+  '- When each step needs the result of the one before, such as following a chain of files, loop inside one Script instead of spending a turn per call.',
 ].join('\\n');
 
 const TODO_BATCH_RULE = [
@@ -39,8 +39,8 @@ export const toolSurfacePatches: readonly Patch[] = [
   },
   {
     name: 'script-only-section-steers-to-scripts',
-    find: SCRIPT_ONLY_SECTION,
-    replace: SCRIPT_ONLY_SECTION_STEERED,
+    find: SCRIPT_ONLY_SECTION_PREFIX,
+    replace: SCRIPT_ONLY_SECTION_STEERED_PREFIX,
   },
   {
     name: 'todo-write-batch-rule-tool-neutral',

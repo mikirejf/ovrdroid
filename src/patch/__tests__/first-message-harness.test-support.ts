@@ -81,7 +81,14 @@ interface Message {
 
 interface Content {
   text: string;
+  images?: readonly ImageAttachment[];
   files?: readonly Attachment[];
+}
+
+interface ImageAttachment {
+  base64Data: string;
+  mimeType: string;
+  textOffset: number;
 }
 
 interface Attachment {
@@ -90,10 +97,12 @@ interface Attachment {
   data: string;
 }
 
-interface SendInput {
-  message: string;
+interface SendOptions extends Omit<Content, 'text'> {
   queuePlacement?: string;
-  files?: readonly Attachment[];
+}
+
+interface SendInput extends SendOptions {
+  message: string;
 }
 
 type KeyEvent = Record<string, boolean>;
@@ -159,11 +168,7 @@ export interface SendWorld {
   currentId: string | null;
   failSend: boolean;
   unarchive?: (id: string) => Promise<null>;
-  send: (
-    message: string,
-    queuePlacement?: string,
-    files?: readonly Attachment[],
-  ) => Promise<string>;
+  send: (message: string, options?: SendOptions) => Promise<string>;
   createSession: (id: string | null) => void;
   sessionRequested: () => Promise<null>;
   pressStop: () => void;
@@ -271,24 +276,16 @@ export function sendWorld(sites: Sites, managers: Map<string, FakeManager>): Sen
     ],
     [named('cT'), (placement: string | undefined) => placement ?? 'end_of_turn'],
     [named('u3'), (content: Content) => content],
-    [named('Bh'), (images: string[] | undefined) => images],
     [failure('log'), () => null],
     [failure('describe'), (error: Error) => error.message],
     [failure('plain'), (error: Error) => error.message],
     [failure('notice'), (text: string) => notices.push(text)],
   ]);
   const send = evaluate<(input: SendInput) => Promise<string>>(source, stubs);
-  world.send = async (message, queuePlacement, files) => {
+  world.send = async (message, options) => {
     session = Promise.withResolvers<string | null>();
     requested = Promise.withResolvers<null>();
-    const input: SendInput = { message };
-    if (queuePlacement !== undefined) {
-      input.queuePlacement = queuePlacement;
-    }
-    if (files !== undefined) {
-      input.files = files;
-    }
-    return await send(input);
+    return await send({ message, ...options });
   };
   return world;
 }

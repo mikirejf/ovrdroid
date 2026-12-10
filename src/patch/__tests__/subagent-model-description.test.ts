@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 
+import { rebasePatch } from '../rebase.ts';
 import { subagentModelPatches, TASK_HELPERS } from '../subagent-model-patches.ts';
 import { patchNamed, payloadFunction } from './payload.test-support.ts';
 
@@ -58,4 +59,21 @@ describe('the registered Task description lists model ids', () => {
     expect(description).not.toContain('custom:old');
     expect(description.split('Model ids')).toHaveLength(2);
   });
+});
+
+test('the fusion Task schema advertises tiers only for worker and explorer', () => {
+  const stock =
+    'var Ng="Optional complexity tier. A built-in subagent runs on this session\'s worker model at light and medium, ' +
+    'and on a stronger, costlier model at heavy. Ignored for custom subagents, which run on their configured model ' +
+    'and reasoning effort, or on this session\'s when they inherit.";return{complexity:{description:Ng}};';
+  const patch = patchNamed(subagentModelPatches, 'task-fusion-complexity-description');
+  const { find, replace } = rebasePatch(patch, [stock]);
+  const schema = payloadFunction<[], { complexity: { description: string } }>(
+    [],
+    stock.replace(find, replace),
+  )();
+  expect(schema.complexity.description).toBe(
+    'Optional complexity tier, one of light, medium, heavy. ' +
+      'Only the built-ins worker and explorer take a tier; every custom agent refuses one.',
+  );
 });

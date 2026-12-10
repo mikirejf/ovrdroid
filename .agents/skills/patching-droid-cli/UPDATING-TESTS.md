@@ -13,6 +13,9 @@ on the same schedule and which the rebase never touches. Tell them apart first:
 - **A test fails for a patch you never touched.** It may belong to a patch set the build does not
   ship (render counters, instrumentation), which `probe builds` never checks. Only the full suite
   sees it.
+- **A stock-reading test throws while its patch still applies.** Upstream may have taken over
+  the patch's job and reshaped the code the test extracts. Read the new stock code before
+  re-anchoring the test; when stock now does the job, delete the patch instead.
 
 ## Tests that carry a copy of stock code
 
@@ -82,8 +85,9 @@ Every other stock-reading test finds its code by shape, so it survives renames a
 
 ## Fixing in parallel
 
-Split by patch file: each owner takes one file (or two that share constants) and every test that
-imports it (`rg "from '../<file>.ts'" src/patch/__tests__`). A test that applies only its own
+Split by patch file: each owner takes one file (or two that share constants), every test that
+imports it (`rg "from '../<file>.ts'" src/patch/__tests__`), and the file that spreads its list, so
+it can delete an obsolete patch. A test that applies only its own
 file's patches (`rebaseAll` on that list) keeps working while other files are mid-edit; a run of
 the whole suite does not. Give a shared exported constant to the file that owns it, and rerun
 `verify` and the whole `bun test` once every owner has reported.

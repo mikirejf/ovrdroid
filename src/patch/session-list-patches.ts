@@ -106,7 +106,7 @@ export const SESSION_LIST_STATICS =
 const PICKER_HEAD = 'class uu{workingDirectory;search;constructor(';
 
 const LIST_COMPONENT =
-  'function $ODSessionList({items:$ODitems,selectedIndex:$ODsel,width:$ODwide}){' +
+  'function $ODSessionList({suggestions:$ODitems,selectedIndex:$ODsel,width:$ODwide}){' +
   'let{width:$ODcols,height:$ODrows}=Zn(),$ODtop=S(0),$ODbox=Math.min($ODwide,$ODcols),' +
   '$ODview=uu.$ODsessionView($ODitems,$ODsel,$ODbox-4,$ODrows,$ODtop.current,Date.now()),' +
   '$ODbg={band:uu.$ODblend(o.text.userBg,o.text.primary,0.1)},$ODfaint=o.diff.unchanged.dimText,' +
@@ -122,8 +122,7 @@ const LIST_COMPONENT =
   'l(T,{paddingX:2,justifyContent:"space-between",children:[t(i,{color:o.text.muted,wrap:"truncate",children:$ODview.left}),' +
   't(T,{flexShrink:0,marginLeft:1,children:t(i,{color:o.text.muted,children:$ODview.right})})]})]})}';
 
-const SUGGESTION_DROPDOWN =
-  't(ff,{items:mo.map((wn)=>({label:wn.label,value:wn.value,fileDisplay:wn.fileDisplay})),selectedIndex:cn,helpText:oo(es?"chatInput.navigationHint":"chatInput.navigationHintEnterSends"),width:U})';
+const SUGGESTION_DROPDOWN = 'gt&&E2.length>0&&n(ede,{suggestions:E2,selectedIndex:Ht,helpText:';
 
 export const sessionListPatches: readonly Patch[] = [
   {
@@ -139,7 +138,7 @@ export const sessionListPatches: readonly Patch[] = [
   },
   {
     name: 'session-list-render',
-    find: `Nt&&mo.length>0&&${SUGGESTION_DROPDOWN}`,
-    replace: `Nt&&mo.length>0&&(mo[0].$ODsession?t($ODSessionList,{items:mo,selectedIndex:cn,width:U}):${SUGGESTION_DROPDOWN})`,
+    find: SUGGESTION_DROPDOWN,
+    replace: SUGGESTION_DROPDOWN.replace('n(ede,', 'n(E2[0].$ODsession?$ODSessionList:ede,'),
   },
 ];

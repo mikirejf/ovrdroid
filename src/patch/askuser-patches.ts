@@ -2,7 +2,7 @@ import type { Patch } from './patches.ts';
 
 const ASK_USER_DEFINITION_TAIL =
   'describe("A plain-text list of questions and the selected answers.")},streamingSchemas:{result:{content:e()}},' +
-  'isVisibleToUser:!0,isTopLevelTool:!0,requiresConfirmation:!0,sideEffects:[],toolkit:"Base",';
+  'isVisibleToUser:!0,isTopLevelTool:!0,turnScope:"user-dialog",requiresConfirmation:!0,sideEffects:[],toolkit:"Base",';
 
 export const askUserTextPatches: readonly Patch[] = [
   {
@@ -25,7 +25,7 @@ export const askUserTextPatches: readonly Patch[] = [
   },
   {
     name: 'harness-clarifies-in-text',
-    find: '- You use your AskUser tool for blocking clarification instead of asking a plain-text question.',
+    find: '- You use your AskUser tool for clarification instead of asking a plain-text question.',
     replace: '- Blocking clarification: write a plain-text question, then finish your turn.',
   },
   {

@@ -147,8 +147,8 @@ const LIVE_FIND =
 
 const REPRINT_FIND =
   'ln(()=>{let c2=Pe.current?.state;if(Pe.current={state:E1,cuts:s1,staticKey:O,drawnSessionId:Fe},' +
-  'c2?.baseStaticKey===E1.baseStaticKey&&E1.epoch>c2.epoch){let{resetReason:h2}=E1;oe?.(h2===void 0||h2==="initial"?"base-key":h2)}' +
-  'ie?.(E1.committedUnits,s1)},[E1,s1,oe,ie,O,Fe]);';
+  'c2?.baseStaticKey===E1.baseStaticKey&&E1.epoch>c2.epoch){let{resetReason:h2}=E1;oe?.(h2===void 0||h2==="initial"?"base-key":h2)}},' +
+  '[E1,s1,oe,O,Fe]);';
 
 export const REPRINT = REPRINT_FIND.replace(
   'let c2=Pe.current?.state;',
@@ -159,7 +159,7 @@ export const REPRINT = REPRINT_FIND.replace(
     '&&E1.epoch>c2.epoch)',
     '&&E1.epoch>c2.epoch||$ODprevious&&$ODprevious.$ODstacked!==$ODstacked)',
   )
-  .replace('[E1,s1,oe,ie,O,Fe]', '[E1,s1,oe,ie,O,Fe,$ODstacked]');
+  .replace('[E1,s1,oe,O,Fe]', '[E1,s1,oe,O,Fe,$ODstacked]');
 
 const HISTORY_SEGMENT_HEAD =
   'hookRowsShown:B,showThinking:H=!1,images:V,onPageHeight:q})=>{let K=S(null),Q=S(new Map),Z=sY(V),e1=t2(),';

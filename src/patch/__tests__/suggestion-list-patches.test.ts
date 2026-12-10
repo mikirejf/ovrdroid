@@ -4,8 +4,9 @@ import { patchSource } from '../../binary/apply.ts';
 import type { Patch } from '../patches.ts';
 import { rebaseAll } from '../rebase.ts';
 import { suggestionListPatches } from '../suggestion-list-patches.ts';
-import { arrowAt, evaluate, renamed } from './first-message-harness.test-support.ts';
+import { arrowAt, evaluate, groups, renamed } from './first-message-harness.test-support.ts';
 import { joinApp, patchNamed, rebasedNamed } from './payload.test-support.ts';
+import { escaped } from './session-mention-callback.test-support.ts';
 import type { Stand } from './session-mention-harness.test-support.ts';
 import { stock } from './session-mention-harness.test-support.ts';
 import { requireStock } from './stock-scanner.test-support.ts';
@@ -37,6 +38,21 @@ function handlerAround(text: string, anchor: string): string {
   return arrowAt(text, text.lastIndexOf('(', text.lastIndexOf('=>{', at)));
 }
 
+function draftSaver(text: string, name: string, draft: ListDriver['savedDraft']): () => void {
+  const pattern = new RegExp(
+    String.raw`(?:let |,)${escaped(name)}=[\w$]+\((?<save>\(\)=>\{(?<ref>[\w$]+)\.current=\{input:(?<input>[\w$]+)\.getState\(\)[^}]+\}\})`,
+    'u',
+  );
+  const found = groups(text, pattern, 'command draft saver');
+  return evaluate<() => void>(
+    found('save'),
+    new Map<string, Stand>([
+      [found('ref'), draft],
+      [found('input'), { getState: () => ({ active: INPUT }) }],
+    ]),
+  );
+}
+
 function listDriver(patch: Patch, start: number): ListDriver {
   const app = requireStock();
   const rebased = rebaseAll(
@@ -45,7 +61,8 @@ function listDriver(patch: Patch, start: number): ListDriver {
   );
   const rebase = rebasedNamed(rebased, patch.name);
   const named = renamed(rebase);
-  const handler = handlerAround(joinApp(patchSource(app, [patch])), rebase.replace);
+  const text = joinApp(patchSource(app, [patch]));
+  const handler = handlerAround(text, rebase.replace);
   let selected = start;
   const savedDraft: ListDriver['savedDraft'] = {};
   const rows = Array.from({ length: ROWS }, (_row, index) => ({ name: `row${index}` }));
@@ -68,8 +85,8 @@ function listDriver(patch: Patch, start: number): ListDriver {
     [named('I'), (key: Key, name: keyof Key) => key[name] === true],
   ]);
   if (patch.name === COMMAND_MENU) {
-    stubs.set(named('Pe'), { getState: () => ({ active: INPUT }) });
-    stubs.set(named('Y1'), savedDraft);
+    const save = named('S1');
+    stubs.set(save, draftSaver(text, save, savedDraft));
   }
   const press = evaluate<(key: Key) => boolean>(handler, stubs);
   return {

@@ -34,24 +34,48 @@ interface Fs {
   existsSync: (file: string) => boolean;
 }
 
+interface HeldSettings {
+  restrictToolIds: string[];
+}
+
+interface RewindResult {
+  newSessionId: string;
+  heldSettings: HeldSettings;
+  restoredCount: number;
+}
+
 type HandOverArgs = [
   {
     getSessionTranscriptPath: (id: string) => string;
-    forkSession: () => Promise<string>;
+    forkSession: (
+      ...args: [
+        source: string,
+        point: unknown,
+        title: string,
+        parent: string,
+        kind: string,
+        options: { onHeldSettings: (settings: HeldSettings) => void },
+      ]
+    ) => Promise<string>;
   },
   () => Client,
   () => { trackBackgroundChild: (entry: Tracked) => void },
   (error: Error, message: string) => void,
+  () => { rewindFiles: () => Promise<{ restoredCount: number }> },
   string,
   () => Fs,
   Globals,
 ];
 
 const forkPatch = patchNamed(rewindPatches, 'rewind-hands-running-tasks-to-new-session');
-const runHandOver = payloadFunction<HandOverArgs, Promise<string>>(
-  ['c', 'N', 'hT', 'h', 'l', 'require', 'globalThis'],
-  'return (async()=>{let a="title",t="message",m6="rewind",Aye="source";' +
-    `let ${forkPatch.replace}$ODrestored=await Promise.resolve(S);return $ODrestored})()`,
+const stockRewind =
+  'let a,u=await o.forkSession(n,{kind:"beforeMessage",messageId:t},s,n,"rewind",' +
+  '{preserveCurrentSession:!0,keepPromptCacheKey:!0,onHeldSettings:(m)=>{a=m},extraTags:[{name:fW,metadata:{[W6e]:n}}]}),' +
+  'c=await ch().rewindFiles(n,e.params);return{newSessionId:u,...c,heldSettings:a}';
+const runHandOver = payloadFunction<HandOverArgs, Promise<RewindResult>>(
+  ['o', 'L', 'Kc', 'R', 'ch', 'n', 'require', 'globalThis'],
+  'return (async()=>{let t="message",s="title",e={params:{}},fW="rewind",W6e="source";' +
+    `${stockRewind.replace(forkPatch.find, () => forkPatch.replace)}})()`,
 );
 
 interface HandOverWorld {
@@ -114,7 +138,10 @@ async function handOver(world: HandOverWorld): Promise<HandOverLog> {
   const rewound = await runHandOver(
     {
       getSessionTranscriptPath: pathOf,
-      forkSession: async () => await Promise.resolve(NEW),
+      forkSession: async (...args) => {
+        args[5].onHeldSettings({ restrictToolIds: ['Read'] });
+        return await Promise.resolve(NEW);
+      },
     },
     () => clientFor(log),
     () => ({
@@ -125,11 +152,21 @@ async function handOver(world: HandOverWorld): Promise<HandOverLog> {
     (error, message) => {
       log.errors.push(`${message}: ${error.message}`);
     },
+    () => ({
+      rewindFiles: async () => {
+        expect(log.moveArgs?.[1]).toBe(NEW);
+        return await Promise.resolve({ restoredCount: 1 });
+      },
+    }),
     OLD,
     () => fs,
     globals,
   );
-  expect(rewound).toBe(NEW);
+  expect(rewound).toEqual({
+    newSessionId: NEW,
+    restoredCount: 1,
+    heldSettings: { restrictToolIds: ['Read'] },
+  });
   return log;
 }
 
