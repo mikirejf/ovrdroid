@@ -42,8 +42,13 @@ export const askUserTextPatches: readonly Patch[] = [
   },
   {
     name: 'mission-orchestrator-asks-in-text',
-    find: 'ask them with AskUser when a decision is theirs',
-    replace: 'ask them in plain text when a decision is theirs',
+    find: 'When a decision is theirs, ask with AskUser.',
+    replace: 'When a decision is theirs, ask in plain text.',
+  },
+  {
+    name: 'mission-orchestrator-direct-work-asks-in-text',
+    find: 'Ask the user with AskUser when a decision is theirs.',
+    replace: 'Ask the user in plain text when a decision is theirs.',
   },
   {
     name: 'mission-agent-asks-in-text',

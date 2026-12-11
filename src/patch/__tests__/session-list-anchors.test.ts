@@ -22,24 +22,27 @@ describe.skipIf(stock === undefined)('the session list in the shipped bundle', (
       true,
     );
 
-    const names = ['n', 'ede', 'gt', 'E2', 'Ht'].map((name) => render.renames[name] ?? name);
+    const names = ['n', 'Pv', 'Wq', 'ede', 'gt', 'E2', 'Ht'].map(
+      (name) => render.renames[name] ?? name,
+    );
     const draw = payloadFunction<unknown[], unknown>(
       [...names, '$ODSessionList'],
-      `return ${render.replace}"navigate",width:80,maxRows:12})`,
+      `return ${render.replace}"navigate",width:80,maxRows:12})})`,
     );
+    const context = { Provider: 'provider' };
     const file = [{ fullPath: '/project/image.png' }];
     const session = [{ $ODsession: 'session-id' }];
     const props = { selectedIndex: 0, helpText: 'navigate', width: 80, maxRows: 12 };
 
-    expect(draw(Array.of, 'file', false, file, 0, 'session')).toBe(false);
-    expect(draw(Array.of, 'file', true, [], 0, 'session')).toBe(false);
-    expect(draw(Array.of, 'file', true, file, 0, 'session')).toEqual([
-      'file',
-      { ...props, suggestions: file },
+    expect(draw(Array.of, context, 'value', 'file', false, file, 0, 'session')).toBe(false);
+    expect(draw(Array.of, context, 'value', 'file', true, [], 0, 'session')).toBe(false);
+    expect(draw(Array.of, context, 'value', 'file', true, file, 0, 'session')).toEqual([
+      'provider',
+      { value: 'value', children: ['file', { ...props, suggestions: file }] },
     ]);
-    expect(draw(Array.of, 'file', true, session, 0, 'session')).toEqual([
-      'session',
-      { ...props, suggestions: session },
+    expect(draw(Array.of, context, 'value', 'file', true, session, 0, 'session')).toEqual([
+      'provider',
+      { value: 'value', children: ['session', { ...props, suggestions: session }] },
     ]);
   });
 

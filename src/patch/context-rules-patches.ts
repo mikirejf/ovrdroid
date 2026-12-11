@@ -28,13 +28,12 @@ const PERSONAL_GUIDELINES =
 export const contextRulesPatches: readonly Patch[] = [
   {
     name: 'cursor-rules-join-agents-md',
-    find: 'async function Ge(e){let{guidelines:t,skipped:i,complete:n}=await Hve({startPath:e,surface:"project"}),{blocks:s,includedFilePaths:a}=H(t,"coding_guidelines","Guidelines truncated due to size limit");',
+    find: 'async function Ge(e){let{guidelines:t,skipped:i,complete:n}=await Ae(await Hve({startPath:e,surface:"project"})),{blocks:s,includedFilePaths:a}=H(t,"coding_guidelines",',
     lookups: [
-      'import tt from"fs";import Q from"os"',
-      'import K from"path";import*as w from"fs"',
-      'findSessionGitRoot(){let o=En(this.cwd);',
+      'import tt from"fs";import Q from"os";import K from"path"',
+      'findSessionGitRoot(){let r=En(this.cwd);',
     ],
-    replace: `${ALWAYS_APPLY}${RULES_LOADER}async function Ge(e){let{guidelines:t,skipped:i,complete:n}=await Hve({startPath:e,surface:"project"}),{blocks:s,includedFilePaths:a}=H([...t,...await $ODrules(e)],"coding_guidelines","Guidelines truncated due to size limit");`,
+    replace: `${ALWAYS_APPLY}${RULES_LOADER}async function Ge(e){let{guidelines:t,skipped:i,complete:n}=await Ae(await Hve({startPath:e,surface:"project"}).then(async($ODlisted)=>({...$ODlisted,guidelines:[...$ODlisted.guidelines,...await $ODrules(e)]}))),{blocks:s,includedFilePaths:a}=H(t,"coding_guidelines",`,
   },
   {
     name: 'cursor-rules-show-home-path',
@@ -53,7 +52,7 @@ export const contextRulesPatches: readonly Patch[] = [
   },
   {
     name: 'transcripts-folder-lookup',
-    find: 'constructor(){this.sessionsDir=sn.join(L(),w(),"sessions"),this.ensureSessionsDirectory(),',
-    replace: `constructor(){this.sessionsDir=sn.join(L(),w(),"sessions"),globalThis.${TRANSCRIPTS_GLOBAL}=($ODcwd)=>this.getSessionsDirectory($ODcwd),this.ensureSessionsDirectory(),`,
+    find: 'constructor(){this.sessionsDir=hn(),this.ensureSessionsDirectory(),',
+    replace: `constructor(){this.sessionsDir=hn(),globalThis.${TRANSCRIPTS_GLOBAL}=($ODcwd)=>this.getSessionsDirectory($ODcwd),this.ensureSessionsDirectory(),`,
   },
 ];

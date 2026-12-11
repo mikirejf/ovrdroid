@@ -30,13 +30,11 @@ export const PATCHED_ROSTER_EVENTS =
   '"message_thread_updated","subagent_invocation_summary_updated","settings_updated"],zCe=new Set(';
 
 export const STOCK_ROSTER_ROW_TAIL =
-  'mission:{kind:"agent",missionId:t.sessionId},...f.archived&&{archived:f.archived}},M);' +
-  'return{droid:In(b,p,g?Ye(g):y!==null),pullRequestArtifacts:I}})}';
+  'mission:{kind:"agent",missionId:t.sessionId},...f.archived&&{archived:f.archived}';
 
 export const PATCHED_ROSTER_ROW_TAIL =
   'mission:{kind:"agent",missionId:t.sessionId},model:f.model,reasoningEffort:f.reasoningEffort,' +
-  '...f.archived&&{archived:f.archived}},M);' +
-  'return{droid:In(b,p,g?Ye(g):y!==null),pullRequestArtifacts:I}})}';
+  '...f.archived&&{archived:f.archived}';
 
 export const sessionRosterPatches: readonly Patch[] = [
   {

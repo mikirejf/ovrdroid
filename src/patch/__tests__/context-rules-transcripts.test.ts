@@ -44,17 +44,13 @@ describe('the session store hands out its transcripts folder', () => {
   test('the lookup asks the store that owns the sessions folder', () => {
     const body =
       `${LOOKUP.replace}this.ready=!0}` +
-      `getSessionsDirectory(c){return sn.join(this.sessionsDir,"-"+c.replaceAll("/","-"))}` +
+      `getSessionsDirectory(c){return pth.join(this.sessionsDir,"-"+c.replaceAll("/","-"))}` +
       `ensureSessionsDirectory(){}` +
       `ask(c){return globalThis.${TRANSCRIPTS_GLOBAL}(c)}`;
     const Store = payloadFunction<
-      [typeof path, () => string, () => string],
+      [typeof path, () => string],
       new () => { ready: boolean; ask: (cwd: string) => string }
-    >(['sn', 'L', 'w'], `return class{${body}}`)(
-      path,
-      () => '/home/me',
-      () => '.factory',
-    );
+    >(['pth', 'hn'], `return class{${body}}`)(path, () => '/home/me/.factory/sessions');
     const store = new Store();
     expect(store.ready).toBe(true);
     expect(store.ask('/work/repo')).toBe('/home/me/.factory/sessions/--work-repo');

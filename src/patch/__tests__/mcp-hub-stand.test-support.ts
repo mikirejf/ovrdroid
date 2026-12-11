@@ -16,7 +16,20 @@ class McpServerChangedSinceApprovalError extends Error {
   }
 }
 
-export const HUB_STAND = { _t: bareRecord, qU: McpServerChangedSinceApprovalError };
+export const REFUSED_ENV_NAME = 'HOST_CONTROLLED';
+
+function refuseHostControlled(entries: [string, string][]) {
+  return {
+    env: new Map(entries.filter(([name]) => name !== REFUSED_ENV_NAME)),
+    refused: entries.filter(([name]) => name === REFUSED_ENV_NAME).map(([name]) => name),
+  };
+}
+
+export const HUB_STAND = {
+  _t: bareRecord,
+  qU: McpServerChangedSinceApprovalError,
+  e6e: refuseHostControlled,
+};
 
 interface Bound {
   signal?: AbortSignal;

@@ -120,7 +120,7 @@ const AFTER_PERMISSION_FN = 'xe=()=>Xqe(g.name,';
 const RUNNER_FINALLY = '}finally{this._runningTools.delete(g.id),';
 
 const HOOKS_RUN =
-  'Vae({toolName:d.name,toolInput:d.input,toolResponse:z,tool:d.tool,context:{...this.context,updateAction:this.updateAction,toolCallId:d.id,abortSignal:o.abortController.signal}})';
+  'Vae({toolName:d.name,toolInput:d.input,toolResponse:z,context:{...this.context,updateAction:this.updateAction,toolCallId:d.id,abortSignal:o.abortController.signal}})';
 
 const HOOKS_CALL = `let ie=await ${HOOKS_RUN};`;
 

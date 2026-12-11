@@ -122,7 +122,8 @@ const LIST_COMPONENT =
   'l(T,{paddingX:2,justifyContent:"space-between",children:[t(i,{color:o.text.muted,wrap:"truncate",children:$ODview.left}),' +
   't(T,{flexShrink:0,marginLeft:1,children:t(i,{color:o.text.muted,children:$ODview.right})})]})]})}';
 
-const SUGGESTION_DROPDOWN = 'gt&&E2.length>0&&n(ede,{suggestions:E2,selectedIndex:Ht,helpText:';
+const SUGGESTION_DROPDOWN =
+  'gt&&E2.length>0&&n(Pv.Provider,{value:Wq,children:n(ede,{suggestions:E2,selectedIndex:Ht,helpText:';
 
 export const sessionListPatches: readonly Patch[] = [
   {

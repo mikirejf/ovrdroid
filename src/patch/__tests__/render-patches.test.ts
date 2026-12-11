@@ -56,7 +56,7 @@ const MAIN_TRANSCRIPT = patchNamed(renderPatches, 'main-transcript-markdown-cach
 function transcriptWith(statement: string): Element {
   return payloadFunction<[], Element>(
     [],
-    `const t=(type,props)=>({type,props}),hV="List",coe="Scope",D1=["unit"],x=80,k=86,g1=1,Pe=!1,q=!0,X=[],Z=[];return ${statement}`,
+    `const n=(type,props)=>({type,props}),bee="List",Yue="Scope",_1=["unit"],g=80,x=86,I1=1,Ge=!1,D=!0,_=[],V=[],x1={liveUnits:[]},iee=()=>void 0;return ${statement}`,
   )();
 }
 

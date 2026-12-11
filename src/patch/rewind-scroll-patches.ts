@@ -79,20 +79,23 @@ const MENU_PANE = 'onSelect:(B)=>{A.onRewindSelect(B),E()},onCancel:E})';
 
 const MENU =
   'function ag1({options:g,onSelect:y,onCancel:E,paneHeight:A}){let{t:D}=Y(),[B,V]=_(0),' +
-  'q=A===void 0?ox:Math.max(1,Math.min(ox,A-Yw)),{selectedIndex:K,rowTarget:J}=pe({rows:g,rowKey:(t1)=>t1.messageId,' +
-  'anchorKey:g[0]?.messageId??null,wrapAround:!0,onSelect:(t1)=>{if(g.length>0)y(t1)},onCancel:E});' +
-  'U(()=>{if(K<B)V(K);else if(K>=B+q)V(K-q+1)},[K,B,q]);';
+  'q=A===void 0?ox:Math.max(1,Math.min(ox,A-Yw)),{selectedIndex:K,rowTarget:J,heldWindowStart:R}=pe({rows:g,rowKey:(t1)=>t1.messageId,' +
+  'anchorKey:g[0]?.messageId??null,wrapAround:!0,onSelect:(t1)=>{if(g.length>0)y(t1)},onCancel:E}),' +
+  'Q=N1({windowStart:B,selectedIndex:K,visibleCount:q,rowCount:g.length,heldStart:R});if(Q!==B)V(Q);';
 
 const MENU_SEEK_EFFECTS =
   'U(()=>{let $ODprev=$ODshown.current,$ODrow=g[K];if($ODprev===K||!$ODrow)return;' +
   '$ODshown.current=K,$ODonSeek?.($ODrow.messageId,K<$ODprev)},[K,g,$ODonSeek]);' +
   'U(()=>()=>{$ODend.current?.()},[]);';
 
-const MENU_FOLLOWS =
-  MENU.replace('paneHeight:A}', 'paneHeight:A,odOnSeek:$ODonSeek,odOnEnd:$ODonEnd}').replace(
-    'onCancel:E});',
-    'onCancel:E}),$ODshown=S(K),$ODend=S($ODonEnd);$ODend.current=$ODonEnd;',
-  ) + MENU_SEEK_EFFECTS;
+const MENU_WITH_REFS = MENU.replace(
+  'paneHeight:A}',
+  'paneHeight:A,odOnSeek:$ODonSeek,odOnEnd:$ODonEnd}',
+).replace('onCancel:E}),', 'onCancel:E}),$ODshown=S(K),$ODend=S($ODonEnd),');
+
+const MENU_FOLLOWS = `${MENU_WITH_REFS}$ODend.current=$ODonEnd;${MENU_SEEK_EFFECTS}`;
+
+const MENU_EFFECT_LOOKUP = 'U(()=>{Jw(W,"ActiveWorkerPreview")},[W]);';
 
 const SEGMENT_REF_LOOKUP = 'onPageHeight:p2})=>{let h2=S(null),j2=S(new Map),';
 
@@ -177,7 +180,7 @@ export const rewindScrollPatches: readonly Patch[] = [
   {
     name: 'rewind-menu-moves-history',
     find: MENU,
-    lookups: [SEGMENT_REF_LOOKUP],
+    lookups: [SEGMENT_REF_LOOKUP, MENU_EFFECT_LOOKUP],
     replace: MENU_FOLLOWS,
   },
   {

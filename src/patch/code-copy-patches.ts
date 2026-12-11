@@ -15,7 +15,7 @@ const TEXT_TAIL =
 const LABEL =
   'A.showCodeLanguage&&D?t(c,{children:t(o,{color:a.text.muted,italic:!0,children:D})}):null';
 
-const STOCK_BLOCK = `return l(c,{flexDirection:"column",borderLeft:!0,borderColor:a.text.muted,width:A.maxWidth,children:[${LABEL},t(c,{paddingLeft:uS,width:"100%",children:bse(O,A,D)})]},E)}`;
+const STOCK_BLOCK = `return l(c,{flexDirection:"column",borderStyle:"single",borderLeft:!0,borderRight:!1,borderTop:!1,borderBottom:!1,borderColor:a.text.muted,paddingLeft:uS-1,width:A.maxWidth,children:[${LABEL},t(c,{width:"100%",children:bse(O,A,D)})]},E)}`;
 
 const FLAT_BLOCK = `if(A.${UNWRAP_KEY})return l(c,{flexDirection:"column",width:A.maxWidth,children:[${LABEL},t(globalThis.${CODE_COPY_GLOBAL}.wrap.Provider,{value:"${UNWRAPPED}",children:t(c,{flexDirection:"column",width:"100%",children:bse(O,A,D)})})]},E);`;
 
@@ -98,8 +98,8 @@ export const codeCopyPatches: readonly Patch[] = [
   },
   {
     name: 'code-copy-no-break-space-printed-plain',
-    find: 'e+=l.text,r=l.style,i=l.url}',
-    replace: `e+=l.text.replaceAll(${NO_BREAK_SPACE_ESCAPE}," "),r=l.style,i=l.url}`,
+    find: 't+=i.text,r=i.style,a=i.url,o=i.document}',
+    replace: `t+=i.text.replaceAll(${NO_BREAK_SPACE_ESCAPE}," "),r=i.style,a=i.url,o=i.document}`,
   },
   {
     name: 'code-copy-text-wrap-context',

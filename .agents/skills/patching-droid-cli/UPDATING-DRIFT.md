@@ -53,8 +53,8 @@ When you delete a patch:
   array with a new entry, declarations inserted mid-chain, a field added to every entry of a table.
   `probe grep` a literal from the body on both releases, then cut the `find` to the span the
   `replace` edits. Insert before a neighbour's opening (`vim:{name:"vim",`), not after its closing
-  `}`. When upstream deleted a call the `find` quoted, drop it from `replace` too, or the patch
-  reverts upstream. When one patch edits two spots that now have new code between them, split it
+  `}`. When upstream deleted a call or argument the `find` quoted (often in a constant shared by
+  `find` and `replace`), drop it from `replace` too, or the patch reverts upstream. When one patch edits two spots that now have new code between them, split it
   into a `<name>-<part>` companion.
 - **The literal you walk out from lands in code of a different form.** Upstream rewrote the site;
   port the payload's intent (see [Porting rewritten code](#porting-rewritten-code)).
@@ -66,7 +66,7 @@ When you delete a patch:
 - **A new module copies your constants** (a timeout list declared twice). Widen into the whole
   declaration, then `probe grep` the result to confirm it is the module you meant.
 - **Upstream added a second reader of the flag or value you patch** (a value read in two branches, a
-  prompt string copied for a new mode). Patch where it is built rather than where one reader reads
+  prompt string copied for a new mode or split into named constants, so search sibling wordings). Patch where it is built rather than where one reader reads
   it, so every reader, and the next, is covered; a copied literal gets a sibling patch.
 
 ## no-tail
@@ -164,10 +164,13 @@ names its author had open, so search the other platform by shape, or read the re
   one may need to wake it before reading live state, another must read cached state without waking
   it. Audit new fields stock writes on it too: a reader comparing a field the placeholder lacks
   evicts it (a reload dropping every dormant record). Test each reader as well as execution.
-- **Upstream moved a step into a helper.** Call the helper instead of redoing the step: one borrowed
-  binding instead of several, and upstream's validation comes free. When another feature calls the
+- **Upstream moved a step into a helper.** Call the helper instead of redoing the step, or read its
+  result at the call site instead of the local it replaced: one borrowed binding instead of several,
+  and upstream's validation comes free. When another feature calls the
   helper too, patch your feature's call to it, not the helper's body. A payload hooked around the old
   inline call re-anchors on the helper call; check the events it listens for still fire inside it.
+- **Upstream added a filter to a list the payload extends** (a trust check, a size limit). Join
+  the payload's entries before stock's filters run, so every filter covers them.
 - **Upstream added a per-command table** beside one a patch extends (busy mode, then session
   scope). A command a patch adds falls back to the table's default, here being sent as chat text.
   Give every command the patch set adds an entry in each table.

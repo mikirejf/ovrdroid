@@ -75,7 +75,7 @@ test('an id that arrives from outside is still scanned for', async () => {
 
 const SEED = '$ODseedSessionPath';
 const SESSION_ID = '0b7c2f7e-5d1e-4c55-9a51-2b0c1f3e9d10';
-const LOOKUP = /function (?<lookup>[\w$]+)\(\{factoryHome:[\w$]+,factoryDirName:/u;
+const LOOKUP = /function (?<lookup>[\w$]+)\(\{sessionsDir:[\w$]+,sessionId:/u;
 
 interface Calls {
   readdirSync: number;
@@ -83,11 +83,7 @@ interface Calls {
 }
 
 interface PatchedModule {
-  lookup: (query: {
-    factoryHome: string;
-    factoryDirName: string;
-    sessionId: string;
-  }) => string | null;
+  lookup: (query: { sessionsDir: string; sessionId: string }) => string | null;
   seed: (sessionId: string, transcriptPath: string) => void;
 }
 
@@ -183,7 +179,7 @@ function store() {
   return {
     home,
     transcript,
-    query: { factoryHome: home, factoryDirName: '.factory', sessionId: SESSION_ID },
+    query: { sessionsDir: sessions, sessionId: SESSION_ID },
   };
 }
 

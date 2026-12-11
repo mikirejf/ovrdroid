@@ -72,7 +72,7 @@ function stubNamesOf(inlineSource: string): string[] {
   );
   const { url, terminalLink } = captured(
     inlineSource,
-    /\{let [\w$]+=(?:[\w$]+\([\w$]+,[\w$]+\.config\.docsRoot\),[\w$]+=)?(?<url>[\w$]+)\([\w$]+\),[\w$]+=[\w$]+\.terminalLinksSupported&&[\w$]+\?(?<terminalLink>[\w$]+)\(/u,
+    /[=&](?<url>[\w$]+)\([\w$]+\),[\w$]+=[\w$]+\.terminalLinksSupported&&[\w$]+\?(?<terminalLink>[\w$]+)\(/u,
     'link target helpers',
   );
   const { plainText } = captured(

@@ -25,7 +25,7 @@ const DOCTOR_NOT_EXTRACTED = 'n=o("skip","not extracted yet",{path:t.path,copy:t
 
 const DOCTOR_NOT_INSTALLED = `not installed: ${AGENT_BROWSER_NPM_INSTALL} (or ${AGENT_BROWSER_BREW_INSTALL})`;
 
-const EXECUTE_PATH_MERGE = 'if(_.length>0)y[C]=[..._,...b?[b]:[]].join(lt.delimiter);await Yte(y);';
+const EXECUTE_PATH_MERGE = 'if(F.length>0)v[D]=[...F,...A?[A]:[]].join(no.delimiter);';
 
 export const agentBrowserPatches: readonly Patch[] = [
   {
@@ -40,12 +40,12 @@ export const agentBrowserPatches: readonly Patch[] = [
   },
   {
     name: 'agent-browser-execute-system-binary',
-    find: EXECUTE_PATH_MERGE,
+    find: `${EXECUTE_PATH_MERGE}await DDe(v);`,
     lookups: [
-      'S=lt.join(Q(),G(),"bin"),E=[S],T=fw(t)?E_()??e2():void 0;',
-      'if(Et.isAgentBrowserInvocation(t))l("[Tool] Detected agent-browser invocation',
+      '{dirs:P,rgPath:x}=Wi.resolveEmbeddedToolDirs(n)',
+      'class to{static isAgentBrowserInvocation(',
     ],
-    replace: `${EXECUTE_PATH_MERGE.slice(0, -'await Yte(y);'.length)}if(Et.isAgentBrowserInvocation(t))y[C]=$ODabPath(y[C],S);await Yte(y);`,
+    replace: `${EXECUTE_PATH_MERGE}if(to.isAgentBrowserInvocation(n))v[D]=$ODabPath(v[D],P.at(-1));await DDe(v);`,
   },
   {
     name: 'agent-browser-terminal-resolver',
@@ -54,10 +54,9 @@ export const agentBrowserPatches: readonly Patch[] = [
   },
   {
     name: 'agent-browser-terminal-system-binary',
-    find: 'if(n[u]=[...c.filter((p)=>!d.split(g.delimiter).includes(p)),d].join(g.delimiter),Hoe(o))await CM(),n.AGENT_BROWSER_SKILLS_DIR=fM();',
-    lookups: ['let s=g.join(z(),Y(),"bin"),o=e.commandAsWritten??e.command'],
-    replace:
-      'n[u]=[...c.filter((p)=>!d.split(g.delimiter).includes(p)),d].join(g.delimiter);if(Hoe(o))n[u]=$ODabPath(n[u],s);',
+    find: 'if(MBe(o))await _oe(),s.AGENT_BROWSER_SKILLS_DIR=moe();',
+    lookups: ['{dirs:a,rgPath:l}=Wi.resolveEmbeddedToolDirs(o)'],
+    replace: 'if(MBe(o))s.PATH=$ODabPath(s.PATH,a.at(-1));',
   },
   {
     name: 'agent-browser-doctor-system-binary',

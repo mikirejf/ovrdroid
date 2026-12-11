@@ -31,7 +31,8 @@ hand misses real changes.
   piece, votes out the renames, and prints the new method in fixture names. Before pasting it:
   - give every new outside name it reports a stand-in in the harness's `BINDINGS` and arguments,
     and check each name it left unmapped;
-  - settle a tie it left in the bundle's spelling by reading the code;
+  - settle a tie it left in the bundle's spelling by reading the code, and give a new local it
+    leaves unmapped a letter the fixture method does not already use;
   - split any two stock bindings the vote merged into one letter (the `holePattern` count drops to
     0 when it does);
   - read each change: a copy that takes only the first of two new guards still passes;
@@ -46,7 +47,8 @@ Every other stock-reading test finds its code by shape, so it survives renames a
 
 - **Find code by shape.** A regex of the function body, its export name read from the module's
   `export{…}` (`denylist-heredoc.test.ts`). Match a minified name with `[\w$]+`; `\w+` breaks the
-  release the minifier first hands out a `$` name. When upstream inserts a step or an argument into
+  release the minifier first hands out a `$` name. Anchor on the stable end of the code you need
+  (the call itself), not on a parameter list or the bindings before it, which upstream reshapes. When upstream inserts a step or an argument into
   the matched code, make the new piece optional, `(?:…)?`, so the regex holds on both releases.
 - **Take stock names from the rebase, never from a letter.** Count `rebase.find` from `rebaseAll`,
   not a raw `PATCH.find`; read a captured binding with `renamed(rebase)`

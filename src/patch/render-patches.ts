@@ -13,7 +13,7 @@ import { streamRenderPatches } from './stream-render-patches.ts';
 import { todoRenderPatches } from './todo-render-patches.ts';
 
 const COMMITTED_LIST =
-  't(hV,{units:D1,contentWidth:x,headerWidth:k,staticKey:g1,compact:Pe,showThinking:q,permissionToolIds:X,pendingPermissionToolIds:Z})';
+  'n(bee,{units:_1,contentWidth:g,headerWidth:x,staticKey:I1,compact:Ge,showThinking:D,permissionToolIds:_,pendingPermissionToolIds:V,liveTailEndsRun:iee(x1.liveUnits)??!1})';
 
 export const renderPatches = [
   ...inkFramePatches,
@@ -38,7 +38,7 @@ export const renderPatches = [
   {
     name: 'main-transcript-markdown-cache',
     find: COMMITTED_LIST,
-    lookups: ['function coe({scopeKey:'],
-    replace: `t(coe,{scopeKey:"main",children:${COMMITTED_LIST}})`,
+    lookups: ['function Yue({scopeKey:'],
+    replace: `n(Yue,{scopeKey:"main",children:${COMMITTED_LIST}})`,
   },
 ];

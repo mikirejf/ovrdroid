@@ -110,43 +110,79 @@ type Limiter = (...args: [Rule[], string, string]) => {
   includedFilePaths: string[];
 };
 
+interface Listing {
+  guidelines: Rule[];
+  skipped: { filePath: string }[];
+  complete: boolean;
+}
+
+interface ProjectJoin {
+  calls: [Rule[], string, string][];
+  join: (start: string) => Promise<Omit<Listing, 'guidelines'>>;
+}
+
+const SKIPPED = { filePath: '/skipped/AGENTS.md' };
+
+const STOCK_GUIDELINE = {
+  filePath: '/AGENTS.md',
+  fileName: 'AGENTS.md',
+  content: 'STOCK',
+  isPersonal: false,
+};
+
+async function listStockGuidelines(): Promise<Listing> {
+  await Promise.resolve();
+  return { guidelines: [STOCK_GUIDELINE], skipped: [SKIPPED], complete: true };
+}
+
+function projectJoin(withhold: (listing: Listing) => Listing): ProjectJoin {
+  const calls: ProjectJoin['calls'] = [];
+  const join = payloadFunction<
+    [
+      typeof path,
+      { homedir: () => string },
+      typeof fs,
+      typeof insideRepo,
+      typeof listStockGuidelines,
+      typeof withhold,
+      Limiter,
+    ],
+    ProjectJoin['join']
+  >(
+    ['K', 'Q', 'tt', 'En', 'Hve', 'Ae', 'H'],
+    `${JOIN.replace}"Guidelines truncated due to size limit");return {skipped:i,complete:n}}return Ge`,
+  )(path, { homedir: () => home }, fs, insideRepo, listStockGuidelines, withhold, (...args) => {
+    calls.push(args);
+    return { blocks: [], includedFilePaths: [] };
+  });
+  return { calls, join };
+}
+
 describe('the rule loader', () => {
   test('passes stock project guidelines and project cursor rules to the size limiter', async () => {
-    const guideline = {
-      filePath: '/AGENTS.md',
-      fileName: 'AGENTS.md',
-      content: 'STOCK',
-      isPersonal: false,
-    };
-    const skipped = [{ filePath: '/skipped/AGENTS.md' }];
-    const calls: [Rule[], string, string][] = [];
-    const join = payloadFunction<
-      [
-        typeof path,
-        { homedir: () => string },
-        typeof fs,
-        typeof insideRepo,
-        () => { guidelines: Rule[]; skipped: typeof skipped; complete: boolean },
-        Limiter,
-      ],
-      (start: string) => Promise<{ skipped: typeof skipped; complete: boolean }>
-    >(['K', 'Q', 'tt', 'En', 'Hve', 'H'], `${JOIN.replace}return {skipped:i,complete:n}}return Ge`)(
-      path,
-      { homedir: () => home },
-      fs,
-      insideRepo,
-      () => ({ guidelines: [guideline], skipped, complete: true }),
-      (...args) => {
-        calls.push(args);
-        return { blocks: [], includedFilePaths: [] };
-      },
-    );
-    const result = await join(repo);
-    expect(result).toEqual({ skipped, complete: true });
+    const { calls, join } = projectJoin((listing) => listing);
+    expect(await join(repo)).toEqual({ skipped: [SKIPPED], complete: true });
     const [[rules, ...labels] = []] = calls;
     expect(rules?.map((rule) => rule.content)).toEqual(['STOCK', 'ALPHA', 'BRAVO']);
     expect(labels).toEqual(['coding_guidelines', 'Guidelines truncated due to size limit']);
     expect(calls).toHaveLength(1);
+  });
+
+  test('withholds project cursor rules with the stock guidelines in an untrusted folder', async () => {
+    const { calls, join } = projectJoin(({ guidelines, skipped, complete }) => ({
+      guidelines: [],
+      skipped: [...guidelines.map(({ filePath }) => ({ filePath })), ...skipped],
+      complete,
+    }));
+    const result = await join(repo);
+    expect(result.skipped.map(({ filePath }) => path.basename(filePath))).toEqual([
+      'AGENTS.md',
+      'a.mdc',
+      'b.mdc',
+      'AGENTS.md',
+    ]);
+    const [[rules] = []] = calls;
+    expect(rules).toEqual([]);
   });
 
   test('passes stock personal guidelines and home cursor rules together to the size limiter', async () => {

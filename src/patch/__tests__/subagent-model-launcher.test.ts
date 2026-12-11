@@ -111,11 +111,13 @@ type StockLauncher = (
 
 const STOCK_LAUNCHER =
   'static async buildStreamJsonRpcTaskConfig(t,o,{ownerFusionActive:s,fusionWorker:c,previousInvocation:a}){' +
-  'if(t.resume){let X=await Do().loadAllDroids(),re=m();return{kind:"resume",droids:X,type:t.subagent_type}}' +
+  'if(t.resume){let I=m(),P=o?.sessionExecutionContext;' +
+  'let X=await Do().loadAllDroids(),re=P?.sessionTags??I.getCurrentSessionTags();return{kind:"resume",droids:X,type:t.subagent_type}}' +
   'let{subagent_type:l}=t,y=await Do().loadAllDroids(),S=o?.sessionExecutionContext;return{kind:"launch",droids:y,type:l}}';
 
 const LAUNCHER_PATCHES = [
   'task-launch-splits-model-and-matches-name',
+  'task-launch-resume-reuses-the-loaded-droids',
   'task-launch-reuses-the-loaded-droids',
 ];
 

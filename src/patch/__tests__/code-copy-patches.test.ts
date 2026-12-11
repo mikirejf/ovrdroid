@@ -103,6 +103,7 @@ describe('the code block in the transcript', () => {
 
   test('drops the left border and the indent, so a copied line starts with the code', () => {
     expect(block.props.borderLeft).toBeUndefined();
+    expect(block.props.paddingLeft).toBeUndefined();
     expect(only(body).props.paddingLeft).toBeUndefined();
   });
 
@@ -119,8 +120,8 @@ describe('a code block anywhere else', () => {
 
   test('keeps the stock border, indent and wrapping', () => {
     expect(block.props.borderLeft).toBe(true);
+    expect(block.props.paddingLeft).toBe(1);
     expect(body?.type).toBe(BOX);
-    expect(body?.props.paddingLeft).toBe(2);
     expect(only(body)).toBe(CODE);
   });
 });

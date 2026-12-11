@@ -96,7 +96,10 @@ export const TASK_CONFIG_LOOKUP = 'static async buildStreamJsonRpcTaskConfig(t,o
 
 const LOAD_DROIDS_LOOKUP = 'y=await Do().loadAllDroids(),S=o?.sessionExecutionContext';
 
-const BUILT_INS_LOOKUP = 'k=m().getCurrentSessionTags(),g=oO(k).map((h)=>h.name)';
+const RESUME_LOAD_DROIDS = 'let X=await Do().loadAllDroids(),re=P?.sessionTags??';
+
+const BUILT_INS_LOOKUP =
+  'k=m().getCurrentSessionTags(),g=oO(k).map((h)=>h.name),W=(await Do().loadAllDroids())';
 
 const MODEL_CATALOG_LOOKUP = 'b=Cs(),A=(Q)=>vi.validateModel(Q,b).valid';
 
@@ -187,15 +190,20 @@ export const subagentModelPatches: readonly Patch[] = [
   },
   {
     name: 'task-launch-splits-model-and-matches-name',
-    find: 'if(t.resume){let X=await Do().loadAllDroids(),',
+    find: 'previousInvocation:a}){if(t.resume){',
     lookups: [TASK_CONFIG_LOOKUP, MODEL_CATALOG_LOOKUP, BUILT_INS_LOOKUP],
     replace:
-      '$ODresume(t,m());let $ODdroids=await Do().loadAllDroids();' +
+      'previousInvocation:a}){$ODresume(t,m());let $ODdroids=await Do().loadAllDroids();' +
       'if(typeof t.subagent_type==="string")t.subagent_type=$ODname(t.subagent_type,' +
       '[...$ODdroids.map(($ODd)=>$ODd.metadata.name),' +
       '...oO(o?.sessionExecutionContext?.sessionTags??m().getCurrentSessionTags()).map(($ODb)=>$ODb.name)]);' +
       'let $ODl=$ODsplit(t,($ODm)=>vi.validateModel($ODm,Cs()).valid,$ODids);' +
-      'if(t.resume){let X=$ODdroids,',
+      'if(t.resume){',
+  },
+  {
+    name: 'task-launch-resume-reuses-the-loaded-droids',
+    find: RESUME_LOAD_DROIDS,
+    replace: RESUME_LOAD_DROIDS.replace('await Do().loadAllDroids()', '$ODdroids'),
   },
   {
     name: 'task-launch-reuses-the-loaded-droids',

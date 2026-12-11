@@ -129,6 +129,7 @@ interface Conversion {
   keepHistoryReminders: boolean;
   includeUserMessageIds: boolean;
   chatThreadOf: ThreadOf;
+  senderTitleOf: SenderTitleOf;
   mentionsMembers: boolean;
   shedMedia: ShedMedia;
 }
@@ -136,6 +137,10 @@ interface Conversion {
 interface ShedMedia {
   blocks: string[];
 }
+
+type SenderTitleOf = (message: Message) => string;
+
+const senderTitleOf: SenderTitleOf = (message) => `sender of ${message.id}`;
 
 interface ThreadOf {
   threadsOf: Message[];
@@ -191,7 +196,7 @@ describe('compaction-reuse-extender', () => {
       };
       const shedMedia: ShedMedia = { blocks: ['image at snapshot'] };
       const capture = payloadFunction<unknown[], Stored>(
-        ['Yn', 'Ot', 'jt', '_t', 'DJ', 'Yt', 'ss', 'Di', 'Sm'],
+        ['Yn', 'Ot', 'jt', '_t', 'DJ', 'Yt', 'ss', 'Di', 'Sm', 'Tf'],
         `let jn={sessionId:"s",${EXTENDER}return jn`,
       );
       const snapshot = capture.call(
@@ -210,6 +215,7 @@ describe('compaction-reuse-extender', () => {
           return { threadsOf: [...history] };
         },
         shedMedia,
+        senderTitleOf,
       );
 
       expect(stored).toEqual([snapshot]);
@@ -226,6 +232,7 @@ describe('compaction-reuse-extender', () => {
             keepHistoryReminders: true,
             includeUserMessageIds,
             chatThreadOf: { threadsOf: [textMessage('turn-1'), LAST_REPLY] },
+            senderTitleOf,
             mentionsMembers,
             shedMedia,
           },

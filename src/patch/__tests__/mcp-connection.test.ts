@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 
+import { REFUSED_ENV_NAME } from './mcp-hub-stand.test-support.ts';
 import {
   HTTP_CONFIG,
   HubWorld,
@@ -8,11 +9,14 @@ import {
   TOOLS,
 } from './mcp-idle-harness.test-support.ts';
 
-const CONFIG = { ...STDIO_CONFIG, env: { SHARED: 'configured', EXTRA: 'server' } };
+const CONFIG = {
+  ...STDIO_CONFIG,
+  env: { SHARED: 'configured', EXTRA: 'server', [REFUSED_ENV_NAME]: 'from config' },
+};
 
 describe.each(['cold start', 'dormant wake'] as const)('%s', (start) => {
   test.each(['success', 'failure'] as const)(
-    'merges stdio env and releases preparation after %s',
+    'merges stdio env without refused names and releases preparation after %s',
     async (outcome) => {
       const world = new HubWorld({ [SERVER]: CONFIG });
       if (start === 'dormant wake') {
@@ -33,7 +37,11 @@ describe.each(['cold start', 'dormant wake'] as const)('%s', (start) => {
       await world.reached('spawn');
 
       expect(world.prepared).toHaveLength(1);
-      expect(world.prepared[0]).toMatchObject({ cwd: '/project', command: STDIO_CONFIG.command });
+      expect(world.prepared[0]).toMatchObject({
+        cwd: '/project',
+        command: STDIO_CONFIG.command,
+        configuredEnvKeys: ['SHARED', 'EXTRA'],
+      });
       expect(world.spawned).toHaveLength(1);
       expect(world.spawned[0]).toMatchObject({ cwd: '/sandbox/project' });
       expect(world.spawned[0]?.env).toEqual({

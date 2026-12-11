@@ -21,14 +21,13 @@ interface UsageLine {
 interface Session {
   commitTurnTokenUsage: (
     usage: TurnUsage,
-    model: string,
-    route: { viaFactoryProxy: boolean },
+    turn: { sessionId: string; modelId: string; viaFactoryProxy: boolean },
   ) => string;
 }
 
 const LOG = patchNamed(usagePatches, 'cache-usage-log').replace;
 
-const VIA_PROXY = { viaFactoryProxy: true };
+const TURN = { sessionId: 'parent', modelId: 'claude', viaFactoryProxy: true };
 
 const COUNTED = {
   inputTokens: 3,
@@ -41,7 +40,7 @@ const COUNTED = {
 function buildSession(): Session {
   return payloadFunction<[], Session>(
     [],
-    `return{currentSessionId:"parent",commitTurnTokenUsage(t,s,{viaFactoryProxy:o}){${LOG}!1)return"managed";return"committed"}}`,
+    `return{currentSessionId:"parent",commitTurnTokenUsage(t,{sessionId:s,modelId:m,viaFactoryProxy:o}){${LOG}"committed":"other session";return b}}`,
   )();
 }
 
@@ -64,9 +63,7 @@ describe('cache-usage-log', () => {
   const session = buildSession();
 
   test('logs a normal request', () => {
-    expect(session.commitTurnTokenUsage({ ...COUNTED, odWarm: false }, 'claude', VIA_PROXY)).toBe(
-      'committed',
-    );
+    expect(session.commitTurnTokenUsage({ ...COUNTED, odWarm: false }, TURN)).toBe('committed');
     expect(logged).toHaveLength(1);
     expect(logged[0]).toMatchObject({ s: 'parent', m: 'claude', cr: 12_562 });
   });
