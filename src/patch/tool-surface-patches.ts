@@ -33,9 +33,9 @@ export const toolSurfacePatches: readonly Patch[] = [
     replace: 'return"script_only"',
   },
   {
-    name: 'todo-write-direct',
+    name: 'todo-write-and-task-direct',
     find: `${SURFACE_GATE}${ALWAYS_DIRECT}`,
-    replace: `${SURFACE_GATE}e==="TodoWrite"||${ALWAYS_DIRECT}`,
+    replace: `${SURFACE_GATE}e==="TodoWrite"||e==="Task"||${ALWAYS_DIRECT}`,
   },
   {
     name: 'script-only-section-steers-to-scripts',

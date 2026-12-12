@@ -152,7 +152,7 @@ function readingChecks(real: readonly BodyRow[], next: number, evidence: TurnEvi
     check(
       beforeCompaction > 0,
       `the reading turn sent ${beforeCompaction + 1} requests before it compacted`,
-      'the reading turn sent fewer than two requests before it compacted, so nothing tested turn-to-turn reuse',
+      'the reading turn compacted before its second request; raise --limit to test reuse before compaction',
     ),
   );
   return checks;
@@ -216,7 +216,7 @@ export function compactionTurnVerdict(evidence: TurnEvidence): TurnVerdict {
       describeChecks(checks),
       pass
         ? 'PASS: every main request extended the one before it, bar the first after each compaction, and the next user message read its cached prefix.'
-        : 'FAIL: the session busted its prompt cache around the compaction, so it spent more tokens than it should.',
+        : 'FAIL: the run did not establish prompt cache reuse across compaction.',
     ].join('\n'),
   };
 }

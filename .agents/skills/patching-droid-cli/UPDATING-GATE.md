@@ -17,8 +17,8 @@ renderer if the defect is visible there, or the probe if only its replay shows i
   completion notice, a settings `${VAR}` sent literally (expand it with `expandEnv`).
 - **Upstream dropped a tool input.** Probes still sending it pass schema validation and test
   nothing. Search `src/probe/` for the input's name.
-- **A stub-model probe reports that its tool call never started.** Droid rewrote the call ID. Match
-  calls by tool name and input, then follow the ID Droid logged.
+- **A stub's tool call never started.** Check the request's tool list first: a direct tool can move
+  inside Script. If Droid rewrote the ID, match by name and input and follow the logged ID.
 - **A probe waiting on Droid's log never sees its lines.** The shared log rotated mid-run. Give each
   run its own log through `FACTORY_LOG_FILE`, created before launch (`isolatedTurnLog`).
 - **A cold fixture fails at random.** The input box can show before configuration loads. Wait,

@@ -8,8 +8,7 @@ const DETAIL_STEPS =
   'return $ODn>0?l(c,{flexDirection:"column",children:[$ODcut&&t(o,{color:a.text.muted,children:u().t("common:toolDisplay.task.earlierUpdates",{count:$ODn-N1})}),' +
   '$ODshow.map(($ODr)=>t(c,{children:$ODr.node},$ODr.key))]}):t(o,{color:a.text.muted,children:u().t("common:toolDisplay.task.initializingDetail")})}';
 
-const STOCK_TASK_RESULT =
-  'function ghe(f){let{updates:y,liveSummary:E,invocationSummary:A}=phe(f);return fhe({...f,progressUpdates:y,liveSummary:E,invocationSummary:A})}';
+const STOCK_TASK_UPDATES = 'function phe({input:f,progressUpdates:y,result:E,toolUseId:A}){';
 
 const STOCK_DETAIL_ARGS = 'renderDetailedView({input:f,result:y,isError:E,progressUpdates:A,';
 
@@ -40,12 +39,12 @@ const PATCHED_DETAIL_OUTPUT =
 export const subagentDetailStepsPatches: readonly Patch[] = [
   {
     name: 'subagent-detail-steps-component',
-    find: STOCK_TASK_RESULT,
+    find: STOCK_TASK_UPDATES,
     lookups: [
       '{maxUpdates:N1,includeResultParameters:!0,includeResultFullOutput:!0}',
       'l(c,{flexDirection:"column",marginBottom:1,children:[t(o,{color:a.text.muted,bold:!0,children:u().t("common:toolDisplay.task.inputLabel")})',
     ],
-    replace: `${STOCK_TASK_RESULT}${DETAIL_STEPS}`,
+    replace: `${DETAIL_STEPS}${STOCK_TASK_UPDATES}`,
   },
   {
     name: 'subagent-ui-detail-tool-use-id',

@@ -2,20 +2,21 @@ import { describe, expect, test } from 'bun:test';
 
 import { rebasePatch } from '../rebase.ts';
 import { toolSurfacePatches } from '../tool-surface-patches.ts';
+import { payloadFunction } from './payload.test-support.ts';
 
 type Mode = 'direct_only' | 'script_only' | 'mixed';
 type Surface = 'direct' | 'script';
 type Gate = (call: {
   toolName: string;
   surface: Surface;
-  policy: { mode: Mode; allowSubagentsInScripts: boolean };
+  policy: { mode: Mode; askUserInScripts: boolean };
 }) => boolean;
 
 const STOCK_GATE =
-  'function Bh({toolName:e,surface:o,policy:t,modelId:n}){if(Lv(e))return o==="direct"&&E(e===Bce,n);if(o==="direct")return t.mode!=="script_only"||b.has(e)||I.has(e)||!t.allowSubagentsInScripts&&e===nr.llmId;if(t.mode==="direct_only")return!1;if(b.has(e)||I.has(e))return!1;return e!==nr.llmId||t.allowSubagentsInScripts}';
+  'function Bh({toolName:e,surface:o,policy:t,modelId:n}){if(Lv(e))return o==="direct"&&E(e===Bce,n);let r=e===nr.llmId;if(o==="direct")return t.mode!=="script_only"||b.has(e)||I.has(e)||r&&!t.askUserInScripts;if(t.mode==="direct_only")return!1;if(b.has(e)||I.has(e))return!1;return!r||t.askUserInScripts}';
 
 const OUTER_BINDINGS =
-  'let b=new Set(["AskUser"]),I=new Set(["TaskOutput"]),nr={llmId:"Task"},Bce="SetUpComputerUse",Lv=(n)=>n===Bce||n==="ComputerUseAction",E=(setup)=>setup;';
+  'let b=new Set(["Script"]),I=new Set(["TaskOutput"]),nr={llmId:"AskUser"},Bce="SetUpComputerUse",Lv=(n)=>n===Bce||n==="ComputerUseAction",E=(setup)=>setup;';
 
 function named(name: string) {
   const found = toolSurfacePatches.find((candidate) => candidate.name === name);
@@ -25,7 +26,7 @@ function named(name: string) {
   return found;
 }
 
-const patch = named('todo-write-direct');
+const patch = named('todo-write-and-task-direct');
 const modelPatch = named('script-mode-every-model');
 
 test('Script-only guidance keeps stock’s incremental validation reminder', () => {
@@ -50,16 +51,14 @@ test('Script-only guidance keeps stock’s incremental validation reminder', () 
 });
 
 function buildGate(source: string): Gate {
-  // SAFETY: the body is the shipped surface gate with its outer sets bound: the always-direct set, the script-bound set and the subagent tool.
-  // oxlint-disable-next-line no-new-func, typescript/no-implied-eval, typescript/no-unsafe-type-assertion, typescript/no-unsafe-call
-  return new Function(`${OUTER_BINDINGS}${source};return Bh`)() as Gate;
+  return payloadFunction<[], Gate>([], `${OUTER_BINDINGS}${source};return Bh`)();
 }
 
 type Admits = (toolName: string, surface: Surface, mode: Mode) => boolean;
 
 function admitsWith(gate: Gate): Admits {
   return (toolName, surface, mode) =>
-    gate({ toolName, surface, policy: { mode, allowSubagentsInScripts: true } });
+    gate({ toolName, surface, policy: { mode, askUserInScripts: true } });
 }
 
 const stock = admitsWith(buildGate(STOCK_GATE));
@@ -68,18 +67,15 @@ const patched = admitsWith(buildGate(STOCK_GATE.replace(patch.find, patch.replac
 const MODES: readonly Mode[] = ['script_only', 'direct_only', 'mixed'];
 const SURFACES: readonly Surface[] = ['direct', 'script'];
 
-const TODO = 'TodoWrite';
-
-describe('TodoWrite in script_only mode', () => {
-  test('is exposed directly', () => {
-    expect(patched(TODO, 'direct', 'script_only')).toBe(true);
+describe.each(['TodoWrite', 'Task'])('%s routing', (tool) => {
+  test('script_only exposes it directly and inside Script', () => {
+    expect(patched(tool, 'direct', 'script_only')).toBe(true);
+    expect(patched(tool, 'script', 'script_only')).toBe(true);
   });
-});
 
-describe('TodoWrite in the other modes', () => {
   test('direct_only keeps it on the direct list and out of Script', () => {
-    expect(patched(TODO, 'direct', 'direct_only')).toBe(true);
-    expect(patched(TODO, 'script', 'direct_only')).toBe(false);
+    expect(patched(tool, 'direct', 'direct_only')).toBe(true);
+    expect(patched(tool, 'script', 'direct_only')).toBe(false);
   });
 });
 
@@ -90,7 +86,7 @@ describe('every other tool is gated as before', () => {
     'SetUpComputerUse',
     'ComputerUseAction',
     'Execute',
-    'Task',
+    'TaskStop',
     'Read',
     'Grep',
     'TodoWriteX',
@@ -128,9 +124,10 @@ const f=()=>({getCustomModels:()=>registry});
 `;
 
 function buildResolver(source: string, models: readonly string[] | undefined): Resolve {
-  // SAFETY: the body is the shipped mode resolver with its flag store, custom model registry and id helpers stubbed.
-  // oxlint-disable-next-line no-new-func, typescript/no-implied-eval, typescript/no-unsafe-type-assertion, typescript/no-unsafe-call
-  return new Function('models', `${RESOLVER_BINDINGS}${source};return tI`)(models) as Resolve;
+  return payloadFunction<[typeof models], Resolve>(
+    ['models'],
+    `${RESOLVER_BINDINGS}${source};return tI`,
+  )(models);
 }
 
 const PATCHED_RESOLVER = STOCK_RESOLVER.replace(modelPatch.find, modelPatch.replace);

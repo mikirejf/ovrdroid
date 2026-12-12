@@ -5,8 +5,6 @@ const UPDATE_FILE_NAME = 'update.json';
 
 const UPDATE_FILE_WRITER_NAME = '$ODupdateWrite';
 
-const UPDATE_FILE_READER_NAME = '$ODupdateRead';
-
 const UPDATE_LOCAL = '$ODupdate';
 
 const UPDATE_FILE_PATH = `require("os").homedir()+${JSON.stringify(`/${OVRDROID_UNDER_HOME}/${UPDATE_FILE_NAME}`)}`;
@@ -34,9 +32,9 @@ const RELEASE_CHECK_SCHEDULE =
   `(globalThis.$ODafterPaint??=[]).push(${RELEASE_CHECK_NAME})}).catch(()=>{})}`;
 
 const UPDATE_FILE_READER =
-  `function ${UPDATE_FILE_READER_NAME}(){` +
+  '(()=>{' +
   `try{let $ODver=JSON.parse(require("fs").readFileSync(${UPDATE_FILE_PATH},"utf8")).version;` +
-  'return typeof $ODver==="string"&&$ODver!==e0()?$ODver:null}catch{return null}}';
+  'return typeof $ODver==="string"&&$ODver!==E?$ODver:null}catch{return null}})()';
 
 const UPDATE_HEADER_LINE =
   `if(${UPDATE_LOCAL}){` +
@@ -57,16 +55,10 @@ export const updateNoticePatches: readonly Patch[] = [
       `function gde(t){${RELEASE_CHECK_SCHEDULE_NAME}(t);if(!D)D=LI(`,
   },
   {
-    name: 'update-notice-reader',
-    find: 'function u5({width:e,height:n,t}){',
-    lookups: ['v=e0(),A=!'],
-    replace: `${UPDATE_FILE_READER}function u5({width:e,height:n,t}){`,
-  },
-  {
     name: 'update-notice-header-room',
     find: 'y=!oe().isProductionTier,E=Hs(),C=!d&&!!E,T=g.length+2+(y?1:0)+(C?2:0)+5,',
     replace:
-      `y=!oe().isProductionTier,E=Hs(),C=!d&&!!E,${UPDATE_LOCAL}=${UPDATE_FILE_READER_NAME}(),` +
+      `y=!oe().isProductionTier,E=Hs(),C=!d&&!!E,${UPDATE_LOCAL}=${UPDATE_FILE_READER},` +
       `T=g.length+2+(y?1:0)+(C?2:0)+(${UPDATE_LOCAL}?2:0)+5,`,
   },
   {

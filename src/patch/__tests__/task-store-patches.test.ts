@@ -21,7 +21,6 @@ interface View {
 
 interface StoreOptions {
   throwOnError: boolean;
-  maxBytes?: number;
   $ODcompact?: boolean;
 }
 
@@ -152,31 +151,26 @@ describe('task store pruning', () => {
     expect(ids(store)).toEqual(['new']);
   });
 });
-type SerializeStoreArgs = [string, string, Store, StoreOptions | null];
 
-type SerializeStore = (...args: SerializeStoreArgs) => string | { size: number };
+const STOCK_SERIALIZER = 'function Ns(e,t,o,n){return v(e,t,()=>JSON.stringify(o,null,2),n)}';
 
-const STOCK_SERIALIZER =
-  `function ro(e,t,s,n){let o=\`\${e}.\${process.pid}.\${Date.now()}.tmp\`,c="serialize";` +
-  'try{let l=JSON.stringify(s,null,2);if(n?.maxBytes!==void 0){let d=Buffer.byteLength(l,"utf8");if(d>n.maxBytes)return{size:d}}';
-
-const buildSerializer = payloadFunction<[], SerializeStore>(
-  [],
-  `${STOCK_SERIALIZER.replace(compact.find, compact.replace)}return l}catch(l){throw l}};return ro`,
+const serialize = payloadFunction<[Store, StoreOptions?], string>(
+  ['store', 'options'],
+  `function v(e,t,serialize){return serialize()}
+   ${STOCK_SERIALIZER.replace(compact.find, compact.replace)}
+   return Ns("store.json","store.json.bak",store,options)`,
 );
 
 const ONE_ENTRY = { invocations: [entry({ id: 'é', status: 'completed', ageHours: 1 })] };
 
-function writeWith(options: StoreOptions | null): ReturnType<SerializeStore> {
-  return buildSerializer()('store.json', 'store.json.bak', ONE_ENTRY, options);
-}
-
 describe('task store compact output', () => {
-  test('writes one line of JSON when asked', () => {
-    expect(writeWith({ throwOnError: true, $ODcompact: true })).toBe(JSON.stringify(ONE_ENTRY));
+  test('the task store requests one line of JSON', () => {
+    const { store, options } = writeThrough(ONE_ENTRY.invocations);
+    expect(serialize(store, options)).toBe(JSON.stringify(ONE_ENTRY));
   });
 
   test('keeps the two-space indent for every other store', () => {
-    expect(writeWith({ throwOnError: true })).toBe(JSON.stringify(ONE_ENTRY, null, 2));
+    expect(serialize(ONE_ENTRY, { throwOnError: true })).toBe(JSON.stringify(ONE_ENTRY, null, 2));
+    expect(serialize(ONE_ENTRY)).toBe(JSON.stringify(ONE_ENTRY, null, 2));
   });
 });

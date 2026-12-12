@@ -12,7 +12,7 @@ const DEFAULT_PARALLEL = 3;
 const DEFAULT_DIGEST_TIMEOUT_S = 900;
 const DEFAULT_CAPTURE_TIMEOUT_S = 300;
 const DEFAULT_TURN_EFFORT = 'high';
-const DEFAULT_TURN_LIMIT = 30_000;
+const DEFAULT_TURN_LIMIT = 40_000;
 const DEFAULT_TURN_FILES = 8;
 
 export function registerCompactionLiveCommands(program: Command): void {

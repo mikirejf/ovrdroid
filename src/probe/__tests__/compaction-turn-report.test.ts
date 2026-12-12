@@ -99,7 +99,7 @@ describe('compactionTurnVerdict', () => {
   test('fails when a request before the compaction stops extending the one before', () => {
     expect(failures(session({ 20: said('other files', 'read 1', 'file 1') }))).toEqual([
       'FAIL  request 2 stops extending request 1 at messages[0] (user item) (messages[0].content[0].text), so it re-writes the cache from there',
-      'FAIL: the session busted its prompt cache around the compaction, so it spent more tokens than it should.',
+      'FAIL: the run did not establish prompt cache reuse across compaction.',
     ]);
   });
 
@@ -117,8 +117,9 @@ describe('compactionTurnVerdict', () => {
 
   test('fails when the compaction came before two requests could be compared', () => {
     const rows = session().filter((entry) => entry.t !== 10);
-    expect(failures(rows)[0]).toBe(
-      'FAIL  the reading turn sent fewer than two requests before it compacted, so nothing tested turn-to-turn reuse',
-    );
+    expect(failures(rows)).toEqual([
+      'FAIL  the reading turn compacted before its second request; raise --limit to test reuse before compaction',
+      'FAIL: the run did not establish prompt cache reuse across compaction.',
+    ]);
   });
 });

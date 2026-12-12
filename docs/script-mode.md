@@ -37,8 +37,12 @@ override: in the 14 days to 2026-10-30, 783 Sonnet sessions, coder helpers inclu
 Patched, the same `droid exec` call ran `Script` with two `Read` calls and answered `3` and `5`
 lines. `probe tool-surface` on a `--bodies` build, now defaulting to `custom:droidproxy:sonnet-5-5`
 at effort low, reads the request body of one real turn and showed `Script` and `TodoWrite` together
-on the direct list. That one turn proves both this patch and `todo-write-direct`, which puts
-`TodoWrite` on the direct list in `script_only` sessions. It stays bound inside `Script` too.
+on the direct list. That turn checks `script-mode-every-model` and the `TodoWrite` part of
+`todo-write-and-task-direct`. Both `TodoWrite` and `Task` stay bound inside `Script` too.
+
+Droid 1.33.0 moved `Task` inside `Script` in `script_only` sessions. Without the direct binding, the
+held subagent in `probe busy-signal` never launched: its stub saw `TaskOutput` and `TaskStop` but no
+`Task`. Restoring the binding brought back the working droid row.
 
 Current default: `probe tool-surface` uses `custom:droidproxy:haiku-5-5` at effort low, and the
 update gate selects that model explicitly. Sonnet was the original regression case, not a
@@ -133,9 +137,9 @@ Droid 1.0.0, 2026-10-30, the same two builds and four tasks, 3 runs of each task
 ## Steering models into Scripts: the prompt text
 
 Two prompt texts invited a call per turn. The top-level `TodoWrite` description, stock direct-mode
-text that `todo-write-direct` exposes, said to send TodoWrite together with "Read, Grep, Glob, LS,
-Execute, Edit, Create". The script-only section of the system prompt was one line about guidance
-elsewhere and never said those tools live only inside a Script.
+text that `todo-write-and-task-direct` exposes, said to send TodoWrite together with "Read, Grep,
+Glob, LS, Execute, Edit, Create". The script-only section of the system prompt was one line about
+guidance elsewhere and never said those tools live only inside a Script.
 
 Two patches in `src/patch/tool-surface-patches.ts` rewrite them, since 2026-10-30:
 

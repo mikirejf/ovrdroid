@@ -54,7 +54,7 @@ function detailSteps(subscribe: Subscribe): DetailSteps {
     DetailSteps
   >(
     ['phe', 'l', 't', 'c', 'o', 'a', 'u', 'N1'],
-    `${component.replace.slice(component.find.length)};return $ODDetailSteps`,
+    `${component.replace.slice(0, -component.find.length)};return $ODDetailSteps`,
   )(
     subscribe,
     element,
