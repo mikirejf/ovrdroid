@@ -49,9 +49,9 @@ const PLAIN_WITH_NOTE = '$ODnote?$ODplainText.replace(Iue,NUe):$ODplainText';
 
 const PLAIN_FINAL = `globalThis.${FINAL_RESPONSE_GLOBAL}($ODplainText)`;
 
-const FINAL_PROMPT_END = `Do not download protected media from sites that require authentication unless the user explicitly requested it.\n\n\${que}\`}function`;
+const FINAL_PROMPT_END = `Do not download protected media from sites that require authentication unless the user explicitly requested it.\n\n\${que}\n\n\${Jud}\`}function`;
 
-const INTERACTIVE_PROMPT_COMMUNICATION = `\${DUe}\n\${GBe}\n\n# Rich terminal output`;
+const INTERACTIVE_PROMPT_COMMUNICATION = `\${DUe}\n\${GBe}\n\${Ask}\n\n\${Jud}\n\n# Rich terminal output`;
 
 function stockUnlessPlain(text: string): string {
   return `\${$ODplain?"":${JSON.stringify(text)}}`;

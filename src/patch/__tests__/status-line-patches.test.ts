@@ -29,9 +29,10 @@ function lineSites() {
 }
 
 function functionNamed(text: string, name: string): string {
-  const start = text.indexOf(`function ${name}(`);
-  if (start === -1) {
-    throw new Error(`function ${name} is missing from the source`);
+  const head = `function ${name}({`;
+  const start = text.indexOf(head);
+  if (start === -1 || text.includes(head, start + 1)) {
+    throw new Error(`the source holds ${start === -1 ? 'no' : 'more than one'} ${head}`);
   }
   const open = text.indexOf('){', start) + 1;
   return text.slice(start, blockEnd(text, open) + 1);

@@ -9,19 +9,18 @@ const OPEN =
 export const watchPatches: readonly Patch[] = [
   {
     name: 'watch-fsevent',
-    find: 'onMemberEvent:(s,l)=>{if(l===null||this.isRelevantChange(l)||this.isRelevantRootEntry(l)||$r(s,this.folderPath,l))this.scheduleChange(s==="rename")}',
+    find: 'if(l===null||this.isRelevantChange(l)||this.isRelevantRootEntry(l)||$r(s,this.folderPath,l))this.scheduleChange(s==="rename")}',
     replace:
-      `onMemberEvent:(s,l)=>{${OPEN}` +
-      'let $ODrelevant=l===null||this.isRelevantChange(l)||this.isRelevantRootEntry(l)||$r(s,this.folderPath,l);' +
+      `${OPEN}let $ODrelevant=l===null||this.isRelevantChange(l)||this.isRelevantRootEntry(l)||$r(s,this.folderPath,l);` +
       '__owd("fsevent\\t"+($ODrelevant?"relevant":"ignored")+"\\t"+(l??"(unknown)"));' +
       'if($ODrelevant)this.scheduleChange(s==="rename")}',
   },
   {
     name: 'watch-settings-schedule',
-    find: 'if(!this.links)return;if(t)this.links.refreshLinks();if(this.debounceTimer)clearTimeout(this.debounceTimer);',
+    find: 'if(!this.links)return;if(t)this.links.refreshLinks();',
     replace:
       `if(!this.links)return;${OPEN}__owd("schedule\\tsettings\\t"+this.folderPath);` +
-      'if(t)this.links.refreshLinks();if(this.debounceTimer)clearTimeout(this.debounceTimer);',
+      'if(t)this.links.refreshLinks();',
   },
   {
     name: 'watch-tree-schedule',

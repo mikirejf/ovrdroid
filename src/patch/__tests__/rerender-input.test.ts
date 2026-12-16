@@ -28,7 +28,6 @@ interface Hooks {
 }
 
 const HEAD = 'a8.displayName="InputLine";';
-const TAIL = 'function Hc({';
 
 function input(): string {
   return 'input';
@@ -49,8 +48,7 @@ function jsx(type: Rendered['type'], props: InputProps): Rendered {
 function wrapperBody(): string {
   const { replace } = patchNamed(rerenderPatches, 'chat-input-stable');
   expect(replace.startsWith(HEAD)).toBe(true);
-  expect(replace.endsWith(TAIL)).toBe(true);
-  return replace.slice(HEAD.length, -TAIL.length);
+  return replace.slice(HEAD.length);
 }
 
 function mounted() {

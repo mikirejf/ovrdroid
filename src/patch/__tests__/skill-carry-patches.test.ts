@@ -220,7 +220,21 @@ describe('an automatic compaction that keeps the newest messages', () => {
   });
 });
 const STOCK_NOTICE =
-  /return`(?<template>\$\{[\w$]+\}\nSkills provide[^`]*?\n<\/skill>\n\$\{[\w$]+\})/u;
+  /return`(?<template>\$\{[\w$]+\}\n(?:Skills provide|\$\{[\w$]+\([\w$]+\)\}\n<skill )[^`]*?\n<\/skill>\n\$\{[\w$]+\})/u;
+const STOCK_INSTRUCTION =
+  /function [\w$]+\((?<name>[\w$]+)\)\{return`(?<sentence>Skills provide[^`]*)`\}/u;
+
+function noticeTemplate(source: string): string {
+  const template = STOCK_NOTICE.exec(source)?.groups?.['template'] ?? '';
+  const instruction = STOCK_INSTRUCTION.exec(source)?.groups;
+  if (instruction === undefined) {
+    return template;
+  }
+  const { name = '', sentence = '' } = instruction;
+  return template.replace(/\$\{[\w$]+\((?<argument>[\w$]+)\)\}/u, (_call, argument: string) =>
+    sentence.replaceAll(`\${${name}}`, `\${${argument}}`),
+  );
+}
 
 function filled(template: string, values: readonly string[]): string {
   const holes: string[] = [];
@@ -236,7 +250,7 @@ const { rebasedNamed } = shipped(skillCarryPatches);
 
 describe.skipIf(stock === undefined)('the shipped source', () => {
   test('the notice Droid writes for a typed skill is the one the payload carries', () => {
-    const template = STOCK_NOTICE.exec(stockText)?.groups?.['template'] ?? '';
+    const template = noticeTemplate(stockText);
     const written = filled(template, [
       OPEN,
       'rhyme',

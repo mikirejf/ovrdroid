@@ -6,7 +6,9 @@ const DIFF_STATS_METHOD =
   'if($ODhead.ok&&$ODhead.stdout){' +
   'let $ODfork=await f($ODcwd,"git",["merge-base",$ODhead.stdout,"HEAD"]);' +
   '$ODbase=$ODfork.ok&&$ODfork.stdout?$ODfork.stdout:$ODhead.stdout}' +
-  'let $ODdiff=await f($ODcwd,"git",["diff","--shortstat",$ODbase,"--"]);' +
+  'let $ODformat=vn()?void 0:await f($ODcwd,"git",["rev-parse","--show-object-format"]),' +
+  '$ODattr=$ODformat?["--attr-source="+kTe(Object.values(OXe).find(($ODk)=>$ODformat.ok&&$ODk===$ODformat.stdout))]:[],' +
+  '$ODdiff=await f($ODcwd,"git",[...$ODattr,"diff","--shortstat",$ODbase,"--"]);' +
   'if(!$ODdiff.ok)return{};' +
   'let $ODadd=$ODdiff.stdout.match("([0-9]+) insertion"),$ODdel=$ODdiff.stdout.match("([0-9]+) deletion");' +
   'return{additions:$ODadd?+$ODadd[1]:0,deletions:$ODdel?+$ODdel[1]:0}}';
@@ -28,7 +30,9 @@ export const diffStatsPatches: readonly Patch[] = [
   {
     name: 'diff-stats-without-pr',
     find: 'return this.lookupFailing=!0,this.publish(this.takeStaleFound(t)??{status:"error"},t);case"absent":return this.lookupFailing=!1,this.lastFound=null,this.publish({status:"not-found"},t);default:return re(s)}}takeStaleFound(',
-    lookups: ['await f(u,"git",["diff","--shortstat",'],
+    lookups: [
+      `u=vn()?void 0:await f(n,"git",["rev-parse","--show-object-format"]),h=u&&[\`--attr-source=\${kTe(Object.values(OXe).find((b)=>u.ok&&b===u.stdout))}\`]`,
+    ],
     replace:
       'return this.lookupFailing=!0,this.$ODpublishWithStats(this.takeStaleFound(t)??{status:"error"},t);' +
       'case"absent":return this.lookupFailing=!1,this.lastFound=null,this.$ODpublishWithStats({status:"not-found"},t);' +

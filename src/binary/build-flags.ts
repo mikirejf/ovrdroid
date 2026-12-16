@@ -8,5 +8,6 @@ export const BUILD_FLAGS = [
   '--format=esm',
   '--minify',
   '--target=bun',
+  '--external=react-devtools-core',
   '--asset-naming=[name].[ext]',
 ] as const;

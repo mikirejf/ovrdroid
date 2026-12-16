@@ -15,7 +15,7 @@ export const inkFramePatches: readonly Patch[] = [
   {
     name: 'ink-frame-wrap-cache',
     find: WRAP_LINE,
-    lookups: ['Gg=(e,i,l)=>{if(e==="")return[];'],
+    lookups: ['Gg=(e,a,l,g)=>{if(e==="")return[];'],
     replace: `p=(($ODm)=>{let $ODe=$ODm.get(h);if($ODe!==void 0&&$ODe.width===i)return $ODe.lines;let $ODl=_n(h,i,{trim:!1,hard:!0,wordWrap:!1}).split("\\n");if($ODm.size>=${WRAP_CACHE_ENTRIES})$ODm.clear();return $ODm.set(h,{width:i,lines:$ODl}),$ODl})(Gg.$ODwraps??=new Map)`,
   },
 ];

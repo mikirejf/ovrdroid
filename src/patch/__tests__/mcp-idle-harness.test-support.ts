@@ -151,7 +151,6 @@ export class HubWorld {
       eqT: JSON.stringify,
       vr: { default: { isEqual: isDeepStrictEqual } },
       mV: ignore,
-      pV: () => false,
       L0e: ignore,
       SB: Error,
       Tr: TypeError,

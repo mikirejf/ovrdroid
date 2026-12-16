@@ -61,7 +61,7 @@ function fileEventOf(host: Host, written: string[]): MemberEvent {
     MemberEvent
   >(
     ['process', 'require', 'performance', '$r', 'host'],
-    `return (function(){return {${patch?.replace ?? ''}}.onMemberEvent}).call(host)`,
+    `return (function(){return {onMemberEvent:(s,l)=>{${patch?.replace ?? ''}}.onMemberEvent}).call(host)`,
   )(
     { env: { [WATCH_VARIABLE]: 'watch.tsv' } },
     () => fileSystem,

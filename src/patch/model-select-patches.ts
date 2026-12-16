@@ -27,10 +27,9 @@ export const modelSelectPatches: readonly Patch[] = [
   },
   {
     name: 'model-picker-search-selects-top-match',
-    find: 'hasSearchRegion:!0,anchorKey:V1==="spec"&&X&&q?"clear-spec-model":T2?"fusion":!J2?null:',
+    find: 'anchorKey:V1==="spec"&&X&&q?"clear-spec-model":T2?"fusion":!J2?null:',
     lookups: ['searchValue:u2,onSearchChange:d4,searchPlaceholder:"Filter models..."'],
-    replace:
-      'hasSearchRegion:!0,anchorKey:u2.trim()?null:V1==="spec"&&X&&q?"clear-spec-model":T2?"fusion":!J2?null:',
+    replace: 'anchorKey:u2.trim()?null:V1==="spec"&&X&&q?"clear-spec-model":T2?"fusion":!J2?null:',
   },
   {
     name: 'status-line-stays-mounted-under-menu',

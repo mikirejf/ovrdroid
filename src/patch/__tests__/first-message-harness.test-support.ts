@@ -10,6 +10,7 @@ import { scoped, scopeOver } from './session-mention-scope.test-support.ts';
 
 const NAMES = [
   'first-message-shows-at-once',
+  'first-message-shows-at-once-keeps-handle',
   'escape-twice-stops-turn',
   'escape-twice-reaches-stop',
 ] as const;
@@ -81,8 +82,8 @@ interface Message {
 
 interface Content {
   text: string;
-  images?: readonly ImageAttachment[];
-  files?: readonly Attachment[];
+  images?: readonly ImageAttachment[] | undefined;
+  files?: readonly Attachment[] | undefined;
 }
 
 interface ImageAttachment {
@@ -99,6 +100,38 @@ interface Attachment {
 
 interface SendOptions extends Omit<Content, 'text'> {
   queuePlacement?: string;
+}
+
+interface Optimistic extends Content {
+  requestId: string;
+  messageId: string;
+  queuePlacement: string;
+  role?: string;
+}
+
+interface Handle {
+  remove: () => void;
+  isConfirmed: () => boolean;
+}
+
+function addOptimistic(
+  manager: FakeManager | null | undefined,
+  message: Optimistic,
+): Handle | undefined {
+  if (manager?.getDroidWorkingState() !== 'idle' || message.queuePlacement !== 'end_of_turn') {
+    return undefined;
+  }
+  const { requestId, text, images, files } = message;
+  manager.addOptimisticMessage(requestId, {
+    id: message.messageId,
+    content: { text, images, files },
+  });
+  return {
+    remove: () => {
+      manager.removeOptimisticMessage(requestId);
+    },
+    isConfirmed: () => manager.getOptimisticMessage(requestId) === undefined,
+  };
 }
 
 interface SendInput extends SendOptions {
@@ -275,7 +308,7 @@ export function sendWorld(sites: Sites, managers: Map<string, FakeManager>): Sen
       },
     ],
     [named('cT'), (placement: string | undefined) => placement ?? 'end_of_turn'],
-    [named('u3'), (content: Content) => content],
+    [named('SLe'), addOptimistic],
     [failure('log'), () => null],
     [failure('describe'), (error: Error) => error.message],
     [failure('plain'), (error: Error) => error.message],

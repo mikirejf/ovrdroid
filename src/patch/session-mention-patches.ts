@@ -124,7 +124,7 @@ const PICKER_LOOKUP = 'class uu{workingDirectory;search;constructor(';
 const FILE_COMPLETION =
   'static completeFilePath({sent:y,cursorPosition:E,selectedSuggestion:Q,readsTags:W}){';
 
-const SUGGESTIONS_DEPS = '[Wa,Ba,Yi,Mt,qt,Zt.status,Nn,_e,Pe,Ko,Aj,On,cs]';
+const SUGGESTIONS_DEPS = '[Wa,Ba,Yi,Mt,qt,Zt,Nn,_e,Pe,Ko,Aj,On,cs]';
 
 const CLEAR_PATH_SUGGESTIONS = 'Yi(),Iq.current=null';
 

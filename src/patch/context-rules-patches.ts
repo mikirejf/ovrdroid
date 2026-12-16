@@ -30,7 +30,8 @@ export const contextRulesPatches: readonly Patch[] = [
     name: 'cursor-rules-join-agents-md',
     find: 'async function Ge(e){let{guidelines:t,skipped:i,complete:n}=await Ae(await Hve({startPath:e,surface:"project"})),{blocks:s,includedFilePaths:a}=H(t,"coding_guidelines",',
     lookups: [
-      'import tt from"fs";import Q from"os";import K from"path"',
+      'import tt from"fs";import Q from"os";',
+      'import K from"path";',
       'findSessionGitRoot(){let r=En(this.cwd);',
     ],
     replace: `${ALWAYS_APPLY}${RULES_LOADER}async function Ge(e){let{guidelines:t,skipped:i,complete:n}=await Ae(await Hve({startPath:e,surface:"project"}).then(async($ODlisted)=>({...$ODlisted,guidelines:[...$ODlisted.guidelines,...await $ODrules(e)]}))),{blocks:s,includedFilePaths:a}=H(t,"coding_guidelines",`,

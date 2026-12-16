@@ -19,12 +19,12 @@ export const usagePatches: readonly Patch[] = [
   },
   {
     name: 'cache-usage-log',
-    find: 'if(!this.currentSessionId)return;let b=s===this.currentSessionId?',
-    lookups: ['commitTurnTokenUsage(t,{sessionId:s,modelId:m,'],
+    find: 'if(!this.currentSessionId)return;let b=s===this.currentSessionId',
+    lookups: ['commitTurnTokenUsage(t,q){let{sessionId:s,modelId:m,'],
     replace:
       'if(!this.currentSessionId)return;' +
       `if(!t.odWarm){${USAGE_LOG_OPEN}__odUsage({t:Date.now(),s:this.currentSessionId,m:m,in:t.inputTokens,cr:t.cacheReadTokens,cw:t.cacheCreationTokens,out:t.outputTokens,th:t.thinkingTokens})}` +
-      'let b=s===this.currentSessionId?',
+      'let b=s===this.currentSessionId',
   },
   {
     name: 'cache-miss-usage-log',

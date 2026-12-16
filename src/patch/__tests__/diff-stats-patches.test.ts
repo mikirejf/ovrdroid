@@ -58,7 +58,7 @@ const THEME = { gitAdditions: 'green', gitDeletions: 'red' };
 
 function diffSays(stdout: string | null): Runner {
   return (_cwd, _command, args) =>
-    stdout !== null && args[0] === 'diff'
+    stdout !== null && args.includes('diff')
       ? { ok: true, stdout, stderr: '' }
       : { ok: false, stdout: '', stderr: 'fatal' };
 }
@@ -66,12 +66,24 @@ function diffSays(stdout: string | null): Runner {
 const FAKE_STATS = diffSays(' 1 file changed, 4 insertions(+), 2 deletions(-)');
 const BROKEN = diffSays(null);
 
-function serviceOver(runner: Runner, methods: string): Service {
-  const build = payloadFunction<[Runner, (value: never) => never], ServiceClass>(
-    ['f', 're'],
-    `return class{${SERVICE_FIELDS}${methods}}`,
+const OBJECT_FORMATS = { sha1: 'sha1', sha256: 'sha256' };
+
+function emptyTree(format: string | undefined): string {
+  return format === undefined ? '..' : `empty-${format}`;
+}
+
+function serviceOver(runner: Runner, methods: string, onMachine = true): Service {
+  const build = payloadFunction<
+    [Runner, (value: never) => never, () => boolean, typeof emptyTree, typeof OBJECT_FORMATS],
+    ServiceClass
+  >(['f', 're', 'vn', 'kTe', 'OXe'], `return class{${SERVICE_FIELDS}${methods}}`);
+  const Class = build(
+    runner,
+    (value) => value,
+    () => onMachine,
+    emptyTree,
+    OBJECT_FORMATS,
   );
-  const Class = build(runner, (value) => value);
   return new Class();
 }
 
@@ -114,6 +126,43 @@ describe('what the service publishes when no PR is found', () => {
 
     expect(service.published).toEqual([recent]);
     expect(calls).toEqual([]);
+  });
+
+  test('on the machine it diffs with the repository attributes, as stock does', async () => {
+    const calls: string[][] = [];
+    const runner: Runner = (cwd, command, args) => {
+      calls.push(args);
+      return FAKE_STATS(cwd, command, args);
+    };
+    await serviceOver(runner, APPLY_OUTCOME).applyOutcome(CWD, { status: 'absent' });
+
+    expect(calls.find((args) => args.includes('diff'))).toEqual([
+      'diff',
+      '--shortstat',
+      'HEAD',
+      '--',
+    ]);
+  });
+
+  test('off the machine it ignores repository attributes, as stock does', async () => {
+    const calls: string[][] = [];
+    const runner: Runner = (cwd, command, args) => {
+      calls.push(args);
+      return args[0] === 'rev-parse'
+        ? { ok: true, stdout: 'sha256', stderr: '' }
+        : FAKE_STATS(cwd, command, args);
+    };
+    const service = serviceOver(runner, APPLY_OUTCOME, false);
+    await service.applyOutcome(CWD, { status: 'absent' });
+
+    expect(calls.find((args) => args.includes('diff'))).toEqual([
+      '--attr-source=empty-sha256',
+      'diff',
+      '--shortstat',
+      'HEAD',
+      '--',
+    ]);
+    expect(service.published).toEqual([{ status: 'not-found', additions: 4, deletions: 2 }]);
   });
 
   test('a lookup overtaken by a newer one while counting publishes nothing', async () => {

@@ -89,6 +89,10 @@ const SEND_WAIT_FOR_SESSION =
 const SEND_SESSION_MANAGER =
   'let M3=ne.message,st=be.getSessionStateManager(),N3=st.getSessionManager(V3)';
 
+const SEND_OPTIMISTIC_HEAD = 'F3=cT(ne.queuePlacement);y2=SLe(';
+
+const SEND_OPTIMISTIC = `${SEND_OPTIMISTIC_HEAD}N3,{requestId:e2,messageId:R2,text:M3,`;
+
 export const patches: readonly Patch[] = [
   {
     name: 'kitty-probe-timeout',
@@ -196,20 +200,21 @@ export const patches: readonly Patch[] = [
   {
     name: 'first-message-shows-at-once',
     find: `n3=P2??A1.current;${SEND_WAIT_FOR_SESSION}${SEND_SESSION_MANAGER},`,
-    lookups: [
-      'F3=cT(ne.queuePlacement);if(I3&&F3==="end_of_turn"){let Ut=u3({text:M3,images:ne.images,files:ne.files})',
-      'e2=ne.requestId??x2?.requestId??pt(),R2=ne.messageId??x2?.messageId??pt(),y2',
-    ],
+    lookups: [SEND_OPTIMISTIC],
     replace:
-      'n3=P2??A1.current,$ODe=null;if(!n3&&cT(ne.queuePlacement)==="end_of_turn"){' +
-      'let $ODm=Qe?be.getSessionStateManager().getSessionManager(Qe):null;' +
-      'if($ODm&&$ODm.getDroidWorkingState()==="idle"){let $ODi=$ODm.getStore().getInteractionMode();' +
-      '$ODm.addOptimisticMessage(e2,{id:R2,role:ne.role??"user",content:u3({text:ne.message,images:ne.images,files:ne.files}),' +
-      'createdAt:Date.now(),updatedAt:Date.now(),...$ODi&&{interactionMode:$ODi},...ne.visibility&&{visibility:ne.visibility}}),' +
-      '$ODm.setThinking(),$ODe=$ODm,y2={remove:()=>{$ODm.removeOptimisticMessage(e2);' +
-      'if($ODm.getDroidWorkingState()==="thinking")$ODm.stopStreaming()},isConfirmed:()=>$ODm.getOptimisticMessage(e2)===void 0}}}' +
+      'n3=P2??A1.current,$ODe=null;if(!n3&&Qe){' +
+      'let $ODm=be.getSessionStateManager().getSessionManager(Qe),' +
+      '$ODh=SLe($ODm,{requestId:e2,messageId:R2,text:ne.message,images:ne.images,files:ne.files,' +
+      'queuePlacement:cT(ne.queuePlacement),role:ne.role,visibility:ne.visibility});' +
+      'if($ODh)$ODm.setThinking(),$ODe=$ODm,y2={remove:()=>{$ODh.remove();' +
+      'if($ODm.getDroidWorkingState()==="thinking")$ODm.stopStreaming()},isConfirmed:$ODh.isConfirmed}}' +
       `${SEND_WAIT_FOR_SESSION}${SEND_SESSION_MANAGER};` +
       'if($ODe&&$ODe!==N3)y2?.remove(),y2=void 0;let ',
+  },
+  {
+    name: 'first-message-shows-at-once-keeps-handle',
+    find: SEND_OPTIMISTIC_HEAD,
+    replace: SEND_OPTIMISTIC_HEAD.replace('y2=SLe(', 'y2=y2??SLe('),
   },
   {
     name: 'live-reply-shows-every-line',
@@ -238,13 +243,6 @@ export const patches: readonly Patch[] = [
     lookups: ['lL=g(async()=>{let ke=Eo?eu(Eo)?.getQueuedMessages()'],
     replace:
       'if(lo&&lo.getDroidWorkingState()!=="idle"&&(await lL(),lo.getDroidWorkingState()!=="idle"))return!1}catch(Ct){n("[App] Failed to read session state for rewind gate"',
-  },
-  {
-    name: 'rewind-sees-current-stop',
-    find: 'return yr.openPane({kind:"rewind",payload:{options:rt}}),!0},[wi,yr,it,sr,kn,bx,Vn]);',
-    lookups: ['lL=g(async()=>{let ke=Eo?eu(Eo)?.getQueuedMessages()'],
-    replace:
-      'return yr.openPane({kind:"rewind",payload:{options:rt}}),!0},[wi,yr,it,sr,kn,bx,Vn,lL]);',
   },
   {
     name: 'mcp-servers-start-together',

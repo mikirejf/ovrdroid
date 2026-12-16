@@ -76,13 +76,13 @@ export const rerenderPatches: readonly Patch[] = [
   },
   {
     name: 'chat-input-stable',
-    find: 'a8.displayName="InputLine";function Hc({',
+    find: 'a8.displayName="InputLine";',
     lookups: [
       'var a8=SA(s8,(f,y)=>{',
       'To=b({showSuggestions:',
       't(E0,{id:"ChatInput",children:t(Hc,{',
     ],
-    replace: `a8.displayName="InputLine";${CHAT_INPUT_WRAPPER}function Hc({`,
+    replace: `a8.displayName="InputLine";${CHAT_INPUT_WRAPPER}`,
   },
   {
     name: 'chat-input-stable-use',

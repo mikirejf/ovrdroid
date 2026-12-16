@@ -40,7 +40,7 @@ export const TABLES =
 
 export const HOOKS_SHOW =
   'function $ODhooksShow($ODh){' +
-  'if($ODh===void 0||uD($ODh))return!1;let $ODshow=f().getShowHookOutput();' +
+  'if($ODh===void 0||uD(QS($ODh)))return!1;let $ODshow=f().getShowHookOutput();' +
   'return j8($ODh.before,$ODshow)||j8($ODh.after,$ODshow)}';
 
 export const RUN_CALLS =
@@ -165,7 +165,7 @@ const HISTORY_SEGMENT_HEAD =
   'hookRowsShown:B,showThinking:H=!1,images:V,onPageHeight:q})=>{let K=S(null),Q=S(new Map),Z=sY(V),e1=t2(),';
 
 const HISTORY_UNIT_CALL =
-  'Qs(ic(UB(C.messages)),{includeHeader:!1,reskin:!0,view:{kind:"chat",showThinking:H},images:V,toolOutputMode:P,hookRowsShown:B,shellSearchDialect:e1})';
+  'Qs(ic(UB(C.messages)),{includeHeader:!1,reskin:!0,view:{kind:"chat",showThinking:H},images:V,toolOutputMode:P,hookRowsShown:B,rowsOpen:!1,shellSearchDialect:e1})';
 
 const HISTORY_UNITS_DEPS = '[B,V,Z,C.messages,e1,H,P]';
 
@@ -243,8 +243,9 @@ export const stackedViewPatches: readonly Patch[] = [
       'return iD(g,y,void 0,v.showThinking,v)}',
       'function Jxe(g,y){let S=g.toolInput;if(!S)return null;switch(g.toolName){case"Read":',
       'var tbe=6;function zW(g,y){return Gc(he(g),y)}',
-      'if(!j8(g,f().getShowHookOutput()))return 0;',
-      'function uD(g){if(!g)return!1;return(Array.isArray(g)?g:QS(g)).some((S)=>S.hookStatus==="executing")}',
+      'function dB(g){return j8(g,f().getShowHookOutput())}',
+      'function QS(g){return g?[...g.before,...g.after]:[]}',
+      'function uD(g){return g.some((S)=>S.hookStatus==="executing")}',
       'function cbe(g){let y=g.map((S)=>Xw({status:S.status,result:S.result,isError:S.isError,executionPhase:S.executionPhase}));',
       'function LA(g,y){if(y===1)return g;if(g==="search")return"searches";',
       're=oe?.name??Uu(v)',

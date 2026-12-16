@@ -17,13 +17,13 @@ const SCRIPT_ONLY_SECTION_STEERED_PREFIX = [
 ].join('\\n');
 
 const TODO_BATCH_RULE = [
-  `TodoWrite MUST go out in the SAME message as at least one action tool \${RF} whenever a next action exists. Never spend a turn on TodoWrite alone.`,
-  '- Starting work: emit the list AND your first exploration or action tool together, in one message.',
+  `Emit TodoWrite in the same message as at least one action tool \${RF} whenever a next action exists rather than spending a turn on TodoWrite alone.`,
+  '- Starting work: emit the list and your first exploration or action tool together in one message.',
 ].join('\n');
 
 const TODO_BATCH_RULE_NEUTRAL = [
-  'TodoWrite MUST go out in the SAME message as at least one other tool call that does the next action (in script mode, a Script) whenever a next action exists. Never spend a turn on TodoWrite alone.',
-  '- Starting work: emit the list AND your first exploration or action call together, in one message.',
+  'Emit TodoWrite in the same message as at least one other tool call that does the next action (in script mode, a Script) whenever a next action exists rather than spending a turn on TodoWrite alone.',
+  '- Starting work: emit the list and your first exploration or action call together in one message.',
 ].join('\n');
 
 export const toolSurfacePatches: readonly Patch[] = [

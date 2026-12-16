@@ -134,7 +134,7 @@ export const compactionPatches: readonly Patch[] = [
     find: `${STOCK_SEND_HEAD}${STOCK_SEND_BODY}`,
     lookups: [
       'g=ta({emitLlmRetryStatus:!0})',
-      'customInstructions:k,contextLimitFallbackModelId:E,onModelRequest:y,',
+      'signal:S,customInstructions:k,contextLimitFallbackModelId:',
       'return async function({messages:s,sessionId:r,',
     ],
     replace: `$ODfirst=!0,${REUSE},${STOCK_SEND_HEAD}if($ODfirst){$ODfirst=!1;let $ODdone=await $ODreuse(W);if($ODdone)return $ODdone}${STOCK_SEND_BODY}`,

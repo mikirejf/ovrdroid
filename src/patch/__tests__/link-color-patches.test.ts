@@ -75,9 +75,9 @@ function stubNamesOf(inlineSource: string): string[] {
     /[=&](?<url>[\w$]+)\([\w$]+\),[\w$]+=[\w$]+\.terminalLinksSupported&&[\w$]+\?(?<terminalLink>[\w$]+)\(/u,
     'link target helpers',
   );
-  const { plainText } = captured(
+  const { sameLink, plainText } = captured(
     inlineSource,
-    /&&![\w$]+\([\w$]+,(?<plainText>[\w$]+)\([\w$]+\)\)\)/u,
+    /&&!(?<sameLink>[\w$]+)\([\w$]+,(?<plainText>[\w$]+)\([\w$]+\)\)\)/u,
     'segment text reader',
   );
   const { math } = captured(
@@ -86,12 +86,14 @@ function stubNamesOf(inlineSource: string): string[] {
     'math converter',
   );
   const { renames } = rebased();
-  return [segment, renames['ys'] ?? 'ys', url, terminalLink, plainText, math].map((name) => {
-    if (name === undefined) {
-      throw new Error('a stub name was not captured');
-    }
-    return name;
-  });
+  return [segment, renames['ys'] ?? 'ys', url, terminalLink, plainText, math, sameLink].map(
+    (name) => {
+      if (name === undefined) {
+        throw new Error('a stub name was not captured');
+      }
+      return name;
+    },
+  );
 }
 
 function renderFrom(inlineSource: string): Render {
@@ -108,6 +110,7 @@ function renderFrom(inlineSource: string): Render {
       () => null,
       (segments: Segment[]) => string,
       () => null,
+      (url: string, text: string) => boolean,
     ],
     (nodes: Node[], context: Context) => Builder
   >(
@@ -121,6 +124,7 @@ function renderFrom(inlineSource: string): Render {
     () => null,
     (segments) => segments.map((segment) => segment.text).join(''),
     () => null,
+    (url, text) => url === text || url === `http://${text}` || url === `mailto:${text}`,
   );
   const context: Context = {
     parentColor: BODY,

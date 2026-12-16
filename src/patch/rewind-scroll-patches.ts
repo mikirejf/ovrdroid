@@ -71,11 +71,11 @@ const SEEK_API =
 
 const APP_HOOK = 'exitTranscriptHistory:Zu,recordTranscriptHistoryPageHeight:nRe,maxRows:rRe}=qve(';
 
-const MENU_CONTEXT = 'onRewindSelect:(He)=>{Sb(He)},';
+const MENU_CONTEXT = 'onRewindSelect:Sb,';
 
 const MENU_CONTEXT_DEPS = 'onFolderTrustSettle:vK}),[';
 
-const MENU_PANE = 'onSelect:(B)=>{A.onRewindSelect(B),E()},onCancel:E})';
+const MENU_PANE = 'onSelect:(B)=>{A.onRewindSelect(B),E()},onCancel:D})';
 
 const MENU =
   'function ag1({options:g,onSelect:y,onCancel:E,paneHeight:A}){let{t:D}=Y(),[B,V]=_(0),' +
@@ -175,7 +175,7 @@ export const rewindScrollPatches: readonly Patch[] = [
     find: MENU_PANE,
     replace:
       'odOnSeek:A.odRewindSeek,odOnEnd:A.odRewindEnd,' +
-      'onSelect:(B)=>{A.odRewindEnd?.(),A.onRewindSelect(B),E()},onCancel:()=>{A.odRewindEnd?.(),E()}})',
+      'onSelect:(B)=>{A.odRewindEnd?.(),A.onRewindSelect(B),E()},onCancel:()=>{A.odRewindEnd?.(),D()}})',
   },
   {
     name: 'rewind-menu-moves-history',

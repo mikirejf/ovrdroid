@@ -98,8 +98,8 @@ export const codeCopyPatches: readonly Patch[] = [
   },
   {
     name: 'code-copy-no-break-space-printed-plain',
-    find: 't+=i.text,r=i.style,a=i.url,o=i.document}',
-    replace: `t+=i.text.replaceAll(${NO_BREAK_SPACE_ESCAPE}," "),r=i.style,a=i.url,o=i.document}`,
+    find: 't+=i.text,r=i.style,a=i.url,',
+    replace: `t+=i.text.replaceAll(${NO_BREAK_SPACE_ESCAPE}," "),r=i.style,a=i.url,`,
   },
   {
     name: 'code-copy-text-wrap-context',

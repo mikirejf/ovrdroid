@@ -26,6 +26,10 @@ function refuseHostControlled(entries: [string, string][]) {
 }
 
 export const HUB_STAND = {
+  pUe: () => false,
+  ro: () => false,
+  Bt: Error,
+  kt: { ConnectionClosed: 'CONNECTION_CLOSED' },
   _t: bareRecord,
   qU: McpServerChangedSinceApprovalError,
   e6e: refuseHostControlled,
