@@ -149,7 +149,7 @@ export class HubWorld {
         freshness === undefined ||
         (freshness.cacheable && performance.now() < freshness.expiresAtMonotonicMs),
       eqT: JSON.stringify,
-      vr: { default: { isEqual: isDeepStrictEqual } },
+      vr: isDeepStrictEqual,
       mV: ignore,
       L0e: ignore,
       SB: Error,

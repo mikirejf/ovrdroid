@@ -24,48 +24,11 @@ const MARKER_PREFIX = 'globalThis.__ovrdroid="';
 const DIGEST_LENGTH = 12;
 const DIGEST_PATTERN = /^[0-9a-f]+$/u;
 
-export const CONSTRUCTOR_BINDS: readonly string[] = [
-  'parse',
-  'safeParse',
-  'parseAsync',
-  'safeParseAsync',
-  'spa',
-  'refine',
-  'refinement',
-  'superRefine',
-  'optional',
-  'nullable',
-  'nullish',
-  'array',
-  'promise',
-  'or',
-  'and',
-  'transform',
-  'brand',
-  'default',
-  'catch',
-  'describe',
-  'pipe',
-  'readonly',
-  'isNullable',
-  'isOptional',
-];
+export const ZOD_CONSTRUCTOR = 'constructor(r){this._def=r,we(this)}';
 
-export const LAZY_METHODS: readonly string[] = CONSTRUCTOR_BINDS.filter((name) => name !== 'spa');
-
-const STANDARD_SCHEMA =
-  'this["~standard"]={version:1,vendor:"zod",validate:(r)=>this["~validate"](r)}';
-
-const OWN_METHOD =
-  '$ODown=($ODo,$ODk,$ODv)=>(Object.defineProperty($ODo,$ODk,{value:$ODv,writable:!0,enumerable:!0,configurable:!0}),$ODv)';
-
-const LAZY_GET =
-  'get(){return Object.hasOwn(this,"_def")?$ODown(this,$ODk,$ODfn.bind(this)):$ODfn}';
-
-const LAZY_SET =
-  'set($ODv){Object.hasOwn(this,"_def")?$ODown(this,$ODk,$ODv):$ODlazy(this,$ODk,$ODv)}';
-
-const LAZY_ACCESSORS = `static{let $ODp=this.prototype,${OWN_METHOD},$ODlazy=($ODo,$ODk,$ODfn)=>Object.defineProperty($ODo,$ODk,{configurable:!0,${LAZY_GET},${LAZY_SET}});${JSON.stringify(LAZY_METHODS)}.forEach(($ODk)=>$ODlazy($ODp,$ODk,$ODp[$ODk])),$ODlazy($ODp,"spa",$ODp.safeParseAsync)}`;
+const ZOD_SCAN_ONCE =
+  'constructor(r){this._def=r;let $ODp=Object.getPrototypeOf(this),$ODclean=we.$ODclean??=new WeakSet;' +
+  'if($ODclean.has($ODp))return;we(this);if(Reflect.ownKeys(this).length===1)$ODclean.add($ODp)}';
 
 export const NO_PAINT_FALLBACK_MS = 2500;
 
@@ -106,10 +69,8 @@ export const patches: readonly Patch[] = [
   },
   {
     name: 'zod-v3-lazy-bound-methods',
-    find: `constructor(t){this.spa=this.safeParseAsync,this._def=t,${CONSTRUCTOR_BINDS.map(
-      (name) => `this.${name}=this.${name}.bind(this),`,
-    ).join('')}${STANDARD_SCHEMA}`,
-    replace: `${LAZY_ACCESSORS}constructor(t){this._def=t,${STANDARD_SCHEMA}`,
+    find: ZOD_CONSTRUCTOR,
+    replace: ZOD_SCAN_ONCE,
   },
   {
     name: 'model-alias-lookup-set',
@@ -223,9 +184,9 @@ export const patches: readonly Patch[] = [
   },
   {
     name: 'escape-twice-stops-turn',
-    find: 'if(Ss!=="idle"||JC)return V3(),!0;return!1};return Pr.subscribe(Ee,{layer:4})',
+    find: 'if(Ss!=="idle"||JC)return V3(),!0;if(Wv.current)return Wd.dismiss(),!0;return!1};return Pr.subscribe(Ee,{layer:4})',
     replace:
-      'if(Ss!=="idle"||JC){if(Date.now()-(globalThis.__odEscAt??0)<500)return globalThis.__odEscAt=0,V3(),!0;return globalThis.__odEscAt=Date.now(),!0}return!1};return Pr.subscribe(Ee,{layer:4})',
+      'if(Ss!=="idle"||JC){if(Date.now()-(globalThis.__odEscAt??0)<500)return globalThis.__odEscAt=0,V3(),!0;return globalThis.__odEscAt=Date.now(),!0}if(Wv.current)return Wd.dismiss(),!0;return!1};return Pr.subscribe(Ee,{layer:4})',
   },
   {
     name: 'escape-twice-reaches-stop',
@@ -234,8 +195,8 @@ export const patches: readonly Patch[] = [
   },
   {
     name: 'escape-stop-hint-says-twice',
-    find: 'return g.isEscClaimed?"":"(Press ESC to stop)"',
-    replace: 'return g.isEscClaimed?"":"(Esc twice to stop)"',
+    find: 'return p().t("common:recap.pressEscToHide");return"(Press ESC to stop)"}',
+    replace: 'return p().t("common:recap.pressEscToHide");return"(Esc twice to stop)"}',
   },
   {
     name: 'rewind-stops-running-turn',

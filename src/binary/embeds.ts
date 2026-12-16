@@ -10,7 +10,6 @@ import {
   LOADER_JS,
   LOADER_TEXT,
   readModules,
-  readRegion,
 } from './graph.ts';
 import type { RemovedEmbeds } from './removed-embeds.ts';
 import { removedNames } from './removed-embeds.ts';
@@ -43,8 +42,8 @@ function embedsOf(bytes: Uint8Array): Map<string, Module> {
   return embeds;
 }
 
-function decodedText(bytes: Uint8Array, module: Module): string {
-  const stored = bufferOf(readRegion(bytes, module.source));
+function decodedText(module: Module): string {
+  const stored = bufferOf(module.contents);
   if (module.encoding === ENCODING_LATIN1) {
     return stored.toString('latin1');
   }
@@ -91,7 +90,7 @@ export async function stageEmbeds(
 
   await Promise.all(
     staged.map(async ({ specifier, kind, module }) => {
-      const body = kind === 'text' ? decodedText(stock, module) : readRegion(stock, module.source);
+      const body = kind === 'text' ? decodedText(module) : module.contents;
       await Bun.write(path.join(dir, ASSET_DIR, specifier), body);
     }),
   );
@@ -124,9 +123,7 @@ export function assertSameEmbeds(
       reloaded.push(name);
     } else if (module.encoding !== twin.encoding) {
       recoded.push(name);
-    } else if (
-      !bufferOf(readRegion(stock, module.source)).equals(readRegion(rebuilt, twin.source))
-    ) {
+    } else if (!bufferOf(module.contents).equals(twin.contents)) {
       changed.push(name);
     }
   }

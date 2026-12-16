@@ -2,13 +2,22 @@ import { describe, expect, test } from 'bun:test';
 
 import {
   ENCODING_LATIN1,
+  ENCODING_UTF16LE,
   LOADER_FILE,
   LOADER_TEXT,
   readApp,
   readModules,
-  readRegion,
 } from '../graph.ts';
-import { build, chunk, entry, ripgrep, sidecars, skillText, text } from './binary.test-support.ts';
+import {
+  build,
+  buildStored,
+  chunk,
+  entry,
+  ripgrep,
+  sidecars,
+  skillText,
+  text,
+} from './binary.test-support.ts';
 
 describe('readApp', () => {
   test('returns the entry module alone when there are no chunks', () => {
@@ -56,6 +65,14 @@ describe('readApp', () => {
 
     expect(() => readApp(bytes)).toThrow('not a multiple of 52');
   });
+
+  test('refuses an app module stored as anything but latin1', () => {
+    const wide = { ...chunk('chunk-aaaaaaaa.js', 'let b=2;'), encoding: ENCODING_UTF16LE };
+
+    expect(() => readApp(build([entry, wide]))).toThrow(
+      'app module /$bunfs/root/chunk-aaaaaaaa.js carries unexpected text encoding 2',
+    );
+  });
 });
 
 describe('readModules', () => {
@@ -75,9 +92,8 @@ describe('readModules', () => {
     expect(names).toHaveLength(sidecars.length);
   });
 
-  test('points at the bytes of each embedded file', () => {
-    const bytes = build([entry, ...sidecars]);
-    const found = readModules(bytes).map((module) => text(readRegion(bytes, module.source)));
+  test('returns the bytes of each embedded file', () => {
+    const found = readModules(build([entry, ...sidecars])).map((module) => text(module.contents));
 
     expect(found).toEqual(['RIPGREP-BYTES', '# a skill']);
   });
@@ -93,5 +109,48 @@ describe('readModules', () => {
 
   test('returns nothing when the entry point is the only record', () => {
     expect(readModules(build([entry]))).toEqual([]);
+  });
+});
+
+describe('a binary whose contents sit in a content store', () => {
+  const modules = [chunk('chunk-aaaaaaaa.js', 'let b=2;'), entry, ripgrep, skillText];
+
+  test('reads the same app as the plain layout', () => {
+    expect(readApp(buildStored(modules, 1))).toEqual(readApp(build(modules, 1)));
+  });
+
+  test('reads the same embedded files, encodings and loaders as the plain layout', () => {
+    const plain = readModules(build(modules, 1));
+    const stored = readModules(buildStored(modules, 1));
+
+    expect(stored.map(({ name, loader, encoding }) => ({ name, loader, encoding }))).toEqual(
+      plain.map(({ name, loader, encoding }) => ({ name, loader, encoding })),
+    );
+    expect(stored.map((module) => text(module.contents))).toEqual(
+      plain.map((module) => text(module.contents)),
+    );
+  });
+
+  test('refuses a stored encoding when the binary carries no content store', () => {
+    const bytes = build([entry, { ...ripgrep, encoding: 3 }]);
+
+    expect(() => readModules(bytes)).toThrow(
+      'embedded file /$bunfs/root/rg-kc7jt1ak. is in a content store the binary does not carry',
+    );
+  });
+
+  test('refuses an encoding beyond the stored ones', () => {
+    expect(() => readModules(buildStored([entry, { ...ripgrep, encoding: 3 }]))).toThrow(
+      'embedded file /$bunfs/root/rg-kc7jt1ak. carries unknown stored encoding 6',
+    );
+  });
+
+  test('refuses a binary whose content store pointer misses the store', () => {
+    const bytes = buildStored([entry, ripgrep]);
+    const trailerPos = bytes.length - '\n---- Bun! ----\n'.length;
+    const view = new DataView(bytes.buffer);
+    view.setUint32(trailerPos - 32 + 28, 0x80_00 + 0x10_00, true);
+
+    expect(() => readModules(bytes)).toThrow('content store starts with');
   });
 });

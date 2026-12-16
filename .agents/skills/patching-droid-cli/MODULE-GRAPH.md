@@ -1,8 +1,7 @@
 # The Bun standalone module graph
 
-Layout of the structure at the tail of a `bun build --compile` binary, verified against Droid
-0.218.1 through 0.220.0 and against purpose-built tiny binaries. Everything is little-endian and
-every offset inside the graph is relative to `base`. `src/binary/graph.ts` is the parser.
+`src/binary/graph.ts` reads the little-endian graph at the tail of a `bun build --compile`
+binary. Graph offsets are relative to `base`; stored contents use an entry index instead.
 
 ## Parsing
 
@@ -21,8 +20,10 @@ every offset inside the graph is relative to `base`. `src/binary/graph.ts` is th
   `5` is a file sidecar (ripgrep, dylibs, sounds), `13` is a text sidecar (skill markdown;
   encoding `1` latin1, `2` UTF-16LE).
 
-Every JS source starts with `// @bun @bytecode\n`. That header also appears in the binary as
-interned data, so scanning for it finds decoys; the graph gives the exact ranges.
+- For encodings `3`–`5`, subtract 3 for the decoded encoding. `contents_off` indexes the `BGV2`
+  store, not the graph bytes. Flag bit 15 puts its pointer after the optional records following
+  the module table. Use `src/binary/content-store.ts` to decode the block before slicing the entry.
+  Searching the binary for `// @bun @bytecode\n` misses compressed sources and finds decoys.
 
 ## The cache key, and why not to touch it
 
@@ -38,7 +39,7 @@ and changes nothing. Regenerate the blob by rebuilding instead.
 
 ```bash
 bun build --compile --bytecode --splitting --format=esm --minify --target=bun \
-  --asset-naming=[name].[ext] entry.js --outfile rebuilt
+  --external=react-devtools-core --asset-naming=[name].[ext] entry.js --outfile rebuilt
 ```
 
 - `--format=esm` is forced: the Droid bundle uses top-level await, which CJS bytecode rejects.

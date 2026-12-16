@@ -38,6 +38,7 @@ interface HintState {
   isInterruptPending?: boolean;
   isStartingNewSession?: boolean;
   isEscClaimed?: boolean;
+  isWritingRecap?: boolean;
 }
 
 interface NewSessionOptions {
@@ -114,17 +115,19 @@ describe.skipIf(stockDroid === undefined)('core patches on stock source', () => 
     },
   );
 
-  test('the stop hint still respects waiting and Esc ownership', () => {
+  test('the stop hint still respects waiting, Esc ownership and the recap', () => {
     const { rebase, text } = site('escape-stop-hint-says-twice');
     const at = text.indexOf(rebase.replace);
     const start = text.lastIndexOf('function ', at);
     const open = text.indexOf('{', start);
+    const translate = { t: (key: string) => `t:${key}` };
     const hint = evaluate<(state: HintState) => string>(
       text.slice(start, blockEnd(text, open) + 1),
-      new Map(),
+      new Map<string, Stand>([[renamed(rebase)('p'), () => translate]]),
     );
     expect(hint({})).toBe('(Esc twice to stop)');
     expect(hint({ isEscClaimed: true })).toBe('');
+    expect(hint({ isWritingRecap: true })).toBe('t:common:recap.pressEscToHide');
     expect(hint({ isRewindProcessing: true })).toBe('(Please wait)');
     expect(hint({ isInterruptPending: true })).toBe('(Please wait)');
     expect(hint({ isStartingNewSession: true, isEscClaimed: true })).toBe('(Please wait)');

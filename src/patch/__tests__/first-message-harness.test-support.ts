@@ -347,7 +347,8 @@ export function inputEscape(sites: Sites): (counted: boolean) => boolean {
 
 export interface EscapeWorld {
   readonly stops: number[];
-  press: (state: { working: string; pending: boolean }) => boolean;
+  readonly dismissals: number[];
+  press: (state: { working: string; pending: boolean; recap?: boolean }) => boolean;
   lastSwallowedAgo: (ms: number) => void;
   forget: () => void;
 }
@@ -363,6 +364,8 @@ export function escapeWorld(sites: Sites): EscapeWorld {
   const start = window.search(guard);
   const source = arrowAt(window, start);
   const stops: number[] = [];
+  const dismissals: number[] = [];
+  const recap = { current: false };
   const stubs = new Map<string, Stand>([
     [found('is'), (_key: KeyEvent, name: string) => name === 'escape'],
     [found('a'), false],
@@ -372,6 +375,8 @@ export function escapeWorld(sites: Sites): EscapeWorld {
     [found('e'), undefined],
     [found('shell'), { isExecuting: false }],
     [named('V3'), () => stops.push(1)],
+    [named('Wv'), recap],
+    [named('Wd'), { dismiss: () => dismissals.push(1) }],
     ['Date', escapeClock],
   ]);
   const handler = evaluate<(working: string, pending: boolean) => (key: KeyEvent) => boolean>(
@@ -380,7 +385,11 @@ export function escapeWorld(sites: Sites): EscapeWorld {
   );
   return {
     stops,
-    press: ({ working, pending }) => handler(working, pending)({}),
+    dismissals,
+    press: ({ working, pending, recap: showing = false }) => {
+      recap.current = showing;
+      return handler(working, pending)({});
+    },
     lastSwallowedAgo: (ms) => {
       Reflect.set(globalThis, ESCAPE_STAMP, ESCAPE_NOW_MS - ms);
     },

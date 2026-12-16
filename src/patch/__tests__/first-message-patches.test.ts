@@ -137,6 +137,21 @@ describe.skipIf(sites === undefined)('escape-twice-stops-turn', () => {
     expect(world.stops).toEqual([1]);
   });
 
+  test('one Esc while idle still hides the recap, and stops nothing', () => {
+    const world = escapeWorld(shipped());
+    world.forget();
+    expect(world.press({ working: 'idle', pending: false, recap: true })).toBe(true);
+    expect(world.dismissals).toEqual([1]);
+    expect(world.stops).toEqual([]);
+  });
+
+  test('a running turn takes the Esc before the recap does', () => {
+    const world = escapeWorld(shipped());
+    world.forget();
+    expect(world.press({ ...working, recap: true })).toBe(true);
+    expect(world.dismissals).toEqual([]);
+  });
+
   test('a second Esc after half a second only starts a new count', () => {
     const world = escapeWorld(shipped());
     world.lastSwallowedAgo(500);

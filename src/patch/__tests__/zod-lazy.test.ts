@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 
-import { CONSTRUCTOR_BINDS, LAZY_METHODS, patches } from '../patches.ts';
+import { patches, ZOD_CONSTRUCTOR } from '../patches.ts';
+import { STOCK_ZOD_BINDING, ZOD_BOUND_METHODS } from './zod-stock.test-support.ts';
 
 const patch = patches.find((entry) => entry.name === 'zod-v3-lazy-bound-methods');
 
@@ -8,36 +9,41 @@ if (patch === undefined) {
   throw new TypeError('zod-v3-lazy-bound-methods is missing from the patch list');
 }
 
-const { replace } = patch;
-
 type Method = () => string;
-
-interface StandardSchema {
-  version: number;
-  vendor: string;
-  validate: Method;
-}
 
 interface Schema {
   _def: string;
-  '~standard'?: StandardSchema;
-  [name: string]: string | Method | StandardSchema | undefined;
+  [name: string]: string | Method | undefined;
 }
 
-type SchemaClass = (new (definition: string) => Schema) & { prototype: Schema };
+type SchemaClass = new (definition: string) => Schema;
 
-function buildLazy(): SchemaClass {
-  const methodSource = LAZY_METHODS.map((name) => `${name}(){return this._def+":${name}"}`).join(
-    '',
-  );
-  // SAFETY: the evaluated source is the patch payload wrapped in the class body
-  // it replaces, so the constructed value is exactly the SchemaClass shape.
+interface Schemas {
+  Base: SchemaClass;
+  Plain: SchemaClass;
+  Override: SchemaClass;
+  scans: () => number;
+}
+
+const METHODS = ZOD_BOUND_METHODS.filter((name) => name !== 'spa');
+
+function build(constructor: string): Schemas {
+  const methods = METHODS.map((name) => `${name}(){return this._def+":${name}"}`).join('');
+  const source =
+    `let v=class{${methods}${constructor}};${STOCK_ZOD_BINDING};` +
+    'let $ODscans=0,$ODscan=we;we=function(r){$ODscans+=1;return $ODscan(r)};' +
+    'return{Base:v,Plain:class extends v{},Override:class extends v{parse(){return this._def+":override"}},scans:()=>$ODscans}';
+  // SAFETY: the evaluated source builds schema classes on stock's binding helpers, so the value is the Schemas shape.
   // oxlint-disable-next-line no-new-func, typescript/no-implied-eval, typescript/no-unsafe-call, typescript/no-unsafe-type-assertion
-  return new Function(`return class{${methodSource}${replace}}}`)() as SchemaClass;
+  return new Function(source)() as Schemas;
 }
 
-function replacedParse(this: Schema): string {
-  return `${this._def}:replaced`;
+function stock(): Schemas {
+  return build(ZOD_CONSTRUCTOR);
+}
+
+function patched(): Schemas {
+  return build(patch?.replace ?? '');
 }
 
 function methodOf(schema: Schema, name: string): Method {
@@ -48,141 +54,63 @@ function methodOf(schema: Schema, name: string): Method {
   return method;
 }
 
-const Lazy = buildLazy();
-const lazyPrototype = Lazy.prototype;
+const builds = [
+  ['stock', stock],
+  ['patched', patched],
+] as const;
 
-describe('lazy accessors behave like the per-instance bound copies', () => {
+describe.each(builds)('%s schema construction', (_name, make) => {
   test('every detached method still carries its instance', () => {
-    const lazy = new Lazy('S');
-
-    for (const name of LAZY_METHODS) {
-      const detached = methodOf(lazy, name);
-      expect(detached()).toBe(`S:${name}`);
+    const schema = new (make().Base)('S');
+    for (const name of METHODS) {
+      expect(methodOf(schema, name)()).toBe(`S:${name}`);
     }
   });
 
-  test('detaching from one instance does not capture another', () => {
-    const first = methodOf(new Lazy('one'), 'parse');
-    const second = methodOf(new Lazy('two'), 'parse');
-
-    expect(first()).toBe('one:parse');
-    expect(second()).toBe('two:parse');
+  test('spa aliases safeParseAsync', () => {
+    const schema = new (make().Base)('S');
+    expect(methodOf(schema, 'spa')()).toBe('S:safeParseAsync');
   });
 
-  test('spa aliases safeParseAsync, as the constructor did', () => {
-    const lazy = new Lazy('S');
-    expect(methodOf(lazy, 'spa')()).toBe(methodOf(lazy, 'safeParseAsync')());
+  test('an instance of a plain subclass owns only its definition', () => {
+    const { Plain } = make();
+    expect(new Plain('first')._def).toBe('first');
+    expect(Reflect.ownKeys(new Plain('second'))).toEqual(['_def']);
   });
 
-  test('reading a method twice yields the same function object', () => {
-    const lazy = new Lazy('S');
-    expect(lazy['parse']).toBe(lazy['parse']);
+  test('a subclass override stays bound on every instance, not only the first', () => {
+    const { Override } = make();
+    expect(new Override('first')._def).toBe('first');
+    expect(methodOf(new Override('second'), 'parse')()).toBe('second:override');
   });
 
-  test('an assignment wins, and stays local to its instance', () => {
-    const lazy = new Lazy('S');
-    lazy['parse'] = () => 'overwritten';
-
-    expect(methodOf(lazy, 'parse')()).toBe('overwritten');
-    expect(methodOf(new Lazy('S'), 'parse')()).toBe('S:parse');
-  });
-
-  test('reading a method off the prototype does not poison later instances', () => {
-    expect(lazyPrototype['safeParseAsync']).toBeTypeOf('function');
-
-    expect(methodOf(new Lazy('S'), 'safeParseAsync')()).toBe('S:safeParseAsync');
-  });
-
-  test('an object inheriting from the prototype gets working accessors', () => {
-    const derived: Schema = { _def: 'S' };
-    Object.setPrototypeOf(derived, lazyPrototype);
-
-    expect(methodOf(derived, 'parse')()).toBe('S:parse');
-  });
-
-  test('every bound name the constructor covered is callable', () => {
-    const lazy = new Lazy('S');
-    for (const name of CONSTRUCTOR_BINDS) {
-      expect(typeof methodOf(lazy, name)).toBe('function');
-    }
-  });
-
-  test('the constructor installs the standard-schema property', () => {
-    const lazy = new Lazy('S');
-    expect(lazy['~standard']?.vendor).toBe('zod');
-  });
-
-  test('construction leaves no bound copies on the instance', () => {
-    expect(Object.keys(new Lazy('S')).toSorted()).toEqual(['_def', '~standard']);
+  test('a clean subclass built first does not hide an override in a sibling', () => {
+    const { Plain, Override } = make();
+    expect(new Plain('clean')._def).toBe('clean');
+    expect(methodOf(new Override('S'), 'parse')()).toBe('S:override');
+    expect(methodOf(new Plain('C'), 'parse')()).toBe('C:parse');
   });
 });
 
-describe('an assignment through the prototype chain stays lazy and stays local', () => {
-  test('assigning on the class prototype binds per instance', () => {
-    const Fresh = buildLazy();
-    Fresh.prototype['parse'] = replacedParse;
-
-    expect(Object.keys(new Fresh('S')).toSorted()).toEqual(['_def', '~standard']);
-    expect(methodOf(new Fresh('S'), 'parse')()).toBe('S:replaced');
+describe('the override scan', () => {
+  test('stock runs it for every schema', () => {
+    const { Plain, scans } = stock();
+    const built = [new Plain('a'), new Plain('b'), new Plain('c')];
+    expect(built).toHaveLength(3);
+    expect(scans()).toBe(3);
   });
 
-  test('assigning on a subclass prototype leaves the base class alone', () => {
-    const Base = buildLazy();
-    class Sub extends Base {}
-    Sub.prototype['parse'] = replacedParse;
-
-    expect(methodOf(new Sub('S'), 'parse')()).toBe('S:replaced');
-    expect(methodOf(new Base('S'), 'parse')()).toBe('S:parse');
+  test('the patch runs it once per clean prototype', () => {
+    const { Base, Plain, scans } = patched();
+    const built = [new Plain('a'), new Plain('b'), new Base('c'), new Base('d')];
+    expect(built).toHaveLength(4);
+    expect(scans()).toBe(2);
   });
 
-  test('assigning on a bare derived object leaves the base class alone', () => {
-    const Base = buildLazy();
-    // SAFETY: the object is created from the class prototype, so it has the
-    // Schema shape apart from the `_def` that the test never reads.
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion
-    const bare = Object.create(Base.prototype) as Schema;
-    bare['parse'] = () => 'bare';
-
-    expect(methodOf(bare, 'parse')()).toBe('bare');
-    expect(methodOf(new Base('S'), 'parse')()).toBe('S:parse');
-  });
-});
-
-describe('a reentrant proxy trap cannot cross two pending installs', () => {
-  test('a defineProperty trap that reads a second method leaves both correct', () => {
-    const Base = buildLazy();
-    const target = new Base('S');
-    const reentrantReads: unknown[] = [];
-    const proxy = new Proxy(target, {
-      defineProperty(owner, key, descriptor) {
-        if (key === 'parse') {
-          reentrantReads.push(proxy['safeParse']);
-        }
-        return Reflect.defineProperty(owner, key, descriptor);
-      },
-    });
-
-    expect(methodOf(proxy, 'parse')()).toBe('S:parse');
-    expect(reentrantReads).not.toEqual([]);
-    expect(methodOf(proxy, 'safeParse')()).toBe('S:safeParse');
-  });
-
-  test('a getOwnPropertyDescriptor trap firing during a set leaves both correct', () => {
-    const Base = buildLazy();
-    const target = new Base('S');
-    const reentrantReads: unknown[] = [];
-    const proxy = new Proxy(target, {
-      getOwnPropertyDescriptor(owner, key) {
-        if (key === 'parse') {
-          reentrantReads.push(proxy['safeParse']);
-        }
-        return Reflect.getOwnPropertyDescriptor(owner, key);
-      },
-    });
-
-    proxy['parse'] = replacedParse;
-
-    expect(methodOf(proxy, 'parse').call(target)).toBe('S:replaced');
-    expect(methodOf(proxy, 'safeParse')()).toBe('S:safeParse');
+  test('the patch keeps running it for a prototype that overrides', () => {
+    const { Override, scans } = patched();
+    const built = [new Override('a'), new Override('b')];
+    expect(built).toHaveLength(2);
+    expect(scans()).toBe(2);
   });
 });

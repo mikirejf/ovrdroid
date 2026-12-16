@@ -147,8 +147,8 @@ export const blankDiagPatches: readonly Patch[] = [
   },
   {
     name: 'blank-diag-remove-session',
-    find: 'removeSession(t){jt.validateSessionId(t),this.evictCachedSession(t),',
-    replace: `removeSession(t){${drop('removeSession', 't')};jt.validateSessionId(t),this.evictCachedSession(t),`,
+    find: 'removeSession(t){if(jt.validateSessionId(t),',
+    replace: `removeSession(t){${drop('removeSession', 't')};if(jt.validateSessionId(t),`,
   },
   {
     name: 'blank-diag-evict-session',

@@ -331,7 +331,8 @@ app frame instead (see there for the cause and the new readings). The first echo
 ## Summary
 
 - Stock paints in ~600ms on a quiet machine. The two largest shipped startup wins are the settings
-  watcher delay (89ms) and the zod fix (47 to 80ms).
+  watcher delay (89ms) and the original zod fix (47 to 80ms on 0.218.1, since replaced, see
+  [zod.md](zod.md)).
 - The pinned newer Bun build is worth more than either (173ms, see `AGENTS.md`).
 - Only ~40% of time to paint is CPU. The rest is waiting on the keychain and file I/O. No CPU
   optimisation touches that 60%.
@@ -461,7 +462,7 @@ From the same profile split at paint (paint at 1017ms on a loaded run):
 | `spawnSync` under `commandExists`      | 18.3ms | A blocking `which` probe                        |
 | `memoryUsage`                          | 10.4ms | Repeated `process.memoryUsage()` calls          |
 | `Collator`                             |  9.3ms | Intl collator construction                      |
-| Zod schema construction                |  7.9ms | What is left after the zod fix                  |
+| Zod schema construction                |  7.9ms | What was left after the original zod fix        |
 | `JSON.parse` under `loadFromDisk`      |  6.8ms | Parsing the session index (4.67MB on this host) |
 
 After paint and before the first key, 179.5ms of CPU runs. The largest items are the session-index
