@@ -119,7 +119,7 @@ export const compactionPatches: readonly Patch[] = [
     find: 'capturedAt:Date.now()};DJ(jn);',
     lookups: [
       'js=Yn({rawHistory:ae,lastSummary:this.lastSummaryRef,reminders:Ot,keepHistoryReminders:jt,includeUserMessageIds:Yt,chatThreadOf:Ni,senderTitleOf:Tf,mentionsMembers:ss,shedMedia:Sm})',
-      'this.llmCore.prepareMessagesWithCaching(js,_t),Cd={apiProviderLock:',
+      'this.llmCore.prepareMessagesWithCaching(js,_t)}catch(',
       'Di=async()=>{if(!Yt)return;',
     ],
     replace:

@@ -29,7 +29,9 @@ renderer if the defect is visible there, or the probe if only its replay shows i
   let other filesystem errors through, and test that interleaving.
 - **A check failed once.** It is not flaky until you have compared Droid's log for the failed run
   with a passing run's. A step that never happened (a missing settings call) points at a real race,
-  which stock usually shares.
+  which stock usually shares. A stub "never finished asking" with `EADDRNOTAVAIL` in Droid's log is
+  another process using up the IPv4 loopback ports: `netstat -an -p tcp | grep -c TIME_WAIT` near
+  16k. Find the process, wait for it to stop, and rerun.
 
 ## Prompt cache checks
 

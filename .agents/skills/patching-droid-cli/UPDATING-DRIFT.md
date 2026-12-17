@@ -84,8 +84,9 @@ with `lookups.slice(0, i)` for each `i`: the first `i` that reports `no-lookup` 
   dotted name pins it. It can break with its own site untouched when upstream adds a same-shaped
   function elsewhere in the module; then extend it into the next function's header, with letters of
   its own.
-- **It matches nowhere, but the binding is still there.** Its surroundings moved. Trim it to the
-  names the `replace` uses plus just enough text to match once. Or it reuses one of `find`'s
+- **It matches nowhere, but the binding is still there.** Its surroundings moved (a call it quoted
+  now sits in `try{…}catch`). Trim it to the names the `replace` uses plus just enough text to
+  match once, ending at the call's `)` rather than at what follows. Or it reuses one of `find`'s
   letters for a different binding, which held only while the minifier gave both the same name; give
   it a letter of its own.
 - **Upstream stopped calling a helper where the lookup quoted it.** Capture the helper from its
@@ -164,7 +165,8 @@ names its author had open, so search the other platform by shape, or read the re
   one may need to wake it before reading live state, another must read cached state without waking
   it. Audit new fields stock writes on it too: a reader comparing a field the placeholder lacks
   evicts it (a reload dropping every dormant record). Test each reader as well as execution.
-- **Upstream moved a step into a helper.** Call the helper instead of redoing the step, or read its
+- **Upstream moved a step into a helper** (an inline `.map` arrow became `.map(fn)`). Call the
+  helper instead of redoing the step, or read its
   result at the call site instead of the local it replaced: one borrowed binding instead of several,
   and upstream's validation comes free. When another feature calls the
   helper too, patch your feature's call to it, not the helper's body. A payload hooked around the old

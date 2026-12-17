@@ -40,8 +40,7 @@ const CHAT_INPUT_WRAPPER =
 const FOOTER_USAGE_PROPS =
   'sessionId:P5,lastTokenUsage:uv,contextUsageRatio:dv,scheduledTasks:ec,pendingSetCount:f6.pendingSetCount,';
 
-const PROGRESS_UPDATES =
-  '_e=j?.map(($t)=>({...$t,text:$e($t.text),error:$e($t.error),details:$e($t.details),valueSnippet:$e($t.valueSnippet),fullOutput:$e($t.fullOutput),parameters:Ee($t.parameters)}))';
+const PROGRESS_UPDATES = 'progressUpdates:l.progressUpdates?.map(jbt),';
 
 export const rerenderPatches: readonly Patch[] = [
   {
@@ -99,10 +98,8 @@ export const rerenderPatches: readonly Patch[] = [
     name: 'tool-progress-sanitize-cache',
     find: PROGRESS_UPDATES,
     replace:
-      '_e=j?.map(($t)=>{let $ODcache=globalThis.$ODprogressSane??=new WeakMap,$ODhit=$ODcache.get($t);' +
-      'if($ODhit!==void 0)return $ODhit;' +
-      '$ODhit={...$t,text:$e($t.text),error:$e($t.error),details:$e($t.details),valueSnippet:$e($t.valueSnippet),fullOutput:$e($t.fullOutput),parameters:Ee($t.parameters)};' +
-      '$ODcache.set($t,$ODhit);return $ODhit})',
+      'progressUpdates:l.progressUpdates?.map(($ODu)=>{let $ODcache=globalThis.$ODprogressSane??=new WeakMap,$ODhit=$ODcache.get($ODu);' +
+      'if($ODhit===void 0)$ODcache.set($ODu,$ODhit=jbt($ODu));return $ODhit}),',
   },
   {
     name: 'progress-notify-100ms',

@@ -114,31 +114,31 @@ describe('model-cycle-memo-key', () => {
 type Params = Record<string, number>;
 
 interface Update {
-  text?: string;
-  error?: string | null;
-  parameters?: Params;
+  text?: string | undefined;
+  error?: string | null | undefined;
+  parameters?: Params | undefined;
 }
 
 interface Counts {
-  strings: number;
   objects: number;
 }
 
 type Sanitize = (updates?: Update[]) => Update[] | undefined;
 
-function sanitizerOf(expression: string, counts: Counts): Sanitize {
-  const sanitizeText = (text: string | null | undefined): string | null | undefined => {
-    counts.strings += 1;
-    return typeof text === 'string' ? text.toUpperCase() : text;
-  };
-  const sanitizeParams = (params: Params | undefined): Params | undefined => {
+function sanitizerOf(fields: string, counts: Counts): Sanitize {
+  const sanitizeUpdate = (update: Update): Update => {
     counts.objects += 1;
-    return params === undefined ? params : { ...params, seen: 1 };
+    return {
+      ...update,
+      text: update.text?.toUpperCase(),
+      error: update.error?.toUpperCase(),
+      parameters: update.parameters && { ...update.parameters, seen: 1 },
+    };
   };
-  return payloadFunction<[typeof sanitizeText, typeof sanitizeParams], Sanitize>(
-    ['$e', 'Ee'],
-    `return (j)=>{let ${expression};return _e}`,
-  )(sanitizeText, sanitizeParams);
+  return payloadFunction<[typeof sanitizeUpdate], Sanitize>(
+    ['jbt'],
+    `return (progressUpdates)=>{let l={progressUpdates};return({${fields}}).progressUpdates}`,
+  )(sanitizeUpdate);
 }
 
 describe('tool-progress-sanitize-cache', () => {
@@ -149,7 +149,7 @@ describe('tool-progress-sanitize-cache', () => {
   });
 
   test('an update seen before is not sanitized again and comes back as the same object', () => {
-    const counts = { strings: 0, objects: 0 };
+    const counts = { objects: 0 };
     const run = sanitizerOf(patch.replace, counts);
     const updates = [{ text: 'a' }, { text: 'b' }];
     const first = run(updates);
@@ -160,8 +160,8 @@ describe('tool-progress-sanitize-cache', () => {
   });
 
   test('the sanitized update has the fields stock gives it', () => {
-    const stock = sanitizerOf(patch.find, { strings: 0, objects: 0 });
-    const patched = sanitizerOf(patch.replace, { strings: 0, objects: 0 });
+    const stock = sanitizerOf(patch.find, { objects: 0 });
+    const patched = sanitizerOf(patch.replace, { objects: 0 });
     const updates: Update[] = [
       { text: 'a', error: 'bad', parameters: { n: 1 } },
       { text: 'b', error: null },
@@ -172,7 +172,7 @@ describe('tool-progress-sanitize-cache', () => {
   });
 
   test('the original update is left as it was', () => {
-    const run = sanitizerOf(patch.replace, { strings: 0, objects: 0 });
+    const run = sanitizerOf(patch.replace, { objects: 0 });
     const update = { text: 'a' };
     run([update]);
     expect(update).toEqual({ text: 'a' });
