@@ -26,7 +26,7 @@ type Registry = () => Promise<readonly Skill[]>;
 type Rewrite = (value: string) => string;
 type Subagent = { type: 'custom'; droid: Droid } | { type: 'built_in'; config: { name: string } };
 type DroidBuilder = () => Promise<Droid | null>;
-type PromptBindings = [v: Subagent, vT: Registry, Lt: Rewrite, ap: Rewrite];
+type PromptBindings = [v: Subagent, vT: Registry, Lt: Rewrite];
 type PromptFactory = (...bindings: PromptBindings) => DroidBuilder;
 
 function skill(name: string, body: string, overrides: Partial<Skill> = {}): Skill {
@@ -80,18 +80,13 @@ function droidWith(skills: string[] | undefined, name = 'poteto-agent'): Droid {
 function droidFactory(): PromptFactory {
   const { replace } = patchNamed(subagentLaunchPatches, 'droid-skills-load-into-system-prompt');
   return payloadFunction<PromptBindings, DroidBuilder>(
-    ['v', 'vT', 'Lt', 'ap'],
+    ['v', 'vT', 'Lt'],
     `return async()=>{let ${replace}null;return R}`,
   );
 }
 
 function launchedDroid(droid: Droid, registry: readonly Skill[], lookups?: { count: number }) {
-  return droidFactory()(
-    { type: 'custom', droid },
-    registryOf(registry, lookups),
-    normalizeName,
-    escapeAttribute,
-  );
+  return droidFactory()({ type: 'custom', droid }, registryOf(registry, lookups), normalizeName);
 }
 
 function promptFor(
@@ -134,6 +129,14 @@ describe('a droid with skills gets each skill body in its system prompt', () => 
     const { systemPrompt } = await promptFor(droidWith(['hidden']), [POTETO, hidden])();
     expect(systemPrompt).toContain('Hidden body.');
     expect(systemPrompt).not.toContain('Read every principle first.');
+  });
+
+  test('the file path is escaped like a stock skill block attribute', async () => {
+    const path = '/home/me/a&b "c" <d>\te/SKILL.md';
+    const odd = skill('poteto-mode', 'Body.', { filePath: path });
+    const { systemPrompt } = await promptFor(droidWith(['poteto-mode']), [odd])();
+    expect(systemPrompt).toContain(`filePath="${escapeAttribute(path)}"`);
+    expect(escapeAttribute(path)).not.toBe(path);
   });
 
   test('a skill listed twice loads once', async () => {

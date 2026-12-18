@@ -52,7 +52,17 @@ interface Rule {
   odCmd?: string;
 }
 
-type Loader = (start?: string) => Promise<Rule[]>;
+interface ReadPolicy {
+  allowsPath: (filePath: string) => boolean;
+}
+
+type Loader = (start?: string, policy?: ReadPolicy) => Promise<Rule[]>;
+
+const READ_ALL: ReadPolicy = { allowsPath: () => true };
+
+function denying(...names: string[]): ReadPolicy {
+  return { allowsPath: (filePath) => !names.includes(path.basename(filePath)) };
+}
 
 function alwaysRule(body: string): string {
   return `---\nalwaysApply: true\n---\n${body}\n`;
@@ -68,7 +78,7 @@ function write(file: string, text: string): void {
 }
 
 function loaderWith(gitRoot: (start: string) => string | null, homeDir = home): Loader {
-  return payloadFunction<
+  const rules = payloadFunction<
     [typeof path, { homedir: () => string }, typeof fs, (start: string) => string | null],
     Loader
   >(['K', 'Q', 'tt', 'En'], `${HELPERS}return $ODrules`)(
@@ -77,6 +87,7 @@ function loaderWith(gitRoot: (start: string) => string | null, homeDir = home): 
     fs,
     gitRoot,
   );
+  return async (start, policy = READ_ALL) => await rules(start, policy);
 }
 
 function insideRepo(start: string): string | null {
@@ -99,6 +110,12 @@ beforeAll(() => {
   write(path.join(home, '.cursor', 'rules', 'models.mdc'), alwaysRule('MODELS'));
   write(path.join(scratch, 'plain', '.cursor', 'rules', 'own.mdc'), alwaysRule('OWN'));
   write(path.join(scratch, 'plain', 'deep', 'x.txt'), 'x');
+  write(path.join(scratch, 'secret', 'hidden.mdc'), alwaysRule('HIDDEN'));
+  write(path.join(scratch, 'linked', '.cursor', 'rules', 'plain.mdc'), alwaysRule('PLAIN'));
+  fs.symlinkSync(
+    path.join(scratch, 'secret', 'hidden.mdc'),
+    path.join(scratch, 'linked', '.cursor', 'rules', 'link.mdc'),
+  );
 });
 
 afterAll(() => {
@@ -116,9 +133,16 @@ interface Listing {
   complete: boolean;
 }
 
+interface ListingRequest {
+  startPath: string;
+  surface: string;
+  readPolicy: ReadPolicy;
+}
+
 interface ProjectJoin {
   calls: [Rule[], string, string][];
-  join: (start: string) => Promise<Omit<Listing, 'guidelines'>>;
+  requests: ListingRequest[];
+  join: (start: string, policy: ReadPolicy) => Promise<Omit<Listing, 'guidelines'>>;
 }
 
 const SKIPPED = { filePath: '/skipped/AGENTS.md' };
@@ -137,35 +161,52 @@ async function listStockGuidelines(): Promise<Listing> {
 
 function projectJoin(withhold: (listing: Listing) => Listing): ProjectJoin {
   const calls: ProjectJoin['calls'] = [];
+  const requests: ListingRequest[] = [];
+  const list = async (request: ListingRequest): Promise<Listing> => {
+    requests.push(request);
+    return await listStockGuidelines();
+  };
   const join = payloadFunction<
     [
       typeof path,
       { homedir: () => string },
       typeof fs,
       typeof insideRepo,
-      typeof listStockGuidelines,
+      typeof list,
       typeof withhold,
       Limiter,
     ],
     ProjectJoin['join']
   >(
-    ['K', 'Q', 'tt', 'En', 'Hve', 'Ae', 'H'],
-    `${JOIN.replace}"Guidelines truncated due to size limit");return {skipped:i,complete:n}}return Ge`,
-  )(path, { homedir: () => home }, fs, insideRepo, listStockGuidelines, withhold, (...args) => {
+    ['K', 'Q', 'tt', 'En', 'qpe', '$e', 'J'],
+    `${JOIN.replace}"Guidelines truncated due to size limit");return {skipped:n,complete:s}}return je`,
+  )(path, { homedir: () => home }, fs, insideRepo, list, withhold, (...args) => {
     calls.push(args);
     return { blocks: [], includedFilePaths: [] };
   });
-  return { calls, join };
+  return { calls, requests, join };
 }
 
 describe('the rule loader', () => {
   test('passes stock project guidelines and project cursor rules to the size limiter', async () => {
-    const { calls, join } = projectJoin((listing) => listing);
-    expect(await join(repo)).toEqual({ skipped: [SKIPPED], complete: true });
+    const { calls, requests, join } = projectJoin((listing) => listing);
+    expect(await join(repo, READ_ALL)).toEqual({ skipped: [SKIPPED], complete: true });
     const [[rules, ...labels] = []] = calls;
     expect(rules?.map((rule) => rule.content)).toEqual(['STOCK', 'ALPHA', 'BRAVO']);
     expect(labels).toEqual(['coding_guidelines', 'Guidelines truncated due to size limit']);
     expect(calls).toHaveLength(1);
+    expect(requests.map(({ startPath, surface }) => [startPath, surface])).toEqual([
+      [repo, 'project'],
+    ]);
+  });
+
+  test('applies the read policy stock was given to the project cursor rules', async () => {
+    const policy = denying('a.mdc');
+    const { calls, requests, join } = projectJoin((listing) => listing);
+    await join(repo, policy);
+    const [[rules] = []] = calls;
+    expect(rules?.map((rule) => rule.content)).toEqual(['STOCK', 'BRAVO']);
+    expect(requests.map(({ readPolicy }) => readPolicy)).toEqual([policy]);
   });
 
   test('withholds project cursor rules with the stock guidelines in an untrusted folder', async () => {
@@ -174,7 +215,7 @@ describe('the rule loader', () => {
       skipped: [...guidelines.map(({ filePath }) => ({ filePath })), ...skipped],
       complete,
     }));
-    const result = await join(repo);
+    const result = await join(repo, READ_ALL);
     expect(result.skipped.map(({ filePath }) => path.basename(filePath))).toEqual([
       'AGENTS.md',
       'a.mdc',
@@ -193,30 +234,64 @@ describe('the rule loader', () => {
       isPersonal: true,
     };
     const calls: [Rule[], string, string][] = [];
-    const personal = payloadFunction<
-      [typeof path, { homedir: () => string }, typeof fs, typeof insideRepo, Limiter],
-      () => Promise<string[]>
-    >(
-      ['K', 'Q', 'tt', 'En', 'N'],
-      `${HELPERS}return async()=>{let t={guidelines:[${JSON.stringify(guideline)}]};${PERSONAL.replace}]}`,
-    )(path, { homedir: () => home }, fs, insideRepo, (...args) => {
-      calls.push(args);
-      return { blocks: ['BLOCK'], includedFilePaths: [] };
-    });
-    expect(await personal()).toEqual(['BLOCK']);
-    const [[rules, ...labels] = []] = calls;
+    const personal = async (policy: ReadPolicy): Promise<string[]> =>
+      await payloadFunction<
+        [
+          typeof path,
+          { homedir: () => string },
+          typeof fs,
+          typeof insideRepo,
+          Limiter,
+          () => { readPolicy: () => Promise<ReadPolicy> },
+          (request: { surface: string }) => Promise<{ guidelines: Rule[] }>,
+          () => Promise<{ guidelines: Rule[] }>,
+        ],
+        () => Promise<string[]>
+      >(
+        ['K', 'Q', 'tt', 'En', 'J', 'Bt', 'qpe', 'z1t'],
+        `${HELPERS}return async()=>{let e={surface:"personal",${PERSONAL.replace}]}`,
+      )(
+        path,
+        { homedir: () => home },
+        fs,
+        insideRepo,
+        (...args) => {
+          calls.push(args);
+          return { blocks: ['BLOCK'], includedFilePaths: [] };
+        },
+        () => ({ readPolicy: async () => await Promise.resolve(policy) }),
+        async ({ surface }) =>
+          await Promise.resolve({ guidelines: surface === 'personal' ? [guideline] : [] }),
+        async () => await Promise.resolve({ guidelines: [] }),
+      )();
+    expect(await personal(READ_ALL)).toEqual(['BLOCK']);
+    expect(await personal(denying('models.mdc'))).toEqual(['BLOCK']);
+    const [[rules, ...labels] = [], [withheld] = []] = calls;
     expect(rules?.map((rule) => rule.content)).toEqual(['PERSONAL', 'MODELS']);
+    expect(withheld?.map((rule) => rule.content)).toEqual(['PERSONAL']);
     expect(labels).toEqual([
       'coding_guidelines',
       'Personal guidelines truncated due to size limit',
     ]);
-    expect(calls).toHaveLength(1);
+    expect(calls).toHaveLength(2);
   });
 
   test('lists only the project rules, sorted by name', async () => {
     const rules = await loaderWith(insideRepo)(repo);
     expect(rules.map((rule) => rule.content)).toEqual(['ALPHA', 'BRAVO']);
     expect(rules.map((rule) => rule.isPersonal)).toEqual([false, false]);
+  });
+
+  test('judges a symlinked rule by the file it points at', async () => {
+    const linked = path.join(scratch, 'linked');
+    const load = loaderWith(() => linked);
+    const contents = async (policy: ReadPolicy): Promise<string[]> => {
+      const rules = await load(linked, policy);
+      return rules.map((rule) => rule.content);
+    };
+    expect(await contents(READ_ALL)).toEqual(['HIDDEN', 'PLAIN']);
+    expect(await contents(denying('link.mdc'))).toEqual(['HIDDEN', 'PLAIN']);
+    expect(await contents(denying('hidden.mdc'))).toEqual(['PLAIN']);
   });
 
   test('reads the git root, not the session directory', async () => {

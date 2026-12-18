@@ -73,13 +73,6 @@ export const patches: readonly Patch[] = [
     replace: ZOD_SCAN_ONCE,
   },
   {
-    name: 'model-alias-lookup-set',
-    find: 'if(Object.values(Mn).includes(o))return o;return}',
-    lookups: ['return yt(a)==="gpt-6-astra"}'],
-    replace:
-      'if((yt.$o!==Mn&&(yt.$o=Mn,yt.$s=new Set(Object.values(Mn))),yt.$s).has(o))return o;return}',
-  },
-  {
     name: 'ink-string-width-grapheme-memo',
     find: 'for(let{segment:p}of QD.segment(C)){if(FD(p))continue;if(mD.test(p)){D+=2;continue}let N=yD(p).codePointAt(0);D+=v0(N,d),D+=SD(p,d)}if(B)ar(n,D);return D}',
     lookups: [

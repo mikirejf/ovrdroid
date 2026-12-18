@@ -19,12 +19,14 @@ const SKILL_LIST_LOOKUP = 'let c=await vT();if(t.abortSignal?.aborted)throw new 
 
 const SKILL_SLUG_LOOKUP = 'l=Lt(s),u=mue(c,s);';
 
-const SKILL_ESCAPE_LOOKUP = 'E=ap(p.metadata.name),T=ap(p.filePath);';
+const ESCAPE_ATTRIBUTE =
+  '($ODvalue)=>$ODvalue.replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/\'/g,"&#39;").replace(/[\\r\\n\\t]/g," ")';
 
 const SKILL_BLOCK_BODY =
   'let $ODwanted=$ODdroid.metadata.skills;' +
   'if(!$ODwanted?.length)return $ODdroid.systemPrompt;' +
-  'let $ODall=await vT(),' +
+  `let $ODescape=${ESCAPE_ATTRIBUTE},` +
+  '$ODall=await vT(),' +
   '$ODseen=new Set,' +
   '$ODblocks=$ODwanted.filter(($ODn)=>{let $ODk=Lt($ODn);return!$ODseen.has($ODk)&&$ODseen.add($ODk)}).map(($ODname)=>{' +
   'let $ODkey=Lt($ODname),$ODskill=$ODall.find(($ODs)=>Lt($ODs.metadata.name)===$ODkey),' +
@@ -32,7 +34,7 @@ const SKILL_BLOCK_BODY =
   'if(!$ODskill)throw Error($ODhead+"no skill with that name exists.");' +
   'if(!$ODskill.validationResult.valid)throw Error($ODhead+"that skill is invalid: "+$ODskill.validationResult.errors.join(", ")+".");' +
   'if($ODskill.metadata.enabled===!1)throw Error($ODhead+"that skill is disabled.");' +
-  'return\'<skill name="\'+ap($ODkey)+\'" filePath="\'+ap($ODskill.filePath)+\'">\\n\'+$ODskill.systemPrompt+"\\n</skill>"});' +
+  'return\'<skill name="\'+$ODescape($ODkey)+\'" filePath="\'+$ODescape($ODskill.filePath)+\'">\\n\'+$ODskill.systemPrompt+"\\n</skill>"});' +
   'return $ODdroid.systemPrompt+"\\n\\n"+$ODblocks.join("\\n\\n")';
 
 const DROID_WITH_SKILLS = `{...v.droid,systemPrompt:await(async($ODdroid)=>{${SKILL_BLOCK_BODY}})(v.droid)}`;
@@ -119,7 +121,7 @@ export const subagentLaunchPatches: readonly Patch[] = [
   {
     name: 'droid-skills-load-into-system-prompt',
     find: 'R=v.type==="custom"?v.droid:',
-    lookups: [SKILL_LIST_LOOKUP, SKILL_SLUG_LOOKUP, SKILL_ESCAPE_LOOKUP],
+    lookups: [SKILL_LIST_LOOKUP, SKILL_SLUG_LOOKUP],
     replace: `R=v.type==="custom"?${DROID_WITH_SKILLS}:`,
   },
   {

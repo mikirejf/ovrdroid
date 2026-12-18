@@ -194,8 +194,12 @@ function childLines(taskId: string): string[] | undefined {
 function parentPrompt(type: string, cwd: string, token: string): string {
   const reply = `${token} done`;
   return (
-    `Launch exactly one background Task (do not await it) with subagent_type "${type}" and ` +
-    `description "${token}". Its prompt: "Your first action must be one Read tool call on ` +
+    `Launch exactly one background Task with subagent_type "${type}" and description ` +
+    `"${token}". If Task is one of your top-level tools, call it directly. If it is only ` +
+    `reachable inside a Script, start it as const task = tools.Task({...}), then run ` +
+    `await new Promise((r) => setTimeout(r, 1000)) so it moves to the background, and only ` +
+    `after that call task.catch(() => {}); awaiting it or attaching .catch earlier keeps it in ` +
+    `the foreground. Its prompt: "Your first action must be one Read tool call on ` +
     `${path.join(cwd, 'package.json')} with limit 1. Write no text before it. After it returns, ` +
     `reply with exactly: ${reply}". Then end your turn without any other tool call.`
   );

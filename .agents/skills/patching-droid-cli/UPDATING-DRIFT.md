@@ -92,7 +92,8 @@ with `lookups.slice(0, i)` for each `i`: the first `i` that reports `no-lookup` 
 - **Upstream stopped calling a helper where the lookup quoted it.** Capture the helper from its
   definition (`X=(a)=>…`), not from another call the next rewrite can drop.
 - **The snippet is in the bundle, but in another chunk.** Capture the same binding from a use that
-  stayed in the `find`'s module and check it with `probe names`; when none is left, move the `find`.
+  stayed in the `find`'s module and check it with `probe names`; when none is left, move the `find`,
+  or inline a small pure helper (an escaper) as a `$OD` copy and test it against stock's text.
 - **It quotes a function header or a destructuring.** Upstream added a parameter or field, and every
   patch quoting `name(t,o){` or `{a:t,b:o}=` drifts at once. Quote up to the last name the
   `replace` uses, ending at a comma (`name(t,o,`, `{a:t,b:o,`), and start a `find` at the first
@@ -172,7 +173,8 @@ names its author had open, so search the other platform by shape, or read the re
   helper too, patch your feature's call to it, not the helper's body. A payload hooked around the old
   inline call re-anchors on the helper call; check the events it listens for still fire inside it.
 - **Upstream added a filter to a list the payload extends** (a trust check, a size limit). Join
-  the payload's entries before stock's filters run, so every filter covers them.
+  the payload's entries before stock's filters run, so every filter covers them. When stock instead
+  passes its loader a new argument (a sandbox read policy), apply it to the payload's own reads too.
 - **Upstream added a per-command table** beside one a patch extends (busy mode, then session
   scope). A command a patch adds falls back to the table's default, here being sent as chat text.
   Give every command the patch set adds an entry in each table.

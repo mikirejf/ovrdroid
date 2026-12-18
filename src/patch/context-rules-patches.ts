@@ -7,12 +7,13 @@ export const ALWAYS_APPLY =
   String.raw`if(!$ODm||!/^alwaysApply:[ \t]*true[ \t]*(?:#.*)?$/m.test($ODm[1]))return;return $ODs.slice($ODm[0].length).trim()||void 0}`;
 
 export const RULES_LOADER =
-  'async function $ODrules($ODstart){let $ODhome=K.resolve(Q.homedir()),$ODpersonal=$ODstart===void 0,' +
+  'async function $ODrules($ODstart,$ODpolicy){let $ODhome=K.resolve(Q.homedir()),$ODpersonal=$ODstart===void 0,' +
   '$ODroot=$ODpersonal?$ODhome:K.resolve(En($ODstart)||$ODstart),$ODfound=[];' +
   'if(!$ODpersonal&&$ODroot===$ODhome)return $ODfound;' +
   'let $ODdir=K.join($ODroot,".cursor","rules"),$ODnames;' +
   'try{$ODnames=(await tt.promises.readdir($ODdir)).filter(($ODname)=>$ODname.endsWith(".mdc")).sort()}catch{return $ODfound}' +
-  'for(let $ODname of $ODnames){try{let $ODfile=K.join($ODdir,$ODname),$ODbody=$ODalways(await tt.promises.readFile($ODfile,"utf8"));' +
+  'for(let $ODname of $ODnames){try{let $ODfile=K.join($ODdir,$ODname),$ODreal=await tt.promises.realpath($ODfile);' +
+  'if(!$ODpolicy.allowsPath($ODreal))continue;let $ODbody=$ODalways(await tt.promises.readFile($ODreal,"utf8"));' +
   'if($ODbody)$ODfound.push({filePath:$ODfile,fileName:$ODname,content:$ODbody,isPersonal:$ODpersonal,odCmd:$ODpersonal?"~/.cursor/rules/"+$ODname:void 0})}catch{}}' +
   'return $ODfound}';
 
@@ -22,19 +23,22 @@ export const TRANSCRIPTS_LINE =
 
 const PR_URL = 'g=kt(),m=i?.find((R)=>R.name===kg)?.metadata?.prUrl';
 
+const PERSONAL_LISTING =
+  'readPolicy:await Bt().readPolicy()},[t,i]=await Promise.all([qpe(e),z1t(e)]);';
+
 const PERSONAL_GUIDELINES =
   '"coding_guidelines","Personal guidelines truncated due to size limit").blocks';
 
 export const contextRulesPatches: readonly Patch[] = [
   {
     name: 'cursor-rules-join-agents-md',
-    find: 'async function Ge(e){let{guidelines:t,skipped:i,complete:n}=await Ae(await Hve({startPath:e,surface:"project"})),{blocks:s,includedFilePaths:a}=H(t,"coding_guidelines",',
+    find: 'async function je(e,t){let{guidelines:i,skipped:n,complete:s}=await $e(await qpe({startPath:e,surface:"project",readPolicy:t})),{blocks:o,includedFilePaths:d}=J(i,"coding_guidelines",',
     lookups: [
       'import tt from"fs";import Q from"os";',
       'import K from"path";',
       'findSessionGitRoot(){let r=En(this.cwd);',
     ],
-    replace: `${ALWAYS_APPLY}${RULES_LOADER}async function Ge(e){let{guidelines:t,skipped:i,complete:n}=await Ae(await Hve({startPath:e,surface:"project"}).then(async($ODlisted)=>({...$ODlisted,guidelines:[...$ODlisted.guidelines,...await $ODrules(e)]}))),{blocks:s,includedFilePaths:a}=H(t,"coding_guidelines",`,
+    replace: `${ALWAYS_APPLY}${RULES_LOADER}async function je(e,t){let{guidelines:i,skipped:n,complete:s}=await $e(await qpe({startPath:e,surface:"project",readPolicy:t}).then(async($ODlisted)=>({...$ODlisted,guidelines:[...$ODlisted.guidelines,...await $ODrules(e,t)]}))),{blocks:o,includedFilePaths:d}=J(i,"coding_guidelines",`,
   },
   {
     name: 'cursor-rules-show-home-path',
@@ -43,8 +47,8 @@ export const contextRulesPatches: readonly Patch[] = [
   },
   {
     name: 'cursor-rules-count-as-personal',
-    find: `return[...N(t.guidelines,${PERSONAL_GUIDELINES}`,
-    replace: `return[...N([...t.guidelines,...await $ODrules()],${PERSONAL_GUIDELINES}`,
+    find: `${PERSONAL_LISTING}return[...J(t.guidelines,${PERSONAL_GUIDELINES}`,
+    replace: `${PERSONAL_LISTING}return[...J([...t.guidelines,...await $ODrules(void 0,e.readPolicy)],${PERSONAL_GUIDELINES}`,
   },
   {
     name: 'transcripts-line-in-system-info',

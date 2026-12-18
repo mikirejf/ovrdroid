@@ -63,8 +63,8 @@ export const logoPatches: readonly Patch[] = [
   {
     name: 'wordmark-compact-ovrdroid',
     find: ',xZ=["\\u2554',
-    until: '],a="Select Factory Router',
-    replace: `,xZ=${literal(COMPACT_ROWS)},a="Select Factory Router`,
+    until: '],S="Select Auto Model',
+    replace: `,xZ=${literal(COMPACT_ROWS)},S="Select Auto Model`,
   },
   {
     name: 'wordmark-over-accent-paint',

@@ -39,7 +39,10 @@ Attribution of a stock typing window, 120 keys at 40ms apart:
 Input state lived at the root of the app (`app.tsx:679`), so every keypress re-ran the root
 component and everything under it. The work inside that render was the cost, not the renderer.
 
-## Shipped: `model-alias-lookup-set`, -191ms per 100 keys
+## Fixed upstream in Droid 1.37.0: `model-alias-lookup-set`, -191ms per 100 keys
+
+Droid 1.37.0 builds the value set once at module load and checks it with `.has`, so the patch was
+deleted.
 
 The model alias lookup (`lC` in 0.218.1) ran `Object.values(RO).includes(T)` once per model id,
 inside `.map`, inside `.filter`, inside the root render. `RO` is a frozen model-id enum. The patch

@@ -64,7 +64,7 @@ export const WORDMARK_ROWS = rowsOf(logoPatches, 'wordmark-ovrdroid', /[=](?<row
 export const COMPACT_ROWS = rowsOf(
   logoPatches,
   'wordmark-compact-ovrdroid',
-  /[=](?<rows>\[.*?\]),a=/u,
+  /[=](?<rows>\[.*?\]),\w+=/u,
 );
 
 const THRESHOLD = patchNamed(logoPatches, 'wordmark-width-threshold');
