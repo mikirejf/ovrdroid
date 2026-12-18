@@ -152,7 +152,7 @@ describe('the warm client', () => {
 });
 
 describe('cancelling', () => {
-  test('closing the session aborts a warm in flight and it does not re-arm', async () => {
+  test('dropping the snapshot aborts a warm in flight and it does not re-arm', async () => {
     world.children = 1;
     const pending = Promise.withResolvers<Reply>();
     world.reply = pending.promise;
@@ -171,7 +171,7 @@ describe('cancelling', () => {
 
   test.each([
     [
-      'the daemon closing the session (mY)',
+      'the session dropping its snapshot, as on close or after a compaction (mY)',
       () => {
         world.harness.mY(SESSION);
       },

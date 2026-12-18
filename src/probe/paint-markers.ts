@@ -1,12 +1,19 @@
 import { diffStatsPatches } from '../patch/diff-stats-patches.ts';
+import { KEEP_WARM_ARMED_GLOBAL } from '../patch/keep-warm-patches.ts';
 import { logoPatches } from '../patch/logo.ts';
 import type { Patch } from '../patch/patches.ts';
 import { escapeRegex } from '../patch/tokens.ts';
 import { turnClockPatches } from '../patch/turn-clock-patches.ts';
 import { updateNoticePatches } from '../patch/update-notice-patches.ts';
-import { KEEP_WARM_ARMED_GLOBAL } from '../patch/warmer-patches.ts';
 
-export const FRAME_NAMES = ['launch', 'turn', 'keepWarmOn', 'keepWarmOff', 'narrow'] as const;
+export const FRAME_NAMES = [
+  'launch',
+  'turn',
+  'keepWarmOn',
+  'keepWarmCompacted',
+  'keepWarmOff',
+  'narrow',
+] as const;
 export type FrameName = (typeof FRAME_NAMES)[number];
 export type PaintFrames = Partial<Record<FrameName, readonly string[] | undefined>>;
 
@@ -205,6 +212,13 @@ export function paintMarkers(fixture: PaintFixture): Marker[] {
     },
     {
       name: 'the keep-warm segment',
+      patch: 'cache-warm-close',
+      frame: 'keepWarmCompacted',
+      shows: keepWarm,
+      found: inFooter,
+    },
+    {
+      name: 'the keep-warm segment',
       patch: 'turn-clock-parts',
       frame: 'keepWarmOff',
       shows: keepWarm,
@@ -246,6 +260,7 @@ const FRAME_WORDS: Record<FrameName, string> = {
   launch: 'first settled frame',
   turn: 'frame after one turn',
   keepWarmOn: 'footer after /keep-warm on',
+  keepWarmCompacted: 'footer after /compress with keep warm on',
   keepWarmOff: 'footer after /keep-warm off',
   narrow: `frame after /clear at ${NARROW_COLS} columns`,
 };

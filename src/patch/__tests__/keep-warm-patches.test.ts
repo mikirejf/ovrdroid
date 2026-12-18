@@ -1,10 +1,16 @@
-import { describe, expect, test } from 'bun:test';
+import { afterEach, describe, expect, test } from 'bun:test';
 
 import { patchSource } from '../../binary/apply.ts';
 import type { App } from '../../binary/graph.ts';
-import { KEEP_WARM_COMMAND, keepWarmPatches } from '../keep-warm-patches.ts';
+import {
+  KEEP_WARM_COMMAND,
+  KEEP_WARM_SET_GLOBAL,
+  KEEP_WARM_SET_KEY,
+  keepWarmPatches,
+} from '../keep-warm-patches.ts';
 import type { Patch } from '../patches.ts';
 import { describeStrayNames, payloadFunction } from './payload.test-support.ts';
+import { keepWarmSessions } from './warmer-harness.test-support.ts';
 
 const COMMAND_CHUNK =
   'var ob={tree:{name:"tree",description:"Navigate the session fork tree",category:"session",keywords:["forks","branches"]},' +
@@ -14,6 +20,14 @@ const COMMAND_CHUNK =
   'var tt={"terminal-setup":Ms,themes:Ts,tree:Bs,vim:Cs,commands:Me()},_s={};' +
   'var ot={fast:"idle-only",tree:"idle-only",recap:"idle-only",settings:"immediate",quit:"interrupt",' +
   '"terminal-setup":"immediate",themes:"immediate",vim:"immediate"},ro={handoff:"main-chat","rewind-conversation":"main-chat",tui:"main-chat"};';
+
+const DAEMON_CHUNK =
+  'class Host{constructor(t){this.closed=t,this.activeDaemonSessionIds=new Set,this.askUserReplaysOwed=new Set,this.droidsView=null,this.remoteDerivedSessions=new Set,this.externalPendingPermissions=new Map}' +
+  'async closeDaemonSession(e,t,n){return{}}' +
+  'async closeSession(e,t,n){if(this.remoteDroidReloads.get(e)?.running)return;let a=await this.closeDaemonSession(e,t,n);' +
+  'this.activeDaemonSessionIds.delete(e),this.askUserReplaysOwed.delete(e),this.droidsView?.forget(e),this.remoteDerivedSessions.delete(e),owe(e);' +
+  'for(let[d,l]of this.externalPendingPermissions)if(l.sessionId===e)this.externalPendingPermissions.delete(d);}' +
+  'remoteDroidReloads=new Map}';
 
 interface Ephemeral {
   text: string;
@@ -47,10 +61,11 @@ interface Run {
 const APP: App = [
   { name: 'entry.js', text: '' },
   { name: 'chunk-commands.js', text: COMMAND_CHUNK },
+  { name: 'chunk-daemon.js', text: DAEMON_CHUNK },
 ];
 
-function patchedChunk(list: readonly Patch[]): string {
-  const [, chunk] = patchSource(APP, list);
+function patchedChunk(list: readonly Patch[], index = 1): string {
+  const chunk = patchSource(APP, list)[index];
   if (chunk === undefined) {
     throw new TypeError('the patched app lost a module');
   }
@@ -127,6 +142,49 @@ describe('the busy modes', () => {
     const { ro } = commandsWith('x').registry;
 
     expect(ro).toMatchObject({ [KEEP_WARM_COMMAND]: 'main-chat' });
+  });
+});
+
+interface Daemon {
+  closeSession: (sessionId: string, ...rest: unknown[]) => Promise<void>;
+}
+
+function daemonHost(dropped: string[], list: readonly Patch[] = keepWarmPatches): Daemon {
+  const Host = payloadFunction<[(sessionId: string) => void], new (tag: string) => Daemon>(
+    ['owe'],
+    `${patchedChunk(list, 2)};return Host`,
+  )((sessionId) => {
+    dropped.push(sessionId);
+  });
+  return new Host('daemon');
+}
+
+describe('the real close', () => {
+  afterEach(() => {
+    Reflect.deleteProperty(globalThis, KEEP_WARM_SET_KEY);
+  });
+
+  test('turns keep warm off for the closed session and no other', async () => {
+    const dropped: string[] = [];
+    Object.assign(globalThis, { [KEEP_WARM_SET_KEY]: new Set(['closing', 'staying']) });
+
+    await daemonHost(dropped).closeSession('closing');
+
+    expect(dropped).toEqual(['closing']);
+    expect([...keepWarmSessions()]).toEqual(['staying']);
+  });
+
+  test('before any session turned keep warm on, closing still works', async () => {
+    const dropped: string[] = [];
+
+    await daemonHost(dropped).closeSession('closing');
+
+    expect(dropped).toEqual(['closing']);
+    expect(Reflect.has(globalThis, KEEP_WARM_SET_KEY)).toBe(false);
+  });
+
+  test('the payload reads the set through the global the footer reads', () => {
+    expect(patchedChunk(keepWarmPatches, 2)).toContain(`${KEEP_WARM_SET_GLOBAL}?.delete(`);
   });
 });
 

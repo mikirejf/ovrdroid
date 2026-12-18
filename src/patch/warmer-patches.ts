@@ -1,8 +1,10 @@
 import { CACHE_CLOCK_RECORDERS, CACHE_TRUSTED_MS } from './cache-clock.ts';
 import {
+  KEEP_WARM_ARMED_GLOBAL,
   KEEP_WARM_OFF,
   KEEP_WARM_ON,
   KEEP_WARM_ON_PENDING,
+  KEEP_WARM_SET_GLOBAL,
   KEEP_WARM_USAGE,
   keepWarmPatches,
 } from './keep-warm-patches.ts';
@@ -17,10 +19,6 @@ const OPENAI_MIN_OUTPUT_TOKENS = 16;
 export const MIN_WARM_DELAY_MS = MINUTE_MS;
 export const MAX_WARM_DELAY_MS = 60 * MINUTE_MS;
 
-export const KEEP_WARM_SET_KEY = '__odWarmOn';
-export const KEEP_WARM_SET_GLOBAL = `globalThis.${KEEP_WARM_SET_KEY}`;
-export const KEEP_WARM_ARMED_KEY = '__odWarmArmed';
-export const KEEP_WARM_ARMED_GLOBAL = `globalThis.${KEEP_WARM_ARMED_KEY}`;
 export const WARM_DELAY_ENV = 'OVRDROID_WARM_DELAY_MS';
 export const WARM_MESSAGE_ID_PREFIX = 'ovrdroid-cache-warm-';
 export const STREAMING_CORE_IMPORT = 'await import("/$bunfs/root/chunk-v45yswh1.js")';
@@ -107,8 +105,7 @@ export const warmerPatches: readonly Patch[] = [
   {
     name: 'cache-warm-close',
     find: 'function mY(t){Qh.delete(t)}function nY(t,o){',
-    replace:
-      'function mY(t){$ODWc(t),$ODWon.delete(t),$ODWr.delete(t),Qh.delete(t)}function nY(t,o){',
+    replace: 'function mY(t){$ODWc(t),$ODWr.delete(t),Qh.delete(t)}function nY(t,o){',
   },
   {
     name: 'cache-warm-forget',

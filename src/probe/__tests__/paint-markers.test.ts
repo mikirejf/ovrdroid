@@ -35,6 +35,11 @@ const KEEP_WARM_ON = [
   '[⏱ 1s, ↑<1m ↓<1m, cache 44m, 🔥, context: <1%] ? for help      +2 -1 | IDE ◌',
 ];
 
+const KEEP_WARM_COMPACTED = [
+  '●  Keep warm on for this session',
+  '[⏱ 1s, ↑<1m ↓<1m, cache 44m, 🔥, context: <1%] ? for help      +2 -1 | IDE ◌',
+];
+
 const KEEP_WARM_OFF = [
   '●  Keep warm on for this session',
   '●  Keep warm off for this session',
@@ -47,6 +52,7 @@ const PATCHED: PaintFrames = {
   launch: LAUNCH,
   turn: TURN,
   keepWarmOn: KEEP_WARM_ON,
+  keepWarmCompacted: KEEP_WARM_COMPACTED,
   keepWarmOff: KEEP_WARM_OFF,
   narrow: NARROW,
 };
@@ -75,6 +81,7 @@ describe('missingMarkers', () => {
       launch: ['  █████████    █████████', '1 config issue — /diagnostics      IDE ◌'],
       turn: ['⛬  ok', '[context: <1%] 1 config issue — /diagnostics'],
       keepWarmOn: ['●  Keep warm on for this session', '[context: <1%] ? for help'],
+      keepWarmCompacted: ['●  Keep warm on for this session', '[context: <1%] ? for help'],
       keepWarmOff: ['●  Keep warm off for this session', '[context: <1%] ? for help'],
       narrow: ['  █████████    █████████'],
     };
@@ -90,6 +97,21 @@ describe('the keep-warm segment', () => {
     expect(describeResult(result)).toBe(
       'ok    the keep-warm segment (turn-clock-parts) is in the footer after /keep-warm on',
     );
+  });
+
+  test('the segment still in the footer after /compress reads as shown', () => {
+    const result = resultFor(PATCHED, 'keepWarmCompacted');
+    expect(result.state).toBe('shown');
+    expect(describeResult(result)).toBe(
+      'ok    the keep-warm segment (cache-warm-close) is in the footer after /compress with keep warm on',
+    );
+  });
+
+  test('a footer that lost the segment in the compaction fails', () => {
+    const keepWarmCompacted = ['●  Keep warm on for this session', ...KEEP_WARM_OFF.slice(2)];
+    const result = resultFor({ ...PATCHED, keepWarmCompacted }, 'keepWarmCompacted');
+    expect(result.state).toBe('missing');
+    expect(describeResult(result)).toContain('is missing from the footer after /compress');
   });
 
   test('a footer that still has the segment after off fails', () => {

@@ -1,10 +1,11 @@
 import { describe, expect, test } from 'bun:test';
 
-import { KEEP_WARM_ON, KEEP_WARM_ON_PENDING } from '../keep-warm-patches.ts';
+import { KEEP_WARM_ON_PENDING } from '../keep-warm-patches.ts';
 import { KeepWarmWorld, later, START } from './keep-warm-world.test-support.ts';
 import {
   ANTHROPIC_DELAY_MS,
   keepWarm,
+  keepWarmSessions,
   MINUTE_MS,
   OTHER_SESSION,
   SESSION,
@@ -123,16 +124,47 @@ describe('sessions', () => {
     expect(kw.world.sent).toHaveLength(1);
     expect(kw.world.logged).toMatchObject([{ s: OTHER_SESSION }]);
   });
+});
 
-  test('closing the session turns it off', async () => {
+describe('dropping the snapshot, as a compaction does', () => {
+  test('keeps keep warm on, cancels the armed warm and arms again on the next request', async () => {
     keepWarm('on');
     kw.world.request(START);
-    kw.world.harness.LV(SESSION);
+
+    kw.world.harness.mY(SESSION);
+
+    expect(keepWarmSessions().has(SESSION)).toBe(true);
+    expect(kw.world.harness.warm.has(SESSION)).toBe(false);
+    expect(kw.world.cleared).toHaveLength(1);
 
     kw.world.request(START + 1);
+
+    expect(kw.world.harness.warm.has(SESSION)).toBe(true);
     await kw.world.fireCurrent();
 
-    expect(kw.world.sent).toHaveLength(0);
-    expect(keepWarm()).toBe(KEEP_WARM_ON);
+    expect(kw.world.sent).toHaveLength(1);
+  });
+
+  test('forgets the old request, so turning it on again waits for the next one', () => {
+    keepWarm('on');
+    kw.world.request(START);
+    kw.world.harness.mY(SESSION);
+    keepWarm('off');
+
+    expect(keepWarm('on')).toBe(KEEP_WARM_ON_PENDING);
+    expect(kw.world.harness.warm.has(SESSION)).toBe(false);
+  });
+
+  test('another session keeps its keep warm and its armed warm', () => {
+    keepWarm('on');
+    kw.world.current = OTHER_SESSION;
+    keepWarm('on');
+    kw.world.request(START, OTHER_SESSION);
+    kw.world.request(START);
+
+    kw.world.harness.mY(SESSION);
+
+    expect(keepWarmSessions().has(OTHER_SESSION)).toBe(true);
+    expect(kw.world.harness.warm.has(OTHER_SESSION)).toBe(true);
   });
 });

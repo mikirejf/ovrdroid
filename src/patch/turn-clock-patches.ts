@@ -1,6 +1,6 @@
 import { CACHE_CLOCK_GLOBAL, CACHE_CLOCK_RUNTIME_GLOBAL, CACHE_TRUSTED_MS } from './cache-clock.ts';
+import { KEEP_WARM_ARMED_GLOBAL, KEEP_WARM_SET_GLOBAL } from './keep-warm-patches.ts';
 import type { Patch } from './patches.ts';
-import { KEEP_WARM_ARMED_GLOBAL, KEEP_WARM_SET_GLOBAL } from './warmer-patches.ts';
 
 const TURN_CLOCK_TRACK_ANCHOR = 'let Me=ve!==void 0,ye=Ehe({statusState:x,sessionId:w,';
 

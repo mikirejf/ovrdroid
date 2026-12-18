@@ -1,10 +1,6 @@
 import { CACHE_CLOCK_ENV, CACHE_CLOCK_KEY, CACHE_CLOCK_RUNTIME_KEY } from '../cache-clock.ts';
-import {
-  KEEP_WARM_ARMED_KEY,
-  KEEP_WARM_SET_KEY,
-  STREAMING_CORE_IMPORT,
-  warmerPatches,
-} from '../warmer-patches.ts';
+import { KEEP_WARM_ARMED_KEY, KEEP_WARM_SET_KEY } from '../keep-warm-patches.ts';
+import { STREAMING_CORE_IMPORT, warmerPatches } from '../warmer-patches.ts';
 import type { ClockEnvironment, ClockRuntime, Logged } from './clock-env.test-support.ts';
 import { ClockEnv } from './clock-env.test-support.ts';
 import { Milestone } from './milestone.test-support.ts';
@@ -214,6 +210,14 @@ export function listenToClock(listener: () => void): void {
     throw new TypeError(`${CACHE_CLOCK_RUNTIME_KEY} was never defined`);
   }
   clock.listen(listener);
+}
+
+export function keepWarmSessions(): ReadonlySet<string> {
+  const sessions: unknown = Object.getOwnPropertyDescriptor(globalThis, KEEP_WARM_SET_KEY)?.value;
+  if (!(sessions instanceof Set)) {
+    throw new TypeError(`${KEEP_WARM_SET_KEY} was never defined`);
+  }
+  return new Set([...sessions].filter((id): id is string => typeof id === 'string'));
 }
 
 export function keepWarm(argument?: string): string {

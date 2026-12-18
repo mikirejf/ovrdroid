@@ -31,7 +31,7 @@ describe('the command', () => {
 });
 
 describe('the footer signal', () => {
-  test('arming and cancelling notify after the armed state changes', () => {
+  test('arming and dropping the snapshot notify after the armed state changes', () => {
     const seen: boolean[] = [];
     listenToClock(() => {
       seen.push(kw.world.harness.warm.has(SESSION));
