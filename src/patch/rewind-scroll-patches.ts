@@ -113,10 +113,12 @@ const FOCUS_UNIT = '$ODfocus!==void 0&&A91(e1)===$ODfocus?{...e1,item:{...e1.ite
 
 const USER_MESSAGE =
   'if(l1&&!d1){let c1=g.interactionMode==="spec"?a.spec:a.text.userSymbol;' +
-  'return t(s,{flexDirection:"column",width:"100%",children:c(s,{flexDirection:"row",width:"100%",children:[' +
+  'return c(s,{flexDirection:"column",width:"100%",children:[r1?.kind==="idle"&&t(h1,{label:r1.label,contentWidth:f1}),' +
+  'c(s,{flexDirection:"row",width:"100%",children:[' +
   't(s,{backgroundColor:c1,flexShrink:0,children:t(o,{backgroundColor:c1,children:" "})}),' +
-  'c(s,{flexDirection:"column",paddingLeft:2,backgroundColor:a.text.userBg,flexGrow:1,children:[' +
-  'c(o,{wrap:"wrap",color:a.text.userText,backgroundColor:a.text.userBg,children:[typeof u1==="string"?t(Qv,{text:u1}):u1," "]})';
+  'c(s,{flexDirection:"row",paddingLeft:2,backgroundColor:a.text.userBg,flexGrow:1,children:[' +
+  'c(s,{flexDirection:"column",width:n1&&f1,flexGrow:n1?0:1,flexShrink:1,children:[' +
+  'c(o,{wrap:"wrap",color:a.text.userText,';
 
 const FOCUS_COLOR = 'g.$ODfocus===!0?a.primary:';
 

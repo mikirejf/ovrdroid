@@ -264,9 +264,9 @@ export const stackedViewPatches: readonly Patch[] = [
   },
   {
     name: 'stacked-view-thinking-row',
-    find: 'if(g.messageType==="thinking"&&g.thinkingBlock){if(!S)return null;return t(oV,{thinking:{thinkingBlocks:[g.thinkingBlock]},contentWidth:y,',
+    find: 'if(g.messageType==="thinking"&&g.thinkingBlock){if(!S)return null;return V(t(oV,{thinking:{thinkingBlocks:[g.thinkingBlock]},contentWidth:y,',
     replace:
-      'if(g.messageType==="thinking"&&g.thinkingBlock){if(!S)return null;if(g.$ODsummary===!0)return t($ODThinkingRow,{block:g.thinkingBlock,contentWidth:y});return t(oV,{thinking:{thinkingBlocks:[g.thinkingBlock]},contentWidth:y,',
+      'if(g.messageType==="thinking"&&g.thinkingBlock){if(!S)return null;if(g.$ODsummary===!0)return V(t($ODThinkingRow,{block:g.thinkingBlock,contentWidth:y}));return V(t(oV,{thinking:{thinkingBlocks:[g.thinkingBlock]},contentWidth:y,',
   },
   {
     name: 'stacked-view-open-run-live',

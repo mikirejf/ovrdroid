@@ -20,6 +20,7 @@ async function reloadWith(world: HubWorld, config: ServerConfig): Promise<void> 
   await world.hub.addServer(SERVER, config);
 }
 
+const HOSTED_CONFIG: ServerConfig = { ...STDIO_CONFIG, type: 'client_hosted' };
 const NEW_TOOLS = [...TOOLS, { name: 'navigate_page' }];
 const CHANGED_CONFIG = { ...STDIO_CONFIG, args: ['-y', 'chrome-devtools-mcp', '--headless'] };
 const MOVED_CONFIG = { ...STDIO_CONFIG, command: 'uvx' };
@@ -48,6 +49,28 @@ describe('starting a session', () => {
 
     expect(world.cached()).toBe(JSON.stringify(TOOLS));
     expect(world.pending.map((timer) => timer.delay)).toEqual([DEFAULT_MCP_IDLE_MS]);
+  });
+});
+
+describe('a client-hosted server', () => {
+  test('is never made dormant from a cached list, never put to sleep, and never has its list cached', async () => {
+    const world = new HubWorld({ [SERVER]: HOSTED_CONFIG });
+    world.seedCache(TOOLS, SERVER, HOSTED_CONFIG);
+    await world.hub.addServer(SERVER, HOSTED_CONFIG);
+
+    expect(world.dormant).toBe(false);
+    expect(world.spawned).toHaveLength(1);
+    expect(world.pending).toEqual([]);
+
+    world.files.clear();
+    expect(await world.listed()).toEqual(TOOLS);
+    await world.hub.callTool(SERVER, 'click');
+    await world.refreshed();
+
+    expect(world.cached(SERVER, HOSTED_CONFIG)).toBeUndefined();
+    expect(world.pending).toEqual([]);
+    expect(world.dormant).toBe(false);
+    expect(world.spawned).toHaveLength(1);
   });
 });
 

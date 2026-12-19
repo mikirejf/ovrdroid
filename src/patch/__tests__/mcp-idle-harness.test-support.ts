@@ -128,6 +128,7 @@ export class HubWorld {
         });
       },
       $u: async ({ serverArgs }: { serverArgs: SpawnArgs }) => await this.connect(serverArgs),
+      io: async () => await this.connect({}),
       H_: () => 'identity',
       CB: ignore,
       sV: async ({ serverArgs }: { serverArgs: SpawnArgs }) => await this.connect(serverArgs),
@@ -171,9 +172,10 @@ export class HubWorld {
       `${PATCHED}return TV`,
     );
     const Hub = build(...Object.values(stand));
-    const options: WorldHubOptions = {
+    const options: WorldHubOptions & { getClientHostedMcpRelay: () => object } = {
       userMcpConfigs: configs ?? { [SERVER]: STDIO_CONFIG },
       logger,
+      getClientHostedMcpRelay: () => ({}),
       onToolsListChanged: async (name) => {
         this.changed.push(name);
         this.reports.reach();

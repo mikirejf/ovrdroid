@@ -11,7 +11,7 @@ export const MCP_TOOLS_KEY_LENGTH = 16;
 
 const HELPERS =
   `var $ODMD=require("os").homedir()+"/${MCP_TOOLS_UNDER_HOME}";` +
-  'function $ODMh($ODcfg){return $ODcfg.type==="http"||$ODcfg.type==="sse"}' +
+  'function $ODMh($ODcfg){return $ODcfg.type==="http"||$ODcfg.type==="sse"||$ODcfg.type==="client_hosted"}' +
   'function $ODMn($ODname,$ODcfg){return $ODMD+"/"+require("crypto").createHash("sha256").update($ODname+"\\0"+JSON.stringify($ODcfg)).digest("hex")' +
   `.slice(0,${MCP_TOOLS_KEY_LENGTH})+".json"}` +
   'function $ODMr($ODname,$ODcfg){try{let $ODtools=JSON.parse(require("fs").readFileSync($ODMn($ODname,$ODcfg),"utf8"));return Array.isArray($ODtools)?$ODtools:void 0}catch{return}}' +
@@ -71,8 +71,8 @@ const STALE_ENTRY_LOG = 'this.logger?.warn("MCP server already exists in hub sta
 export const mcpIdlePatches: readonly Patch[] = [
   {
     name: 'mcp-idle-helpers',
-    find: 'class Ft{logger;catalog;clientInfo;getOAuthDriver;',
-    replace: `${HELPERS}class Ft{logger;catalog;clientInfo;getOAuthDriver;`,
+    find: 'class Ft{logger;catalog;clientInfo;',
+    replace: `${HELPERS}class Ft{logger;catalog;clientInfo;`,
   },
   {
     name: 'mcp-idle-connect-server',

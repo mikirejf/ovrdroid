@@ -49,7 +49,8 @@ When you delete a patch:
 
 - **The code is still there, nearly unchanged.** The `find` reaches past what its `replace`
   changes, and that extra code moved: a call split into its own statement, a parameter list that
-  gained a parameter or turned `t:n` into `t`, a `};` now followed by `,x=…`, a hook dependency
+  gained a parameter or turned `t:n` into `t`, a `};` now followed by `,x=…`, a loop statement
+  folded into an `if` condition (`if(x.forEach(…),y){`), a hook dependency
   array with a new entry, declarations inserted mid-chain, a field added to every entry of a table.
   `probe grep` a literal from the body on both releases, then cut the `find` to the span the
   `replace` edits. Insert before a neighbour's opening (`vim:{name:"vim",`), not after its closing
@@ -156,9 +157,10 @@ names its author had open, so search the other platform by shape, or read the re
   would). Diff the old and new stock text of every method it replaces or skips, not just the
   `find`, and port each new guard (a `shuttingDown` check, a destination check). When stock now
   clears state on the way (a cache dropped when a record is replaced), read it before calling stock.
-- **A value the payload reads changed shape** (a list became one verdict, a boolean a mode string).
-  `.length>0` keeps compiling and silently switches the payload off. Read every value it consumes
-  in the new extraction, and test each shape and mode.
+- **A value the payload reads changed shape** (a list became one verdict, a boolean a mode string),
+  or gained a member the payload's test sorts wrong (`type==="http"||type==="sse"` missing a new
+  remote type). `.length>0` keeps compiling and silently switches the payload off. Read every value
+  it consumes in the new extraction, search stock for each new member, and test each shape and mode.
 - **A setting's API changed** (boolean to enum, a flagged resolver, a legacy mapping). Follow the
   value through validation, mapping, flag-dependent resolution and persistence, and test setter and
   resolver together under each flag and after a reload from stored preferences.
@@ -172,9 +174,11 @@ names its author had open, so search the other platform by shape, or read the re
   and upstream's validation comes free. When another feature calls the
   helper too, patch your feature's call to it, not the helper's body. A payload hooked around the old
   inline call re-anchors on the helper call; check the events it listens for still fire inside it.
-- **Upstream added a filter to a list the payload extends** (a trust check, a size limit). Join
-  the payload's entries before stock's filters run, so every filter covers them. When stock instead
-  passes its loader a new argument (a sandbox read policy), apply it to the payload's own reads too.
+- **Upstream added a filter or mapper to a list the payload extends** (a trust check, a size limit,
+  a `.map(toDisplay)`). Join the payload's entries before stock's steps run, so every step covers
+  them; where stock maps on one path, map the payload's entries on every sibling path that joins
+  them, which still applies and prints `undefined`. When stock passes its loader a new argument (a
+  sandbox read policy), apply it to the payload's own reads too.
 - **Upstream added a per-command table** beside one a patch extends (busy mode, then session
   scope). A command a patch adds falls back to the table's default, here being sent as chat text.
   Give every command the patch set adds an entry in each table.

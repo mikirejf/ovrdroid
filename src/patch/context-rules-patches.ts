@@ -24,7 +24,7 @@ export const TRANSCRIPTS_LINE =
 const PR_URL = 'g=kt(),m=i?.find((R)=>R.name===kg)?.metadata?.prUrl';
 
 const PERSONAL_LISTING =
-  'readPolicy:await Bt().readPolicy()},[t,i]=await Promise.all([qpe(e),z1t(e)]);';
+  'readPolicy:await Bt().readPolicy()},[t,i]=await Promise.all([Pi(e),pkt(e)]);';
 
 const PERSONAL_GUIDELINES =
   '"coding_guidelines","Personal guidelines truncated due to size limit").blocks';
@@ -32,23 +32,24 @@ const PERSONAL_GUIDELINES =
 export const contextRulesPatches: readonly Patch[] = [
   {
     name: 'cursor-rules-join-agents-md',
-    find: 'async function je(e,t){let{guidelines:i,skipped:n,complete:s}=await $e(await qpe({startPath:e,surface:"project",readPolicy:t})),{blocks:o,includedFilePaths:d}=J(i,"coding_guidelines",',
+    find: 'async function Xe(e,t){let{guidelines:i,skipped:n,complete:o}=await Ye(await xhe({startPath:e,surface:"project",readPolicy:t})),{blocks:s,includedCount:d}=J(i.map(Z),"coding_guidelines",',
     lookups: [
       'import tt from"fs";import Q from"os";',
       'import K from"path";',
       'findSessionGitRoot(){let r=En(this.cwd);',
     ],
-    replace: `${ALWAYS_APPLY}${RULES_LOADER}async function je(e,t){let{guidelines:i,skipped:n,complete:s}=await $e(await qpe({startPath:e,surface:"project",readPolicy:t}).then(async($ODlisted)=>({...$ODlisted,guidelines:[...$ODlisted.guidelines,...await $ODrules(e,t)]}))),{blocks:o,includedFilePaths:d}=J(i,"coding_guidelines",`,
+    replace: `${ALWAYS_APPLY}${RULES_LOADER}async function Xe(e,t){let{guidelines:i,skipped:n,complete:o}=await Ye(await xhe({startPath:e,surface:"project",readPolicy:t}).then(async($ODlisted)=>({...$ODlisted,guidelines:[...$ODlisted.guidelines,...await $ODrules(e,t)]}))),{blocks:s,includedCount:d}=J(i.map(Z),"coding_guidelines",`,
   },
   {
     name: 'cursor-rules-show-home-path',
-    find: 'function z(e){if(!e.isPersonal)return e.filePath;return',
-    replace: 'function z(e){if(e.odCmd)return e.odCmd;if(!e.isPersonal)return e.filePath;return',
+    find: 'function qe(e){if(!e.isPersonal)return e.filePath;return',
+    replace: 'function qe(e){if(e.odCmd)return e.odCmd;if(!e.isPersonal)return e.filePath;return',
   },
   {
     name: 'cursor-rules-count-as-personal',
     find: `${PERSONAL_LISTING}return[...J(t.guidelines,${PERSONAL_GUIDELINES}`,
-    replace: `${PERSONAL_LISTING}return[...J([...t.guidelines,...await $ODrules(void 0,e.readPolicy)],${PERSONAL_GUIDELINES}`,
+    lookups: ['function Z(r){return{displayPath:qe(r),content:r.content}}'],
+    replace: `${PERSONAL_LISTING}return[...J([...t.guidelines,...(await $ODrules(void 0,e.readPolicy)).map(Z)],${PERSONAL_GUIDELINES}`,
   },
   {
     name: 'transcripts-line-in-system-info',

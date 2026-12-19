@@ -76,6 +76,7 @@ describe('reporting successful remote tool calls', () => {
         succeeded.push(name);
       });
       world.toolResult = { ...world.toolResult, isError };
+      world.hub.userConnectionIdentities[SERVER] = 'user-a';
       await world.hub.addServer(SERVER, config);
 
       expect(await world.hub.callTool(SERVER, 'click')).toEqual(world.toolResult);

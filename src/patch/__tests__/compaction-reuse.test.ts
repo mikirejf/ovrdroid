@@ -39,7 +39,9 @@ describe('compaction-reuse-prefix', () => {
     expect(calls.fallback).toBe(0);
     expect(calls.snapshot).toEqual([SESSION]);
     expect(calls.extend).toEqual([]);
-    expect(calls.core).toEqual([{ emitLlmRetryStatus: true, tools: SNAPSHOT.tools }]);
+    expect(calls.core).toEqual([
+      { emitLlmRetryStatus: true, messageCallType: 'compaction', tools: SNAPSHOT.tools },
+    ]);
     expect(calls.send).toEqual([
       {
         modelId: MODEL,

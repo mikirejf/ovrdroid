@@ -26,7 +26,6 @@ const ROLES = {
   parent: String.raw`\.\.\.(?<parent>${ID})\(${ID}\.parentToolUseId\)`,
   queue: String.raw`=await (?<queue>${ID})\(${ID}\.sessionId,${ID}\.tool,`,
   mayHaveMutated: String.raw`mayHaveMutated:(?<mayHaveMutated>${ID})\(${ID},${ID},${ID}\)`,
-  contextDependencies: String.raw`baseDependencies:(?<contextDependencies>${ID})\(${ID},`,
 } as const;
 
 type Role = keyof typeof ROLES;
@@ -143,7 +142,6 @@ export function nestedDispatch(
       [roles.parent, () => ({})],
       [roles.queue, async (_session: string, _tool: Stand, body: Body) => await body()],
       [roles.mayHaveMutated, () => false],
-      [roles.contextDependencies, (dependencies: Stand) => dependencies],
       ['process', bus],
     ]),
   })[name];

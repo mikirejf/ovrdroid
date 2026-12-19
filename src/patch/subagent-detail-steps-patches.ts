@@ -1,49 +1,48 @@
 import type { Patch } from './patches.ts';
 
+const STOCK_TASK_UPDATES = 'function zSt({input:l,progressUpdates:p,result:S,toolUseId:x}){';
+
+const STOCK_WINDOW = 'function $ve(R,P){let _=Math.max(0,R.length-P);return';
+
 const DETAIL_STEPS =
-  'function $ODDetailSteps({input:$ODin,toolUseId:$ODid,progressUpdates:$ODpu,step:$ODstep}){' +
-  'let{updates:$ODup}=phe({input:$ODin,progressUpdates:$ODpu,toolUseId:$ODid}),' +
-  '$ODrows=$ODup.map($ODstep).filter(Boolean),' +
-  '$ODn=$ODrows.length,$ODcut=$ODn>N1,$ODshow=$ODcut?$ODrows.slice(-N1):$ODrows;' +
-  'return $ODn>0?l(c,{flexDirection:"column",children:[$ODcut&&t(o,{color:a.text.muted,children:u().t("common:toolDisplay.task.earlierUpdates",{count:$ODn-N1})}),' +
-  '$ODshow.map(($ODr)=>t(c,{children:$ODr.node},$ODr.key))]}):t(o,{color:a.text.muted,children:u().t("common:toolDisplay.task.initializingDetail")})}';
+  'function $ODDetailSteps({input:$ODin,toolUseId:$ODid,progressUpdates:$ODpu,step:$ODstep,limit:$ODlimit,empty:$ODempty}){' +
+  'let{updates:$ODup}=zSt({input:$ODin,progressUpdates:$ODpu,toolUseId:$ODid}),' +
+  '$ODrows=$ODup.map($ODstep).filter(Boolean);' +
+  'return $ODrows.length>0?$ve($ODrows,$ODlimit):$ODempty}';
 
-const STOCK_TASK_UPDATES = 'function phe({input:f,progressUpdates:y,result:E,toolUseId:A}){';
-
-const STOCK_DETAIL_ARGS = 'renderDetailedView({input:f,result:y,isError:E,progressUpdates:A,';
+const STOCK_DETAIL_ARGS = 'renderDetailedView({input:l,result:p,isError:S,progressUpdates:x,';
 
 const STOCK_DETAIL_HEAD =
-  '{let{subagent_type:D,description:O,prompt:F}=f,K=xe(y),q=y!==void 0,G=A??[],j=[];' +
-  'G.forEach((oe,re)=>{let le=null;switch(oe.type){case"status":{';
+  'oe=x??[],se=[];if(oe.forEach((ae,le)=>{let ce=null;switch(ae.type){case"status":{';
 
 const PATCHED_DETAIL_HEAD =
-  '{let{subagent_type:D,description:O,prompt:F}=f,K=xe(y),q=y!==void 0,G=A??[],j=[];' +
-  'function $ODstep(oe,re){let le=null;switch(oe.type){case"status":{';
+  'oe=x??[],se=[],$ODstep=(ae,le)=>{let ce=null;switch(ae.type){case"status":{';
 
 const STOCK_DETAIL_TAIL =
-  'node:l(o,{color:a.error,children:["\\u26A0 ",oe.error]})};break}default:break}if(le)j.push(le)});let Z=j.length,Q=Z>N1,';
+  'default:break}if(ce)se.push(ce)}),Eu({hideHeader:P,outputLineLimit:_})){' +
+  'if(!Q)return se.length>0?$ve(se,_??1/0):null;return n(ld,{text:';
 
 const PATCHED_DETAIL_TAIL =
-  'node:l(o,{color:a.error,children:["\\u26A0 ",oe.error]})};break}default:break}return le}let Z=j.length,Q=Z>N1,';
+  'default:break}return ce};if(Eu({hideHeader:P,outputLineLimit:_})){' +
+  'if(!Q)return n($ODDetailSteps,{input:l,toolUseId:$ODtid,progressUpdates:x,step:$ODstep,limit:_??1/0,empty:null});return n(ld,{text:';
 
 const STOCK_DETAIL_TOOL =
-  '{toolName:f.toolName,toolInput:f.toolInput,status:f.status,result:f.detailedContent||f.result,';
+  '{toolName:l.toolName,toolInput:l.toolInput,status:l.status,result:l.detailedContent||l.result,';
 
-const STOCK_DETAIL_OUTPUT =
-  'children:!q?X.length>0?l(c,{flexDirection:"column",children:[Q&&t(o,{color:a.text.muted,children:u().t("common:toolDisplay.task.earlierUpdates",{count:Z-N1})}),' +
-  'X.map((oe)=>t(c,{children:oe.node},oe.key))]}):t(o,{color:a.text.muted,children:u().t("common:toolDisplay.task.initializingDetail")}):';
+const INITIALIZING =
+  'n(i,{color:s.text.muted,children:h().t("common:toolDisplay.task.initializingDetail")})';
+
+const STOCK_DETAIL_OUTPUT = `children:!Q?se.length>0?$ve(se,Vve):${INITIALIZING}:`;
 
 const PATCHED_DETAIL_OUTPUT =
-  'children:!q?t($ODDetailSteps,{input:f,toolUseId:$ODtid,progressUpdates:A,step:$ODstep}):';
+  'children:!Q?n($ODDetailSteps,{input:l,toolUseId:$ODtid,progressUpdates:x,step:$ODstep,limit:Vve,' +
+  `empty:${INITIALIZING}}):`;
 
 export const subagentDetailStepsPatches: readonly Patch[] = [
   {
     name: 'subagent-detail-steps-component',
     find: STOCK_TASK_UPDATES,
-    lookups: [
-      '{maxUpdates:N1,includeResultParameters:!0,includeResultFullOutput:!0}',
-      'l(c,{flexDirection:"column",marginBottom:1,children:[t(o,{color:a.text.muted,bold:!0,children:u().t("common:toolDisplay.task.inputLabel")})',
-    ],
+    lookups: [STOCK_WINDOW],
     replace: `${DETAIL_STEPS}${STOCK_TASK_UPDATES}`,
   },
   {
@@ -59,14 +58,15 @@ export const subagentDetailStepsPatches: readonly Patch[] = [
   {
     name: 'subagent-ui-detail-step-returns',
     find: STOCK_DETAIL_TAIL,
+    lookups: [STOCK_DETAIL_ARGS],
     replace: PATCHED_DETAIL_TAIL,
   },
   {
     name: 'subagent-ui-detail-knows-tool-use',
     find: STOCK_DETAIL_TOOL,
     replace: STOCK_DETAIL_TOOL.replace(
-      '{toolName:f.toolName,',
-      '{toolUseId:f.toolName==="Task"?f.id:void 0,toolName:f.toolName,',
+      '{toolName:l.toolName,',
+      '{toolUseId:l.toolName==="Task"?l.id:void 0,toolName:l.toolName,',
     ),
   },
   {

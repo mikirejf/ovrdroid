@@ -51,6 +51,7 @@ interface Core {
 
 interface CoreOptions {
   emitLlmRetryStatus: boolean;
+  messageCallType: string;
   tools: { tools: string[] };
 }
 

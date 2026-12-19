@@ -13,6 +13,9 @@ on the same schedule and which the rebase never touches. Tell them apart first:
 - **A test fails for a patch you never touched.** It may belong to a patch set the build does not
   ship (render counters, instrumentation), which `probe builds` never checks. Only the full suite
   sees it.
+- **A test of a stock copy you just refreshed fails in its setup.** Stock gained a precondition
+  real use always meets (a remote server's connection identity). Give the test's setup what real
+  use sends; keep the copy faithful.
 - **A stock-reading test throws while its patch still applies.** Upstream may have taken over
   the patch's job and reshaped the code the test extracts. Read the new stock code before
   re-anchoring the test; when stock now does the job, delete the patch instead.
@@ -26,8 +29,9 @@ hand misses real changes.
   `STOCK_HARD_BLOCKS` (the Execute tool's block list), `STOCK_GUARD` (the rules engine's `rm`
   safeguard, with stand-ins for the dequoting helpers) and `STOCK_SCREEN` (the shell-word screen).
 - **`src/patch/mcp-hub-stock.ts`** is stock's MCP hub class in fixed names, patched and run by
-  `mcp-idle-harness.test-support.ts`. `stock-source.test.ts` checks each piece still occurs in the bundle up to
-  minified names. When a piece fails, run `bun run probe hub $STOCK` (stock only): it diffs every
+  `mcp-idle-harness.test-support.ts`. `stock-source.test.ts` checks each piece, and the
+  `reloadServers` copy in `mcp-reload-stock.test-support.ts`, still occurs in the bundle up to
+  minified names. A stock copy no check compares drifts unseen: add it to that check. When a piece fails, run `bun run probe hub $STOCK` (stock only): it diffs every
   piece, votes out the renames, and prints the new method in fixture names. Before pasting it:
   - give every new outside name it reports a stand-in in the harness's `BINDINGS` and arguments,
     and check each name it left unmapped;

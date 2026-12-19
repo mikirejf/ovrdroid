@@ -122,10 +122,19 @@ afterAll(() => {
   fs.rmSync(scratch, { recursive: true, force: true });
 });
 
-type Limiter = (...args: [Rule[], string, string]) => {
+interface Entry {
+  displayPath: string;
+  content: string;
+}
+
+type Limiter = (...args: [Entry[], string, string]) => {
   blocks: string[];
-  includedFilePaths: string[];
+  includedCount: number;
 };
+
+function display(rule: Rule): Entry {
+  return { displayPath: rule.odCmd ?? rule.filePath, content: rule.content };
+}
 
 interface Listing {
   guidelines: Rule[];
@@ -140,7 +149,7 @@ interface ListingRequest {
 }
 
 interface ProjectJoin {
-  calls: [Rule[], string, string][];
+  calls: [Entry[], string, string][];
   requests: ListingRequest[];
   join: (start: string, policy: ReadPolicy) => Promise<Omit<Listing, 'guidelines'>>;
 }
@@ -174,15 +183,16 @@ function projectJoin(withhold: (listing: Listing) => Listing): ProjectJoin {
       typeof insideRepo,
       typeof list,
       typeof withhold,
+      typeof display,
       Limiter,
     ],
     ProjectJoin['join']
   >(
-    ['K', 'Q', 'tt', 'En', 'qpe', '$e', 'J'],
-    `${JOIN.replace}"Guidelines truncated due to size limit");return {skipped:n,complete:s}}return je`,
-  )(path, { homedir: () => home }, fs, insideRepo, list, withhold, (...args) => {
+    ['K', 'Q', 'tt', 'En', 'xhe', 'Ye', 'Z', 'J'],
+    `${JOIN.replace}"Guidelines truncated due to size limit");return{skipped:n,complete:o}}return Xe`,
+  )(path, { homedir: () => home }, fs, insideRepo, list, withhold, display, (...args) => {
     calls.push(args);
-    return { blocks: [], includedFilePaths: [] };
+    return { blocks: [], includedCount: args[0].length };
   });
   return { calls, requests, join };
 }
@@ -193,6 +203,11 @@ describe('the rule loader', () => {
     expect(await join(repo, READ_ALL)).toEqual({ skipped: [SKIPPED], complete: true });
     const [[rules, ...labels] = []] = calls;
     expect(rules?.map((rule) => rule.content)).toEqual(['STOCK', 'ALPHA', 'BRAVO']);
+    expect(rules?.map((rule) => rule.displayPath)).toEqual([
+      '/AGENTS.md',
+      path.join(repo, '.cursor', 'rules', 'a.mdc'),
+      path.join(repo, '.cursor', 'rules', 'b.mdc'),
+    ]);
     expect(labels).toEqual(['coding_guidelines', 'Guidelines truncated due to size limit']);
     expect(calls).toHaveLength(1);
     expect(requests.map(({ startPath, surface }) => [startPath, surface])).toEqual([
@@ -227,13 +242,8 @@ describe('the rule loader', () => {
   });
 
   test('passes stock personal guidelines and home cursor rules together to the size limiter', async () => {
-    const guideline = {
-      filePath: '/h/.factory/AGENTS.md',
-      fileName: 'AGENTS.md',
-      content: 'PERSONAL',
-      isPersonal: true,
-    };
-    const calls: [Rule[], string, string][] = [];
+    const guideline: Entry = { displayPath: '~/.factory/AGENTS.md', content: 'PERSONAL' };
+    const calls: [Entry[], string, string][] = [];
     const personal = async (policy: ReadPolicy): Promise<string[]> =>
       await payloadFunction<
         [
@@ -243,12 +253,13 @@ describe('the rule loader', () => {
           typeof insideRepo,
           Limiter,
           () => { readPolicy: () => Promise<ReadPolicy> },
-          (request: { surface: string }) => Promise<{ guidelines: Rule[] }>,
-          () => Promise<{ guidelines: Rule[] }>,
+          (request: { surface: string }) => Promise<{ guidelines: Entry[] }>,
+          () => Promise<{ guidelines: Entry[] }>,
+          typeof display,
         ],
         () => Promise<string[]>
       >(
-        ['K', 'Q', 'tt', 'En', 'J', 'Bt', 'qpe', 'z1t'],
+        ['K', 'Q', 'tt', 'En', 'J', 'Bt', 'Pi', 'pkt', 'Z'],
         `${HELPERS}return async()=>{let e={surface:"personal",${PERSONAL.replace}]}`,
       )(
         path,
@@ -257,17 +268,21 @@ describe('the rule loader', () => {
         insideRepo,
         (...args) => {
           calls.push(args);
-          return { blocks: ['BLOCK'], includedFilePaths: [] };
+          return { blocks: ['BLOCK'], includedCount: 0 };
         },
         () => ({ readPolicy: async () => await Promise.resolve(policy) }),
         async ({ surface }) =>
           await Promise.resolve({ guidelines: surface === 'personal' ? [guideline] : [] }),
         async () => await Promise.resolve({ guidelines: [] }),
+        display,
       )();
     expect(await personal(READ_ALL)).toEqual(['BLOCK']);
     expect(await personal(denying('models.mdc'))).toEqual(['BLOCK']);
     const [[rules, ...labels] = [], [withheld] = []] = calls;
-    expect(rules?.map((rule) => rule.content)).toEqual(['PERSONAL', 'MODELS']);
+    expect(rules?.map((rule) => [rule.displayPath, rule.content])).toEqual([
+      ['~/.factory/AGENTS.md', 'PERSONAL'],
+      ['~/.cursor/rules/models.mdc', 'MODELS'],
+    ]);
     expect(withheld?.map((rule) => rule.content)).toEqual(['PERSONAL']);
     expect(labels).toEqual([
       'coding_guidelines',

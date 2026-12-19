@@ -67,7 +67,7 @@ const REUSE =
   'if($ODsnap.modelId!==$ODattempt.modelId){$ODlog("other-model");return}' +
   `let $ODtext=${INSTRUCTION},` +
   '$ODunseen=s.filter(($ODmsg)=>$ODmsg.content?.length&&!$ODsnap.citableMessageIds.has($ODmsg.id)),' +
-  '$ODcore=ta({emitLlmRetryStatus:!0,tools:$ODsnap.tools}),$ODsend=$ODcore.sendMessage,$ODseen,' +
+  '$ODcore=ta({emitLlmRetryStatus:!0,messageCallType:"compaction",tools:$ODsnap.tools}),$ODsend=$ODcore.sendMessage,$ODseen,' +
   '$ODstop=()=>$ODcore.abortStreaming(),$ODhow,$ODhead;' +
   '$ODcore.sendMessage=async($ODarg)=>$ODseen=await $ODsend($ODarg);' +
   'S?.addEventListener("abort",$ODstop,{once:!0});' +
@@ -133,7 +133,7 @@ export const compactionPatches: readonly Patch[] = [
     name: 'compaction-reuse-prefix',
     find: `${STOCK_SEND_HEAD}${STOCK_SEND_BODY}`,
     lookups: [
-      'g=ta({emitLlmRetryStatus:!0})',
+      'g=ta({emitLlmRetryStatus:!0,messageCallType:"compaction"})',
       'signal:S,customInstructions:k,contextLimitFallbackModelId:',
       'return async function({messages:s,sessionId:r,',
     ],

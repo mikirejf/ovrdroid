@@ -5,6 +5,7 @@ import { STOCK_HUB_HEADER, STOCK_HUB_METHODS } from '../mcp-hub-stock.ts';
 import { patches } from '../patches.ts';
 import { applies, rebaseAll } from '../rebase.ts';
 import { holePattern, literalParts } from '../tokens.ts';
+import { STOCK_RELOAD_KEEPS, STOCK_RELOAD_METHOD } from './mcp-reload-stock.test-support.ts';
 import { stockDroid as modules } from './stock-scanner.test-support.ts';
 import { STOCK_ZOD_BINDING_BODY, ZOD_BOUND_METHODS } from './zod-stock.test-support.ts';
 
@@ -42,6 +43,8 @@ describe.skipIf(modules === undefined)(
 const hubFixture = [
   ['class header', STOCK_HUB_HEADER],
   ...Object.entries(STOCK_HUB_METHODS),
+  ['reloadServers', STOCK_RELOAD_METHOD],
+  ['reload keep test', STOCK_RELOAD_KEEPS],
 ] as const;
 
 describe.skipIf(modules === undefined)(

@@ -132,7 +132,7 @@ export const sessionListPatches: readonly Patch[] = [
     lookups: [
       'return l(T,{flexDirection:"column",width:Q,children:[t(i,{color:o.error,children:r1("common:askUser.invalidQuestionnaire")})',
       'let{width:q,height:K}=Zn(),X=Math.max(1,q),',
-      'mt=S(null),Y3=S(0),ct=S(null)',
+      'mt=S(null),Y3=S(0),Hx=S(null),ct=S(null)',
       'v(()=>()=>{if(mt.current)clearTimeout(mt.current);if(ct.current)clearTimeout(ct.current)},[])',
     ],
     replace: LIST_COMPONENT + PICKER_HEAD,
