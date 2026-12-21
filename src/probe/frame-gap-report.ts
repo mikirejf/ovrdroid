@@ -35,14 +35,14 @@ export function replyText(): string {
   return Array.from({ length: REPLY_LINES }, (_line, index) => replyLine(index)).join('\n\n');
 }
 
-function openingText(messages: readonly Fields[]): string {
+export function openingText(messages: readonly Fields[]): string {
   const end = messages.findIndex((message) => worded(message, 'role') === 'assistant');
   return JSON.stringify(
     (end === -1 ? messages : messages.slice(0, end)).map((message) => message.get('content')),
   );
 }
 
-function carriesToolResult(message: Fields | undefined): boolean {
+export function carriesToolResult(message: Fields | undefined): boolean {
   return entriesOf(message ?? new Map(), 'content').some(
     (block) => worded(block, 'type') === TOOL_RESULT,
   );

@@ -436,6 +436,63 @@ The patches stay. Stock leaves the scheduler's `setImmediate` and `setTimeout` a
 agent scope, so the path the blank list took through the scheduler is still open. No probe
 reproduces the blank list, so that half has no run behind it either way.
 
+## Blank rows while typing under a todo item with Thai AM (Droid 1.38.0, 2026-12-21)
+
+The bug: when the live todo list holds a long item that contains `น้ำ` (U+0E19 U+0E49 U+0E33) and is
+cut with `…`, every key typed into the input box leaves one more blank row behind, and a row such as
+`… ○ Write the closing ascii step` appears. The frame creeps down the screen one row per key.
+
+The cause is the width Droid measures with. Droid bundles string-width 8.2.2, which measures a
+grapheme cluster by its first code point plus a trailing helper that only counts halfwidth forms
+(U+FF00 to U+FFEF). U+0E33 THAI SARA AM, like U+0EB3 in Lao, is a SpacingMark, so `น้ำ` is one
+cluster and Droid counts it as 1 column. The terminal draws it 2 columns wide, and so does
+`Bun.stringWidth`. The todo item is cut to what Droid thinks is the pane width, which is really one
+column more, so the terminal wraps the trailing `…` onto an extra row. Ink's live frame is then one
+row taller than Ink thinks, and each redraw shifts it.
+
+Upstream fixed it in string-width v9.0.0, commit 272f9f2 "Fix Thai and Lao AM vowel widths": U+0E33
+and U+0EB3 after a cluster's base each add 1 column. `thai-width-patches.ts` ports only that, to
+every width function in the bundle, because a fix in one leaves the others disagreeing:
+
+| Patch                       | Function (1.38.0)                | Used for                              |
+| :-------------------------- | :------------------------------- | :------------------------------------ |
+| `thai-am-width-ink`         | Ink's `De`, helper `w0`          | layout and wrapping of the live frame |
+| `thai-am-width-truncate`    | cli-truncate's `xn`, helper `fy` | cutting lines with `…`                |
+| `thai-am-width-slice`       | slice-ansi's `_C`                | where cli-truncate cuts               |
+| `thai-am-width-mcp-list`    | `Sq`, helper `TBt`               | padding in the MCP list               |
+| `thai-am-width-text-module` | `w` in `chunk-1pv3q1h4.js`       | the todo list's own `Ft` truncation   |
+
+The todo item is cut by `Ft` (via `YAe`, `chunk-rmrvms34.js`), which measures with its own `w` in
+`chunk-1pv3q1h4.js`, so patching the three string-width copies alone still left the `…` on its own
+row. All five are name-proof and rebase on both platforms (`probe builds`).
+
+`probe thai-width <binary>` checks it. A stub model calls TodoWrite with a long item that starts
+`Add the word-family rule น้ำ` plus two ASCII items, and ends the turn. The probe then types 20
+characters one at a time on a 120x40 screen and reads the physical screen rows after each key. It
+asks whether the blank rows above the input box stay the same while typing and whether no row starts
+with a stray `…`. Its screen reader drops zero-width marks, so it shows `นำ` for `น้ำ`; the probe
+matches the ASCII words around it instead.
+
+| Binary               | Item cut and 20 keys arrived | Blank rows while typing              | No row starts with `…`      |
+| :------------------- | :--------------------------- | :----------------------------------- | :-------------------------- |
+| stock 1.38.0, run 1  | pass                         | FAIL, 23 before typing, 24 after "a" | FAIL, `…⣀ Streaming...` row |
+| stock 1.38.0, run 2  | pass                         | FAIL, 22 before typing, 23 after "a" | FAIL, `…⢰ Streaming...` row |
+| patched, runs 1 to 3 | pass                         | pass, steady at 13                   | pass, in all 21 readings    |
+
+Rerun on Droid 1.38.1 the same day: stock FAIL, 28 blank rows before typing and 29 after "a", with a
+`…⣠ Streaming...` row; patched passes all three, steady at 12.
+
+The stock baseline differs from the patched one (22 to 27 against 13) because stock already piles up
+blank rows while the turn runs, before the first key. The patched screen draws the item on one row
+ending in `…`, as the ASCII control does.
+
+Unit tests (`thai-width-patches.test.ts`) run each patched function out of the patched source with
+upstream's cases (`กำ` 2, `ทำงาน` 5, `น้ำ` 2, `ນຳ` 2, `ำ` alone 1, `กำ±` 4 with
+`ambiguousIsNarrow: false`, `ปฏัก` 3, and the two decomposed forms 2) and show stock gives `น้ำ` 1.
+They also check that a cut line is exactly as wide as the cut asks on the terminal, where stock is
+one column over, and that a line opening with a lone `ำ` (its own cluster only at the start of a
+string) is cut to its exact width too.
+
 ## Retractions
 
 "Frame building is the streaming cost" was wrong. The 19ms per frame came from machine load (60-130)

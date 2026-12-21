@@ -10,6 +10,7 @@ import { DEFAULT_DAYS, rendersLog } from './renders-log-run.ts';
 import { DEFAULT_TOP, RENDER_SCENARIOS, renders } from './renders-run.ts';
 import { registerResumeCommands } from './resume-commands.ts';
 import { registerStreamCommands } from './stream-commands.ts';
+import { registerThaiWidthCommand } from './thai-width-command.ts';
 
 const RENDERS_RUNS = 3;
 
@@ -18,6 +19,7 @@ export function registerRenderCommands(program: Command): void {
   registerCopySelectCommand(program);
   registerResumeCommands(program);
   registerFrameGapCommand(program);
+  registerThaiWidthCommand(program);
   registerModelSwitchCommand(program);
 
   program
