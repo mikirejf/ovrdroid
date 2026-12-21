@@ -3,13 +3,12 @@ import { setTimeout as delay } from 'node:timers/promises';
 
 import { MS_PER_SECOND } from '../cli.ts';
 import { ovrdroidFile } from '../paths.ts';
-import { logOf } from './effort-switch-turn.ts';
 import { turnUsage } from './effort-switch-verdict.ts';
 import type { TurnUsage } from './effort-switch-verdict.ts';
 import { transcriptsIn } from './live-session.ts';
 import { callerOf, childOf, replyCount } from './live-transcript.ts';
 import type { Transcript } from './live-transcript.ts';
-import type { UsageLine } from './logs.ts';
+import type { LogRecords, UsageLine } from './logs.ts';
 import { poll } from './poll.ts';
 import type { Session } from './session.ts';
 import { SETTLE_TIMEOUT_MS } from './session.ts';
@@ -24,6 +23,7 @@ const QUIET_MS = 1500;
 
 export interface Drive {
   session: Session;
+  readLog: (sessionId: string) => LogRecords;
   folder: string;
   tag: string;
   model: string;
@@ -78,14 +78,15 @@ export async function turnEnd(context: Drive, wait: TurnWait): Promise<Ended> {
     );
   }
   const logged = await poll(
-    () => modelLine(logOf(ended.id).usage.slice(wait.before), context.model),
+    () => modelLine(context.readLog(ended.id).usage.slice(wait.before), context.model),
     LOG_WAIT_MS,
   );
   if (logged === undefined) {
     throw new Error(`Droid logged no ${context.model} usage line for the ${wait.turn} turn`);
   }
   await delay(LOG_FLUSH_MS);
-  const line = modelLine(logOf(ended.id).usage.slice(wait.before), context.model) ?? logged;
+  const line =
+    modelLine(context.readLog(ended.id).usage.slice(wait.before), context.model) ?? logged;
   return { sessionId: ended.id, usage: turnUsage(line) };
 }
 

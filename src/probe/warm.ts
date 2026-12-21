@@ -4,7 +4,7 @@ import path from 'node:path';
 
 import { MS_PER_SECOND, say } from '../cli.ts';
 import { WARM_DELAY_ENV } from '../patch/warmer-patches.ts';
-import { logOf } from './effort-switch-turn.ts';
+import { isolatedTurnLog } from './effort-switch-turn.ts';
 import { openLiveSession, sessionFolder, submit, withLiveDir } from './live-session.ts';
 import { withProjectDroid } from './project-droid.ts';
 import { SETTLE_MS, SETTLE_TIMEOUT_MS } from './session.ts';
@@ -50,8 +50,9 @@ export interface WarmOptions {
 
 function launchPrompt(tag: string, sleepS: number): string {
   return [
-    `Launch exactly one background Task (do not await it) with subagent_type "${DROID_TYPE}"`,
-    `and description "warm ${tag}". Its prompt is exactly:`,
+    'Call the Task tool exactly once, as a top-level tool call from your tool list, never inside a Script:',
+    'a top-level Task runs in the background and returns at once.',
+    `Give it subagent_type "${DROID_TYPE}" and description "warm ${tag}". Its prompt is exactly:`,
     `"Run the shell command \`sleep ${sleepS}\` with the Execute tool and timeout ${sleepS + EXECUTE_SLACK_S}."`,
     'Then end your turn by replying with only the word LAUNCHED. Use no other tool.',
     `(probe ${tag})`,
@@ -84,7 +85,7 @@ async function exercise(context: Drive, delayMs: number): Promise<WarmRun> {
   const afterWarm =
     warm === undefined ? shownLabel(session) : await labelAfterWarm(session, beforeWarm);
 
-  const before = logOf(launched.sessionId).usage.length;
+  const before = context.readLog(launched.sessionId).usage.length;
   await submit(session, `Reply with only the word two. (probe ${context.tag})`);
   const next = await turnEnd(context, { replies: 2, before, turn: 'next' });
   const afterNext = await settledLabel(session);
@@ -105,6 +106,7 @@ async function runWarm(binary: string, options: WarmOptions, dir: string): Promi
   const cwd = path.join(dir, 'work');
   mkdirSync(cwd);
   const delayMs = options.delay * MS_PER_SECOND;
+  const log = isolatedTurnLog(dir);
   return await withProjectDroid(cwd, { type: DROID_TYPE, text: DROID_FILE }, async () => {
     const session = await openLiveSession(binary, {
       cwd,
@@ -113,13 +115,14 @@ async function runWarm(binary: string, options: WarmOptions, dir: string): Promi
       effort: EFFORT,
       args: AUTONOMY,
       collect: true,
-      env: { [WARM_DELAY_ENV]: String(delayMs) },
+      env: { [WARM_DELAY_ENV]: String(delayMs), ...log.env },
     });
     try {
       await session.quiet(SETTLE_MS, SETTLE_TIMEOUT_MS);
       return await exercise(
         {
           session,
+          readLog: log.read,
           folder: sessionFolder(cwd),
           tag: randomUUID().slice(0, 8),
           model: options.model,

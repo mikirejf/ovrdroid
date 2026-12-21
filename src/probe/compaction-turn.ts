@@ -9,7 +9,8 @@ import {
   nextTurnPairing,
 } from './compaction-turn-report.ts';
 import { digestFiles } from './digest-key.ts';
-import { logOf } from './effort-switch-turn.ts';
+import type { LoggedUsage } from './effort-switch-turn.ts';
+import { isolatedTurnLog } from './effort-switch-turn.ts';
 import {
   mainTranscript,
   openLiveSession,
@@ -41,6 +42,7 @@ interface Run {
   compactedAt: number[];
   nextAt: number;
   marker: string;
+  usage: LoggedUsage;
 }
 
 interface Wait {
@@ -82,15 +84,17 @@ async function drive(
   const cwd = path.join(dir, 'work');
   mkdirSync(cwd);
   const tag = crypto.randomUUID().slice(0, 8);
+  const log = isolatedTurnLog(dir);
   const session = await openLiveSession(binary, {
     cwd,
     dir,
     model: options.modelId,
     effort: options.effort,
     args: AUTONOMY,
-    env: bodiesEnv(out),
+    env: { ...bodiesEnv(out), ...log.env },
     settings: { compactionTokenLimitPerModel: { [options.modelId]: options.limit } },
   });
+  let run: Omit<Run, 'usage'>;
   try {
     await session.quiet(SETTLE_MS, SETTLE_TIMEOUT_MS);
     const wait = { folder: sessionFolder(cwd), timeoutMs: options.timeout * MS_PER_SECOND };
@@ -106,7 +110,7 @@ async function drive(
     await submit(session, `Reply with only the word two. (probe ${tag}-next)`);
     const after = await finished(wait, `${tag}-next`, 'the next turn');
     await Bun.sleep(FLUSH_MS);
-    return {
+    run = {
       sessionId: read.id,
       compactions,
       compactedAt: compactionsOf(after.id, after.text).map((record) =>
@@ -118,6 +122,7 @@ async function drive(
   } finally {
     await session.close();
   }
+  return { ...run, usage: log.read(run.sessionId).usage };
 }
 
 export async function compactionTurn(
@@ -140,7 +145,7 @@ export async function compactionTurn(
   say(`next user message sent at ${new Date(run.nextAt).toISOString()}`);
   say('');
   say("Droid's usage log for the session:");
-  const { usage } = logOf(run.sessionId);
+  const { usage } = run;
   for (const line of usage) {
     say(
       `  ${line.at} ${line.reason}: read ${whole(line.cacheReadInputTokens)}, wrote ${whole(line.cachedTokensWritten)}, uncached ${whole(line.inputTokens)}`,

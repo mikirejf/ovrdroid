@@ -23,6 +23,8 @@ const PROMPTS: Record<TurnName, string> = {
   switched: 'Reply with only the word three.',
 };
 
+export type LoggedUsage = LogRecords['usage'];
+
 export interface Drive {
   session: Session;
   readLog: (sessionId: string) => LogRecords;
@@ -39,7 +41,7 @@ export interface Taken {
   effort: string;
 }
 
-export function logOf(sessionId: string, file = LOG_PATH): LogRecords {
+function logOf(sessionId: string, file: string): LogRecords {
   const records = parseLog(readFileSync(file, 'utf-8'));
   return {
     usage: records.usage.filter((line) => line.sessionId === sessionId && !line.subagent),
