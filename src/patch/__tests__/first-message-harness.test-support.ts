@@ -98,8 +98,26 @@ interface Attachment {
   data: string;
 }
 
+export interface UnsentIds {
+  sessionId: string;
+  requestId: string;
+  messageId: string;
+}
+
+interface Draft {
+  restore: (ids: UnsentIds) => boolean;
+}
+
+interface Owner {
+  sessionId: string;
+  stands: () => boolean;
+}
+
 interface SendOptions extends Omit<Content, 'text'> {
   queuePlacement?: string;
+  unsentIds?: UnsentIds | undefined;
+  draft?: Draft;
+  owner?: Owner;
 }
 
 interface Optimistic extends Content {
@@ -137,8 +155,6 @@ function addOptimistic(
 interface SendInput extends SendOptions {
   message: string;
 }
-
-type KeyEvent = Record<string, boolean>;
 
 export class FakeManager {
   state = 'idle';
@@ -183,6 +199,12 @@ export class FakeManager {
     return this.messages.get(id);
   }
 
+  readonly queued = new Map<string, Message>();
+
+  getQueuedMessage(key: string) {
+    return this.queued.get(key) ?? null;
+  }
+
   shown(): string[] {
     return [...this.optimistic.values()].map((message) => message.content.text);
   }
@@ -212,7 +234,7 @@ export function sendWorld(sites: Sites, managers: Map<string, FakeManager>): Sen
   const named = renamed(rebase);
   const source = arrowAt(
     sites.text,
-    sites.text.lastIndexOf(`async(${named('ne')})=>{`, sites.text.indexOf(rebase.replace)),
+    sites.text.lastIndexOf(`async(${named('vt')})=>{`, sites.text.indexOf(rebase.replace)),
   );
   const head = groups(
     source,
@@ -221,7 +243,7 @@ export function sendWorld(sites: Sites, managers: Map<string, FakeManager>): Sen
   );
   const ids = groups(
     source,
-    /\.requestId\?\?[\w$]+\?\.requestId\?\?(?<generate>[\w$]+)\(\),[\w$]+=[\w$]+\.messageId\?\?[\w$]+\?\.messageId\?\?\k<generate>\(\)/u,
+    /[\w$]+\?\.requestId\?\?(?<generate>[\w$]+)\(\),[\w$]+=[\w$]+\?\.messageId\?\?\k<generate>\(\)/u,
     'send ID generator',
   );
   const pending = groups(
@@ -236,8 +258,13 @@ export function sendWorld(sites: Sites, managers: Map<string, FakeManager>): Sen
   );
   const failure = groups(
     source,
-    /(?<log>[\w$]+)\([\w$]+,"\[Daemon\] Failed to send message"\);let [\w$]+=[\w$]+\(\);return (?<notice>[\w$]+)\([\w$]+(?:\?\?[\w$]+)?\?(?<describe>[\w$]+)\([\w$]+,[\w$]+\):(?<plain>[\w$]+)\(/u,
+    /(?<log>[\w$]+)\([\w$]+,"\[Daemon\] Failed to send message"\).*?;return (?<notice>[\w$]+)\([\w$]+\?\?[\w$]+\?(?<describe>[\w$]+)\([\w$]+,[\w$]+\):(?<plain>[\w$]+)\(/u,
     'send failure notice',
+  );
+  const arrival = groups(
+    source,
+    /[=]>(?<check>[\w$]+)\([\w$]+\.getSessionStateManager\(\),\{sessionId:/u,
+    'arrived message check',
   );
   const sent: Sent[] = [];
   const notices: string[] = [];
@@ -281,7 +308,7 @@ export function sendWorld(sites: Sites, managers: Map<string, FakeManager>): Sen
   const stubs = new Map<string, Stand>([
     [head('client'), () => client],
     [
-      named('m'),
+      named('g'),
       () => ({
         getCurrentSessionId: () => world.currentId,
         getCurrentSessionArchivedAt: () => (world.unarchive === undefined ? undefined : 1),
@@ -290,11 +317,11 @@ export function sendWorld(sites: Sites, managers: Map<string, FakeManager>): Sen
     ],
     [pending('set'), submissions],
     [pending('flag'), () => null],
-    [named('A1'), { current: null }],
+    [named('pt'), { current: null }],
     [refs('creating'), { current: null }],
     [refs('live'), { current: null }],
     [
-      named('p2'),
+      named('Ut'),
       async () => {
         requested.resolve(null);
         return await session.promise;
@@ -307,8 +334,9 @@ export function sendWorld(sites: Sites, managers: Map<string, FakeManager>): Sen
         return `id-${nextId}`;
       },
     ],
-    [named('cT'), (placement: string | undefined) => placement ?? 'end_of_turn'],
-    [named('SLe'), addOptimistic],
+    [named('xh'), (placement: string | undefined) => placement ?? 'end_of_turn'],
+    [named('dGe'), addOptimistic],
+    [arrival('check'), stockArrivalCheck(sites.text, arrival('check'))],
     [failure('log'), () => null],
     [failure('describe'), (error: Error) => error.message],
     [failure('plain'), (error: Error) => error.message],
@@ -323,78 +351,17 @@ export function sendWorld(sites: Sites, managers: Map<string, FakeManager>): Sen
   return world;
 }
 
-const ESCAPE_STAMP = '__odEscAt';
-const ESCAPE_NOW_MS = Date.UTC(2026, 0, 1);
-const escapeClock = { now: () => ESCAPE_NOW_MS };
-
-export function inputEscape(sites: Sites): (counted: boolean) => boolean {
-  const rebase = sites.rebase('escape-twice-reaches-stop');
-  const named = renamed(rebase);
-  const opener = `=${named('g')}(`;
-  const source = rebase.replace.slice(
-    rebase.replace.indexOf(opener) + opener.length,
-    rebase.replace.lastIndexOf(',['),
+function stockArrivalCheck(text: string, name: string): Stand {
+  const head = new RegExp(
+    String.raw`function ${name}\([\w$]+,\{sessionId:[\w$]+,requestId:[\w$]+,messageId:[\w$]+\}\)\{`,
+    'u',
+  ).exec(text);
+  if (head === null) {
+    throw new Error('the stock arrived message check is not where the tests expect it');
+  }
+  const open = head.index + head[0].length - 1;
+  return evaluate<Stand>(
+    text.slice(head.index, blockEnd(text, open) + 1),
+    new Map<string, Stand>(),
   );
-  const handler = evaluate<(count: () => boolean) => () => boolean>(
-    `(${named('Hr')})=>${source}`,
-    new Map<string, Stand>([
-      [named('X'), false],
-      ['Date', escapeClock],
-    ]),
-  );
-  return (counted) => handler(() => counted)();
-}
-
-export interface EscapeWorld {
-  readonly stops: number[];
-  readonly dismissals: number[];
-  press: (state: { working: string; pending: boolean; recap?: boolean }) => boolean;
-  lastSwallowedAgo: (ms: number) => void;
-  forget: () => void;
-}
-
-export function escapeWorld(sites: Sites): EscapeWorld {
-  const rebase = sites.rebase('escape-twice-stops-turn');
-  const named = renamed(rebase);
-  const at = sites.text.indexOf(rebase.replace);
-  const window = sites.text.slice(Math.max(0, at - 400), at + rebase.replace.length);
-  const guard =
-    /\((?<key>[\w$]+)\)=>\{if\(!(?<is>[\w$]+)\(\k<key>,"escape"\)\)return!1;if\((?<a>[\w$]+)\|\|(?<b>[\w$]+)\|\|(?<c>[\w$]+)\|\|(?<d>[\w$]+)\.current\|\|(?<e>[\w$]+)!==void 0\)return!1;if\((?<shell>[\w$]+)\.isExecuting\)/u;
-  const found = groups(window, guard, 'Esc handler guard');
-  const start = window.search(guard);
-  const source = arrowAt(window, start);
-  const stops: number[] = [];
-  const dismissals: number[] = [];
-  const recap = { current: false };
-  const stubs = new Map<string, Stand>([
-    [found('is'), (_key: KeyEvent, name: string) => name === 'escape'],
-    [found('a'), false],
-    [found('b'), false],
-    [found('c'), false],
-    [found('d'), { current: false }],
-    [found('e'), undefined],
-    [found('shell'), { isExecuting: false }],
-    [named('V3'), () => stops.push(1)],
-    [named('Wv'), recap],
-    [named('Wd'), { dismiss: () => dismissals.push(1) }],
-    ['Date', escapeClock],
-  ]);
-  const handler = evaluate<(working: string, pending: boolean) => (key: KeyEvent) => boolean>(
-    `(${named('Ss')},${named('JC')})=>${source}`,
-    stubs,
-  );
-  return {
-    stops,
-    dismissals,
-    press: ({ working, pending, recap: showing = false }) => {
-      recap.current = showing;
-      return handler(working, pending)({});
-    },
-    lastSwallowedAgo: (ms) => {
-      Reflect.set(globalThis, ESCAPE_STAMP, ESCAPE_NOW_MS - ms);
-    },
-    forget: () => {
-      Reflect.deleteProperty(globalThis, ESCAPE_STAMP);
-    },
-  };
 }

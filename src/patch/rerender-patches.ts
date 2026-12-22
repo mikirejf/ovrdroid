@@ -55,7 +55,7 @@ export const rerenderPatches: readonly Patch[] = [
     name: 'footer-memo',
     find: 'sG.displayName="MessageList";',
     lookups: [
-      'var sG=Qc(({groupedMessages:',
+      'var sG=Qc(({',
       'function wge({width:g,chatDraftEmpty:k,timerState:',
       'function iu1({sessionId:g,modelId:k,reasoningEffort:A,width:O,lastTokenUsage:B,contextUsageRatio:',
       'function q71({processCount:g}){',
@@ -90,9 +90,9 @@ export const rerenderPatches: readonly Patch[] = [
   },
   {
     name: 'model-cycle-memo-key',
-    find: 'rb=B(()=>C().getModelCycleCandidates(yC,ob?.filter((we)=>we.isCustom).map((we)=>we.id)),[yC,zX,ob])',
+    find: '[XL,r3e,gO]),_j=E(()=>gp?b().getModelCycleCandidates(XL,gO,{excludeRouterModels:!0}).modelIds:Dj.modelIds,[XL,gp,Dj,r3e,gO])',
     replace:
-      'rb=B(()=>C().getModelCycleCandidates(yC,ob?.filter((we)=>we.isCustom).map((we)=>we.id)),[yC.join("\\x00"),zX,ob])',
+      '[XL.join("\\x00"),r3e,gO,b().getCustomModels()]),_j=E(()=>gp?b().getModelCycleCandidates(XL,gO,{excludeRouterModels:!0}).modelIds:Dj.modelIds,[XL.join("\\x00"),gp,Dj,r3e,gO,b().getCustomModels()])',
   },
   {
     name: 'tool-progress-sanitize-cache',

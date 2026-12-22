@@ -4,7 +4,8 @@ import { payloadFunction } from './payload.test-support.ts';
 import { completionHarness, patched, WAIT_SOUND } from './sound-harness.test-support.ts';
 
 const TRIGGER_STOCK =
-  'v(()=>{if(!Bn)return;return P().subscribeToSessionNotifications(Bn,(ke)=>{if(ke.type==="agent_turn_completed"&&ke.reason!=="cancelled")oee()})},[Bn]);';
+  'function dA(o){return o==="cancelled"||o==="permission_rejected"}' +
+  'ne(()=>{if(!Ho)return;return F().subscribeToSessionNotifications(Ho,(tt)=>{if(tt.type==="agent_turn_completed"&&!dA(tt.reason))SZt()})},[Ho]);';
 
 const trigger = patched(TRIGGER_STOCK, 'turn-end-reports-running-subagents');
 
@@ -65,7 +66,7 @@ function triggerHarness(agents: Agent[]): TriggerHarness {
     return null;
   };
   payloadFunction<[typeof runEffect, () => Sessions, ListAgents, typeof report, string], null>(
-    ['v', 'P', 'qme', 'oee', 'Bn'],
+    ['ne', 'F', 'qme', 'SZt', 'Ho'],
     trigger,
   )(runEffect, () => sessions, listAgents, report, SESSION);
   return {
@@ -108,6 +109,12 @@ describe('the turn-end trigger reports whether subagents run', () => {
     const { fire, calls } = triggerHarness([{ status: 'running' }]);
     fire({ type: 'agent_turn_completed', reason: 'cancelled' });
     fire({ type: 'metadata_updated' });
+    expect(calls).toEqual([]);
+  });
+
+  test('a turn that ends on a rejected permission stays silent', () => {
+    const { fire, calls } = triggerHarness([{ status: 'running' }]);
+    fire({ type: 'agent_turn_completed', reason: 'permission_rejected' });
     expect(calls).toEqual([]);
   });
 });

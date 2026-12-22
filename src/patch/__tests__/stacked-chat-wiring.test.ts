@@ -31,13 +31,15 @@ describe('switching display modes', () => {
         (run: () => void, deps: unknown[]) => void,
         LayoutState,
         LayoutCommit['cuts'],
+        undefined,
+        undefined,
         (reason: string) => void,
         number,
         string,
         boolean,
       ],
       undefined
-    >(['Pe', 'ln', 'E1', 's1', 'oe', 'O', 'Fe', '$ODstacked'], REPRINT);
+    >(['rt', 'Mt', 'kt', 'lt', 'p', 're', 'le', 'D', 'Ke', '$ODstacked'], REPRINT);
     const render = (
       mode: string,
       epoch = 0,
@@ -58,11 +60,22 @@ describe('switching display modes', () => {
       effect(
         ref,
         (run, deps) => {
-          expect(deps).toEqual([state, cuts, reset, staticKey, drawnSessionId, stacked]);
+          expect(deps).toEqual([
+            state,
+            cuts,
+            undefined,
+            undefined,
+            reset,
+            staticKey,
+            drawnSessionId,
+            stacked,
+          ]);
           run();
         },
         state,
         cuts,
+        undefined,
+        undefined,
         reset,
         staticKey,
         drawnSessionId,

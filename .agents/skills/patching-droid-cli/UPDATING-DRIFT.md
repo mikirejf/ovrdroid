@@ -26,13 +26,16 @@ then the stock code where it was, both extractions side by side. Often upstream 
   it cheap), a guard now tests what the payload tests, or stock persists what the payload caches.
   Delete the patch.
 - **Stock adopted part of the idea** (a field the payload added, its own optimistic or undo
-  machinery). Use stock's version and keep only what stock still lacks; hook into upstream's handle
-  rather than re-porting private flags, and delete companion patches that became dead.
+  machinery, a prop the payload threaded through by hand). Use stock's version and keep only what
+  stock still lacks; hook into upstream's handle rather than re-porting private flags, and delete
+  companion patches that became dead.
 - **The release notes say Droid does it now.** Notes describe server flags and often skip custom
   models. Find the flag or model list in the bundle, then launch stock on your model and watch.
-- **A big release.** A patch can keep matching while stock already does its job, or while the code
-  it hooks sits behind a flag that is off. Diff stock around every matching site between releases
-  with minified names masked, and read the sites that changed.
+- **A big release.** A patch can keep matching while stock already does its job, while the code it
+  hooks sits behind a flag that is off, or while a new stock check elsewhere undoes it (a second
+  permission cap on what the patch allows). Diff stock around every matching site between releases
+  with minified names masked, and read the sites that changed. Search new prompt text for tools
+  this build turns off: each mention sends the model to a tool it does not have.
 
 When you delete a patch:
 
@@ -51,7 +54,8 @@ When you delete a patch:
   changes, and that extra code moved: a call split into its own statement, a parameter list that
   gained a parameter or turned `t:n` into `t`, a `};` now followed by `,x=…`, a loop statement
   folded into an `if` condition (`if(x.forEach(…),y){`), a hook dependency
-  array with a new entry, declarations inserted mid-chain, a field added to every entry of a table.
+  array with a new entry, declarations inserted mid-chain, a field added to every entry of a table,
+  a new prop in front of a component's first one (so quote a prop next to the edit, not `({`).
   `probe grep` a literal from the body on both releases, then cut the `find` to the span the
   `replace` edits. Insert before a neighbour's opening (`vim:{name:"vim",`), not after its closing
   `}`. When upstream deleted a call or argument the `find` quoted (often in a constant shared by
@@ -183,7 +187,8 @@ names its author had open, so search the other platform by shape, or read the re
   scope). A command a patch adds falls back to the table's default, here being sent as chat text.
   Give every command the patch set adds an entry in each table.
 - **The payload copies a stock call** (a builder, a resolver). Upstream's new arguments land at its
-  other call sites, not in your `find`. Mirror them in every payload copy, `await` included, and
+  other call sites, not in your `find`. Mirror them in every payload copy, `await` included, add
+  them to the key of a memo around the call (or it returns another argument's result), and
   make each caller await a payload that became async. Pass the value stock used when it built what
   the payload reuses (a local captured at turn start), not a fresh read that can differ.
 

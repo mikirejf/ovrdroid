@@ -111,6 +111,10 @@ touched that paints (header, logo, footer, rows): a painting patch can pass ever
 nothing, or draw in the wrong place. For a setting a patch extends, drive the real settings row in a
 terminal one step at a time and read the row and the settings file after each step.
 
+Before that, run the optional probe of every area you touched (`probe --help`; `probe paint`,
+`probe stacked` and `probe rewind-scroll` read the screen). When one fails, run it on stock and on
+the old release before suspecting the patch: a failure on all three is the probe or your settings.
+
 ```bash
 bun run ovrdroid update      # the real install; the stamp from step 6 covers it, so no gate rerun
 bun test                     # green against the installed new release
@@ -137,6 +141,5 @@ it. For each thing this update taught you:
 5. **Prune what you passed.** In every section this update used, delete bullets it proved wrong,
    bullets naming code or tools that are gone, and bullets a check now enforces.
 
-`src/patch/__tests__/patching-skill.test.ts` (part of `bun test`) holds every file in this skill to
-a line budget and fails on a file path or probe command that no longer exists. The budgets are
-fixed: when a file runs over, merge or cut bullets until it fits.
+`src/patch/__tests__/patching-skill.test.ts` (part of `bun test`) fails on a file path or link that
+no longer exists. No test limits length, so merge or cut bullets to keep each file its current size.

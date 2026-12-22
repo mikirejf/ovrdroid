@@ -70,8 +70,9 @@ Every other stock-reading test finds its code by shape, so it survives renames a
 
 - **`Cannot find module` from a chunk written to `/tmp`.** Write its whole import closure, with
   `/$bunfs/root/` rewritten to `./` (`denylist-heredoc.test.ts`).
-- **`… is not defined` after cutting a function out of its module.** Carry the module-level
-  declarations the body uses; `module-closure.test-support.ts` collects them. In a harness that
+- **`… is not defined` after cutting a function out of its module.** Stock moved code into a new
+  helper. Cut with `closureOf` (`module-closure.test-support.ts`), which carries every module-level
+  declaration the body uses, instead of naming helpers one by one. In a harness that
   stubs free names by role, stock gained a helper call: add a role for it, and read what the helper
   does before picking its stand-in.
 - **A `SyntaxError` inside the evaluation.** The import stripper missed a form the minifier emits

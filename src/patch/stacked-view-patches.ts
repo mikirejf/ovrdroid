@@ -131,58 +131,55 @@ export const CUTS = CUTS_FIND.replace(
   'pe.filter((c2)=>!(("toolName"in c2)&&("status"in c2))&&!($ODstacked&&c2.messageType==="thinking"))',
 ).replace('[pe,He]', '[pe,He,$ODstacked]');
 
-const UNITS_OPTIONS =
-  '{includeHeader:!0,reskin:!0,staticToolIds:c1,view:{kind:"chat",showThinking:q},images:_1,' +
-  'streamingCuts:T1,toolOutputMode:L1,hookRowsShown:x1,shellSearchDialect:e1}';
+const UNITS_HEAD =
+  'let Gt=rt.current?.state.baseStaticKey===qe?rt.current.state.committedUnits:[];';
 
-const UNITS_CALL = `Qs(d1,${UNITS_OPTIONS},k1.current?.state.baseStaticKey===A1?k1.current.state.committedUnits:void 0)`;
+const UNITS_CALL =
+  'o9(_e,{includeHeader:!0,reskin:!0,staticToolIds:Ve,view:{kind:"chat",showThinking:V},images:dt,' +
+  'printWidth:R,streamingCuts:lt,toolOutputMode:ze,hookRowsShown:$e,shellSearchDialect:Ct},Gt)';
 
-const UNITS_DEPS = '[A1,c1,x1,_1,D1,d1,e1,q,T1,L1]';
+const UNITS_DEPS = '[qe,R,Ve,$e,dt,ct,_e,Ct,V,lt,ze]';
+
+const UNITS_FIND = `bt=E(()=>{${UNITS_HEAD}return ${UNITS_CALL}},${UNITS_DEPS}),`;
 
 const UNITS_STACKED =
-  'return $ODstacked?$ODstack($ODunits,{open:$ODturn,showThinking:q,awaiting:($ODid)=>Z?.has($ODid)===!0}):$ODunits}';
+  'return $ODstacked?$ODstack($ODunits,{open:$ODturn,showThinking:V,awaiting:($ODid)=>re?.has($ODid)===!0}):$ODunits';
+
+const UNITS =
+  `bt=E(()=>{${UNITS_HEAD}let $ODunits=${UNITS_CALL};${UNITS_STACKED}},` +
+  `${UNITS_DEPS.replace(']', ',$ODstacked,$ODturn,re]')}),`;
 
 const LIVE_FIND =
   'function Wr1(C){return Xhe(C)||(C.kind==="item"||C.kind==="proposal-body"||C.kind==="ask-user-context")&&C.item.awaitsEarlierRows===!0}';
 
 const REPRINT_FIND =
-  'ln(()=>{let c2=Pe.current?.state;if(Pe.current={state:E1,cuts:s1,staticKey:O,drawnSessionId:Fe},' +
-  'c2?.baseStaticKey===E1.baseStaticKey&&E1.epoch>c2.epoch){let{resetReason:h2}=E1;oe?.(h2===void 0||h2==="initial"?"base-key":h2)}},' +
-  '[E1,s1,oe,O,Fe]);';
+  'Mt(()=>{let Gt=rt.current?.state;if(rt.current={state:kt,cuts:lt,staticKey:D,drawnSessionId:Ke},' +
+  'p&&re&&!HEe(kt.liveUnits,re))p(re);if(Gt?.baseStaticKey===kt.baseStaticKey&&kt.epoch>Gt.epoch){' +
+  'let{resetReason:pn}=kt;le?.(pn===void 0||pn==="initial"?"base-key":pn)}},[kt,lt,p,re,le,D,Ke]);';
 
 export const REPRINT = REPRINT_FIND.replace(
-  'let c2=Pe.current?.state;',
-  'let $ODprevious=Pe.current,c2=$ODprevious?.state;',
+  'let Gt=rt.current?.state;',
+  'let $ODprevious=rt.current,Gt=$ODprevious?.state;',
 )
-  .replace('drawnSessionId:Fe}', 'drawnSessionId:Fe,$ODstacked:$ODstacked}')
+  .replace('drawnSessionId:Ke}', 'drawnSessionId:Ke,$ODstacked:$ODstacked}')
   .replace(
-    '&&E1.epoch>c2.epoch)',
-    '&&E1.epoch>c2.epoch||$ODprevious&&$ODprevious.$ODstacked!==$ODstacked)',
+    '&&kt.epoch>Gt.epoch)',
+    '&&kt.epoch>Gt.epoch||$ODprevious&&$ODprevious.$ODstacked!==$ODstacked)',
   )
-  .replace('[E1,s1,oe,O,Fe]', '[E1,s1,oe,O,Fe,$ODstacked]');
-
-const HISTORY_SEGMENT_HEAD =
-  'hookRowsShown:B,showThinking:H=!1,images:V,onPageHeight:q})=>{let K=S(null),Q=S(new Map),Z=sY(V),e1=t2(),';
+  .replace('[kt,lt,p,re,le,D,Ke]', '[kt,lt,p,re,le,D,Ke,$ODstacked]');
 
 const HISTORY_UNIT_CALL =
-  'Qs(ic(UB(C.messages)),{includeHeader:!1,reskin:!0,view:{kind:"chat",showThinking:H},images:V,toolOutputMode:P,hookRowsShown:B,rowsOpen:!1,shellSearchDialect:e1})';
+  'SU(Yg(gM(p.messages,{sharedTranscript:U})),{includeHeader:!1,reskin:!0,' +
+  'view:{kind:"chat",showThinking:_},images:N,toolOutputMode:P,hookRowsShown:D,rowsOpen:!1,shellSearchDialect:se})';
 
-const HISTORY_UNITS_DEPS = '[B,V,Z,C.messages,e1,H,P]';
+const HISTORY_UNITS_DEPS = '[D,N,re,p.messages,U,se,_,P]';
 
-const HISTORY_SEGMENT_FIND = `${HISTORY_SEGMENT_HEAD}t1=k(()=>${HISTORY_UNIT_CALL},${HISTORY_UNITS_DEPS});`;
+const HISTORY_UNITS_FIND = `ae=E(()=>${HISTORY_UNIT_CALL},${HISTORY_UNITS_DEPS});`;
 
 const HISTORY_UNITS =
-  `let $ODunits=${HISTORY_UNIT_CALL};` +
-  'return $ODstacked?$ODstack($ODunits,{open:!1,showThinking:H,awaiting:()=>!1}):$ODunits';
-
-const HISTORY_SEGMENT =
-  `$ODstacked:$ODstacked,${HISTORY_SEGMENT_HEAD}` +
-  `t1=k(()=>{${HISTORY_UNITS}},${HISTORY_UNITS_DEPS.replace(']', ',$ODstacked]')});`;
-
-const HISTORY_MODE_FIND = 'let K=f().getToolOutputDisplay(),Q=f().getShowHookOutput()';
-
-const HISTORY_PAGE_FIND =
-  'toolOutputMode:K,hookRowsShown:Q,showThinking:B,images:Z,onPageHeight:V}';
+  `ae=E(()=>{let $ODunits=${HISTORY_UNIT_CALL};` +
+  `return P==="${STACKED_MODE}"?$ODstack($ODunits,{open:!1,showThinking:_,awaiting:()=>!1}):$ODunits},` +
+  `${HISTORY_UNITS_DEPS});`;
 
 const LABEL_FIND =
   'var D3e={compact:"common:settings.toolResultCompact",concise:"common:settings.toolResultConcise",' +
@@ -294,9 +291,9 @@ export const stackedViewPatches: readonly Patch[] = [
   },
   {
     name: 'stacked-view-units',
-    find: `P1=k(()=>${UNITS_CALL},${UNITS_DEPS});`,
-    lookups: ['showThinking:q=!1,permissionToolIds:K,staticToolIds:Q,pendingPermissionToolIds:Z,'],
-    replace: `P1=k(()=>{let $ODunits=${UNITS_CALL};${UNITS_STACKED},${UNITS_DEPS.replace(']', ',$ODstacked,$ODturn,Z]')});`,
+    find: UNITS_FIND,
+    lookups: ['showThinking:V=!1,permissionToolIds:q,staticToolIds:Q,pendingPermissionToolIds:re,'],
+    replace: UNITS,
   },
   {
     name: 'stacked-view-mode-reprint',
@@ -310,21 +307,8 @@ export const stackedViewPatches: readonly Patch[] = [
     replace: 'liveTailMaxRows:Lr.activePane?FM:Tre,$ODturn:rb,onStaticEpochReset:Vr,',
   },
   {
-    name: 'stacked-view-history-mode',
-    find: HISTORY_MODE_FIND,
-    replace: HISTORY_MODE_FIND.replace(
-      'let K=f().getToolOutputDisplay()',
-      'let $ODmode=f().getToolOutputDisplay(),K=$ODmode',
-    ),
-  },
-  {
-    name: 'stacked-view-history-page-prop',
-    find: HISTORY_PAGE_FIND,
-    replace: HISTORY_PAGE_FIND.replace('}', `,$ODstacked:$ODmode==="${STACKED_MODE}"}`),
-  },
-  {
     name: 'stacked-view-history-units',
-    find: HISTORY_SEGMENT_FIND,
-    replace: HISTORY_SEGMENT,
+    find: HISTORY_UNITS_FIND,
+    replace: HISTORY_UNITS,
   },
 ];

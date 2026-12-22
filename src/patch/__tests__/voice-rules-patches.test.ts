@@ -73,23 +73,26 @@ function variantsIn(app: App): Variants {
 }
 
 const BUILDER_PARAMETERS = [
-  'i',
-  'Ie',
   's',
-  'pse',
-  'S',
-  '_ye',
-  'Xa',
-  'L',
+  'Pe',
   'n',
-  't',
-  'Iue',
-  'NUe',
-  'Ui',
+  'Yke',
   'y',
-  'skt',
-  'DUe',
-  'que',
+  'CWe',
+  'Hg',
+  'T',
+  'i',
+  't',
+  'DAe',
+  'Fun',
+  'Oo',
+  'l',
+  '$un',
+  'MAe',
+  'Uun',
+  'Le',
+  'DBe',
+  'MBe',
   'globalThis',
 ] as const;
 
@@ -97,6 +100,7 @@ interface BuilderInput {
   style: string | undefined;
   swapsProgressNote: boolean;
   excludesProgressNote?: boolean;
+  override?: string;
   prompt: Prompt;
   variants: Variants;
   scope: Scope;
@@ -117,14 +121,26 @@ function intro(text: string | undefined): string[] | undefined {
 const HEADER = 'You are Droid.';
 const ORIENT_NOTE = '- Keep the user oriented.';
 const PLAIN_PROSE = 'In user-facing prose, avoid mannered phrasing.';
+const REPORT_LINE = '- Report what changed.';
+const FIXED_REPORT_LINE =
+  '- Open with a sentence, close with a line that starts with `Validation:`.';
+const CHANGE_REPORT_REMINDER = 'change-report-shape';
 
-function blocksFrom(body: string, input: BuilderInput): SystemBlock[] {
+interface Built {
+  blocks: SystemBlock[];
+  fixedReport: boolean;
+}
+
+function built(body: string, input: BuilderInput): Built {
   const { declared, finalDeclared } = input.variants;
   const communication = input.prompt === 'interactive' ? declared : finalDeclared;
-  return payloadFunction<unknown[], SystemBlock[]>([...BUILDER_PARAMETERS], `let ${body};return E`)(
+  return payloadFunction<unknown[], Built>(
+    [...BUILDER_PARAMETERS],
+    `let ${body};return{blocks:x,fixedReport:E}`,
+  )(
     input.style,
     (prompt: string) => prompt,
-    undefined,
+    input.override,
     () => `# Tools\nuse them\n\n${communication}`,
     undefined,
     () => input.swapsProgressNote,
@@ -135,12 +151,20 @@ function blocksFrom(body: string, input: BuilderInput): SystemBlock[] {
     PROGRESS_NOTE,
     ORIENT_NOTE,
     HEADER,
-    new Set(['plain-prose']),
+    new Set(['plain-prose', CHANGE_REPORT_REMINDER]),
     PLAIN_PROSE,
     declared,
     finalDeclared,
+    (reminders: Set<string>, override: string | undefined) =>
+      override?.includes(REPORT_LINE) === true && reminders.has(CHANGE_REPORT_REMINDER),
+    REPORT_LINE,
+    FIXED_REPORT_LINE,
     input.scope,
   );
+}
+
+function blocksFrom(body: string, input: BuilderInput): SystemBlock[] {
+  return built(body, input).blocks;
 }
 
 describe('the selected output style', () => {
@@ -234,6 +258,20 @@ describe.skipIf(STOCK === undefined)('the system prompt blocks', () => {
         text: `# Tools\nuse them\n\n${published.replace(PROGRESS_NOTE, ORIENT_NOTE)}`,
       },
     ]);
+  });
+
+  test('the answer shape is applied without a custom style and left out with one', () => {
+    const override = `# Tools\n${REPORT_LINE}\n\n${declared}`;
+    const plain = built(patch.replace, { ...input(undefined, false, 'interactive'), override });
+    const styled = built(patch.replace, { ...input(custom, false, 'interactive'), override });
+    expect(plain).toEqual(
+      built(patch.find, { ...input(undefined, false, 'interactive'), override }),
+    );
+    expect(plain.fixedReport).toBe(true);
+    expect(plain.blocks[1]?.text).toContain(FIXED_REPORT_LINE);
+    expect(styled.fixedReport).toBe(false);
+    expect(styled.blocks[1]?.text).toContain(REPORT_LINE);
+    expect(styled.blocks[1]?.text).not.toContain(FIXED_REPORT_LINE);
   });
 
   test('with a custom style the final-response prompt gets no progress note, as in stock', () => {

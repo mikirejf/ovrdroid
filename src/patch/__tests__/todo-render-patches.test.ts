@@ -41,7 +41,10 @@ describe.skipIf(stockDroid === undefined)('todo-panel-memo on stock Droid', () =
 
   test('the patch finds the panel and the memo helper MessageList uses', () => {
     expect(applies(rebase)).toBe(true);
-    expect(holder?.text).toContain(`=${memo}(({groupedMessages:`);
+    const messageList = /(?<name>[\w$]+)\.displayName="MessageList";/u.exec(
+      holder?.text ?? '',
+    )?.groups;
+    expect(holder?.text).toContain(`var ${messageList?.['name']}=${memo}(({`);
   });
 
   test('the payload wraps the stock panel in the stock memo helper', () => {

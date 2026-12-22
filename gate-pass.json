@@ -1,9 +1,9 @@
 {
-  "droidVersion": "1.38.1",
-  "patchDigest": "94c3f6695a1b",
+  "droidVersion": "1.39.0",
+  "patchDigest": "6f5d38e4a2db",
   "bunVersion": "1.4.3",
   "platform": "darwin-arm64",
-  "passedAt": "2026-12-21T21:21:42.264Z",
+  "passedAt": "2026-12-22T09:05:25.290Z",
   "checks": [
     "verify",
     "builds",

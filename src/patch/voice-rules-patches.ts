@@ -37,21 +37,21 @@ const FINAL_RESPONSE_EDITS =
   '.replace("These rules cover prose shown to the user: progress updates, questions, and final responses.","These rules cover prose shown in your final response.")' +
   `.replace(\`\${Iue}\n\`,"")`;
 
-const PROGRESS_NOTE_SWAP = '$ODnote&&u.includes(Iue)?u.replace(Iue,NUe):u';
+const PROGRESS_NOTE_SWAP = '$ODnote&&L.includes(DAe)?L.replace(DAe,Fun):L';
 
-const PLAIN_PROSE_APPEND = `y.has("plain-prose")?\`\${C}\n\n\${skt}\`:C`;
+const PLAIN_PROSE_APPEND = `l.has("plain-prose")?\`\${w}\n\n\${$un}\`:w`;
 
-const STOCK_NOTE_SWAP = 'u.includes(Iue)?u.replace(Iue,NUe):u';
+const STOCK_NOTE_SWAP = 'L.includes(DAe)?L.replace(DAe,Fun):L';
 
-const SYSTEM_BLOCKS = `u=Ie(s??pse(),S),C=!Xa(L)&&_ye(n?.provider,t)&&${STOCK_NOTE_SWAP},E=[{type:"text",text:Ui},{type:"text",text:${PLAIN_PROSE_APPEND}}]`;
+const SYSTEM_BLOCKS = `L=Pe(n??Yke(),y),a=!Hg(T)&&CWe(i?.provider,t)&&${STOCK_NOTE_SWAP},E=Le(l,n),w=E?a.replace(DBe,MBe):a,x=[{type:"text",text:Oo},{type:"text",text:${PLAIN_PROSE_APPEND}}]`;
 
-const PLAIN_WITH_NOTE = '$ODnote?$ODplainText.replace(Iue,NUe):$ODplainText';
+const PLAIN_WITH_NOTE = '$ODnote?$ODplainText.replace(DAe,Fun):$ODplainText';
 
 const PLAIN_FINAL = `globalThis.${FINAL_RESPONSE_GLOBAL}($ODplainText)`;
 
-const FINAL_PROMPT_END = `Do not download protected media from sites that require authentication unless the user explicitly requested it.\n\n\${que}\n\n\${Jud}\`}function`;
+const FINAL_PROMPT_END = `Do not download protected media from sites that require authentication unless the user explicitly requested it.\n\n\${Uun}\n\n\${Twt}\`}function`;
 
-const INTERACTIVE_PROMPT_COMMUNICATION = `\${DUe}\n\${GBe}\n\${Ask}\n\n\${Jud}\n\n# Rich terminal output`;
+const INTERACTIVE_PROMPT_COMMUNICATION = `\${MAe}\n\${SYe}\n\${yYe}\n\n\${Twt}\n\n# Rich terminal output`;
 
 function stockUnlessPlain(text: string): string {
   return `\${$ODplain?"":${JSON.stringify(text)}}`;
@@ -92,14 +92,15 @@ export const voiceRulesPatches: readonly Patch[] = [
     name: 'voice-rules-custom-style-prompt',
     find: SYSTEM_BLOCKS,
     lookups: [
-      'outputStylePrompt:i,personalInstructions:',
+      'outputStylePrompt:s,personalInstructions:',
       INTERACTIVE_PROMPT_COMMUNICATION,
       FINAL_PROMPT_END,
     ],
     replace:
-      `$ODcustom=!!(i&&globalThis.${CUSTOM_STYLES_GLOBAL}?.has(i)),u=Ie(s??pse(),S),` +
-      `$ODnote=!Xa(L)&&_ye(n?.provider,t),$ODplainText=globalThis.${PLAIN_COMMUNICATION_GLOBAL},` +
-      `C=$ODcustom?u.replace(DUe,()=>${PLAIN_WITH_NOTE}).replace(que,()=>${PLAIN_FINAL}):${PROGRESS_NOTE_SWAP},` +
-      `E=[{type:"text",text:Ui},{type:"text",text:!$ODcustom&&${PLAIN_PROSE_APPEND}}]`,
+      `$ODcustom=!!(s&&globalThis.${CUSTOM_STYLES_GLOBAL}?.has(s)),L=Pe(n??Yke(),y),` +
+      `$ODnote=!Hg(T)&&CWe(i?.provider,t),$ODplainText=globalThis.${PLAIN_COMMUNICATION_GLOBAL},` +
+      `a=$ODcustom?L.replace(MAe,()=>${PLAIN_WITH_NOTE}).replace(Uun,()=>${PLAIN_FINAL}):${PROGRESS_NOTE_SWAP},` +
+      `E=!$ODcustom&&Le(l,n),w=E?a.replace(DBe,MBe):a,` +
+      `x=[{type:"text",text:Oo},{type:"text",text:!$ODcustom&&${PLAIN_PROSE_APPEND}}]`,
   },
 ];

@@ -69,6 +69,62 @@ describe('a subagent launched with readonly keeps medium when it is resumed or r
   });
 });
 
+interface Ceiling {
+  bypassesConfirmations: boolean;
+  maxAutonomyLevel: Level;
+  tags: string[];
+}
+
+interface CeilingFunctions {
+  levelInForce: (level: Level, ceiling: Ceiling) => Level;
+  tagRefuses: (level: Level, needed: Level | undefined, ceiling: Ceiling) => boolean;
+}
+
+function ceilingFunctions(tags: string[]): CeilingFunctions {
+  return payloadFunction<
+    [
+      typeof lowerOf,
+      (needed: Level, held: Level) => boolean,
+      (tags: string[]) => boolean,
+      () => string[],
+    ],
+    CeilingFunctions
+  >(
+    ['Zu', 'My', 'bb', 'be'],
+    'function ke(e,n){return Zu(n.bypassesConfirmations?"high":e,n.maxAutonomyLevel)}' +
+      `${patched('read-only-session-ceiling-is-medium')};return{levelInForce:fy,tagRefuses:Pme}`,
+  )(
+    lowerOf,
+    (needed, held) => lowerOf(needed, held) === needed,
+    (held) => held.includes('read-only'),
+    () => tags,
+  );
+}
+
+describe('a session tagged read-only runs shell commands up to medium risk', () => {
+  test.each([
+    ['high', 'medium', 'high'],
+    ['medium', 'medium', 'medium'],
+    ['low', 'low', 'low'],
+    ['off', 'off', 'off'],
+  ] as const)(
+    'a level of %s is in force as %s with the tag and %s without',
+    (level, tagged, untagged) => {
+      const ceiling: Ceiling = { bypassesConfirmations: false, maxAutonomyLevel: 'high', tags: [] };
+      expect(ceilingFunctions(['read-only']).levelInForce(level, ceiling)).toBe(tagged);
+      expect(ceilingFunctions([]).levelInForce(level, ceiling)).toBe(untagged);
+    },
+  );
+
+  test('a refusal blames the tag only for a command above medium', () => {
+    const tags = ['read-only'];
+    const ceiling: Ceiling = { bypassesConfirmations: false, maxAutonomyLevel: 'high', tags };
+    const { tagRefuses } = ceilingFunctions(tags);
+    expect(tagRefuses('high', 'high', ceiling)).toBe(true);
+    expect(tagRefuses('high', 'medium', ceiling)).toBe(false);
+  });
+});
+
 describe('the tools are expanded for the model the launch ends up on', () => {
   test('the model is picked before the tools are expanded', async () => {
     const events: string[] = [];

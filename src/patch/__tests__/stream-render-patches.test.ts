@@ -27,6 +27,14 @@ function expectedHighlight(
   return kind === 'selection' ? '\u001B[7m' : undefined;
 }
 
+const UNCLOSED_FENCE = '```\ncode\n***\nmore\n***\nend';
+const FIRST_CUT = UNCLOSED_FENCE.indexOf('***');
+const SECOND_CUT = UNCLOSED_FENCE.lastIndexOf('***');
+
+function offsetsOf(...offsets: number[]): Iterable<number> {
+  return new Map(offsets.map((offset) => [offset, 'block'])).keys();
+}
+
 describe.skipIf(STOCK === undefined)('markdown-parse-memo', () => {
   test('the second call with the same string returns the first result without parsing', () => {
     const patched = patchedMarkdown();
@@ -34,6 +42,32 @@ describe.skipIf(STOCK === undefined)('markdown-parse-memo', () => {
     expect(patched.parse(REPLY)).toBe(first);
     expect(patched.parses()).toBe(1);
     expect(stockMarkdown().parse(REPLY)).not.toBe(stockMarkdown().parse(REPLY));
+  });
+
+  test('the offsets reach the parser', () => {
+    const stock = stockMarkdown();
+    const cut = patchedMarkdown().parse(UNCLOSED_FENCE, offsetsOf(FIRST_CUT));
+    expect(cut).toStrictEqual(stock.parse(UNCLOSED_FENCE, offsetsOf(FIRST_CUT)));
+    expect(cut).not.toStrictEqual(stock.parse(UNCLOSED_FENCE));
+  });
+
+  test('the same string with different offsets is parsed again', () => {
+    const patched = patchedMarkdown();
+    const stock = stockMarkdown();
+    const plain = patched.parse(UNCLOSED_FENCE);
+    const once = patched.parse(UNCLOSED_FENCE, offsetsOf(FIRST_CUT));
+    const twice = patched.parse(UNCLOSED_FENCE, offsetsOf(FIRST_CUT, SECOND_CUT));
+    expect(patched.parses()).toBe(3);
+    expect(plain).toStrictEqual(stock.parse(UNCLOSED_FENCE));
+    expect(once).toStrictEqual(stock.parse(UNCLOSED_FENCE, offsetsOf(FIRST_CUT)));
+    expect(twice).toStrictEqual(stock.parse(UNCLOSED_FENCE, offsetsOf(FIRST_CUT, SECOND_CUT)));
+  });
+
+  test('equal offsets in a new object return the first result', () => {
+    const patched = patchedMarkdown();
+    const first = patched.parse(UNCLOSED_FENCE, offsetsOf(FIRST_CUT, SECOND_CUT));
+    expect(patched.parse(UNCLOSED_FENCE, offsetsOf(FIRST_CUT, SECOND_CUT))).toBe(first);
+    expect(patched.parses()).toBe(1);
   });
 
   test('the newest strings stay cached and older ones are parsed again', () => {

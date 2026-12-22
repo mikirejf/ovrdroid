@@ -101,7 +101,7 @@ const SEGMENT_REF_LOOKUP = 'onPageHeight:p2})=>{let h2=S(null),j2=S(new Map),';
 
 const STATE_UNCHANGED = 'c1.error===l1.error&&Tu1(c1.window,l1.window,Z.current))return;';
 
-const SEGMENT_PROPS = '({page:g,isMeasured:y,contentWidth:E,toolOutputMode:A,';
+const SEGMENT_PROPS = 'page:g,isMeasured:y,contentWidth:E,toolOutputMode:A,';
 
 const SEGMENT_DRAW =
   'children:Z.map((e1)=>{let t1=T8(e1,{contentWidth:E,showThinking:D,compact:A!=="expanded",renderRegion:"dynamic"';
@@ -118,6 +118,7 @@ const USER_MESSAGE =
   't(s,{backgroundColor:c1,flexShrink:0,children:t(o,{backgroundColor:c1,children:" "})}),' +
   'c(s,{flexDirection:"row",paddingLeft:2,backgroundColor:a.text.userBg,flexGrow:1,children:[' +
   'c(s,{flexDirection:"column",width:n1&&f1,flexGrow:n1?0:1,flexShrink:1,children:[' +
+  'g.authorName!==void 0&&t(o,{wrap:"wrap",bold:!0,color:c1,backgroundColor:a.text.userBg,children:g.authorName}),' +
   'c(o,{wrap:"wrap",color:a.text.userText,';
 
 const FOCUS_COLOR = 'g.$ODfocus===!0?a.primary:';
@@ -192,18 +193,18 @@ export const rewindScrollPatches: readonly Patch[] = [
   },
   {
     name: 'app-passes-rewind-focus',
-    find: 't(vU,{historyWindow:qn.window,',
-    replace: 't(vU,{historyWindow:qn.window,odFocus:qn.odTarget,',
+    find: 'historyWindow:qn.window,',
+    replace: 'historyWindow:qn.window,odFocus:qn.odTarget,',
   },
   {
     name: 'transcript-history-panel-takes-focus',
-    find: '({historyWindow:g,contentWidth:y,maxRows:E,',
-    replace: '({historyWindow:g,odFocus:$ODfocus,contentWidth:y,maxRows:E,',
+    find: 'historyWindow:g,contentWidth:y,maxRows:E,',
+    replace: 'historyWindow:g,odFocus:$ODfocus,contentWidth:y,maxRows:E,',
   },
   {
     name: 'transcript-history-page-gets-focus',
-    find: 't(wu1,{page:a1,',
-    replace: 't(wu1,{page:a1,odFocus:$ODfocus,',
+    find: 'page:a1,isMeasured:g.pageHeights[a1.index]!==void 0,',
+    replace: 'page:a1,odFocus:$ODfocus,isMeasured:g.pageHeights[a1.index]!==void 0,',
   },
   {
     name: 'transcript-history-segment-takes-focus',

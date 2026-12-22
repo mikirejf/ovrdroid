@@ -106,9 +106,9 @@ export const shieldPatches: readonly Patch[] = [
   },
   {
     name: 'shield-paths-skip-rules',
-    find: 'cL(P.content,{purpose:"git"}).find(({blocking:N})=>N)',
+    find: 're=oJ(K.content,{purpose:"git"}),ie=re.find(({blocking:oe})=>oe)',
     lookups: ['parseInt(W[1],10):0,y=!0,x=od(m,f)||ad(m)}'],
-    replace: `cL(P.content,{purpose:"git"}).find(({blocking:N,guessing:$ODguess,ruleId:$ODrule})=>N&&!${FIXTURE_PATH}.test(m)&&!($ODguess&&${CODE_PATH}.test(m))&&!(/^private-key/.test($ODrule)&&${TEST_ONLY_PATH}.test(m)))`,
+    replace: `re=oJ(K.content,{purpose:"git"}),ie=re.find(({blocking:oe,guessing:$ODguess,ruleId:$ODrule})=>oe&&!${FIXTURE_PATH}.test(m)&&!($ODguess&&${CODE_PATH}.test(m))&&!(/^private-key/.test($ODrule)&&${TEST_ONLY_PATH}.test(m)))`,
   },
   {
     name: 'shield-dotted-names-read-as-words',

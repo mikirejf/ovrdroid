@@ -30,7 +30,7 @@ export interface Parsed {
 }
 
 export interface Markdown {
-  parse: (input: string) => Parsed;
+  parse: (input: string, offsets?: Iterable<number>) => Parsed;
   cuts: (content: string, cuts: number[]) => number[];
   parses: () => number;
 }
@@ -43,13 +43,14 @@ export interface MarkdownOptions {
 type Parser = (source: string, options: Stand) => Stand;
 
 const JSON_RENDER_TAGS = /var [\w$]+="<json-render",[\w$]+="<\/json-render>";/u;
-const PARSE_FUNCTION = /function (?<name>[\w$]+)\([\w$]+\)\{let(?:\{completedOffsets:| \$ODmemo=)/u;
+const PARSE_FUNCTION =
+  /function (?<name>[\w$]+)\([\w$]+,[\w$]+\)\{let(?:\{completedOffsets:| \$ODmemo=)/u;
 const CUT_FUNCTION =
   /function (?<name>[\w$]+)\((?<content>[\w$]+),(?<prior>[\w$]+)\)\{let (?<last>[\w$]+)=\k<prior>\.length>0\?\k<prior>\[\k<prior>\.length-1\]:0;if\(\k<last>>=\k<content>\.length\)return\[\.\.\.\k<prior>\];/u;
 const CUT_PARSE_CALL = /\{root:[\w$]+,unfinishedDisplayOffset:[\w$]+\}=(?<name>[\w$]+)\(/u;
 const CUTS_ANCHOR = '="<json-render",';
 const PARSER_CALL = /unfinishedDisplayOffset:[\w$]+\}=[\w$]+\([\w$]+\),[\w$]+=(?<name>[\w$]+)\(/u;
-const GUARD_RESULT = /let \$ODresult=\$ODparse\((?<input>[\w$]+)\)/u;
+const GUARD_RESULT = /let \$ODresult=\$ODparse\((?<args>[\w$]+,\$ODoffsets)\)/u;
 
 function isParser(value: Stand): value is Parser {
   return typeof value === 'function';
@@ -144,7 +145,7 @@ function markdownIn(text: string, cuts: Cuts, options: MarkdownOptions): Markdow
   };
   let source = closureOf(text, [parseName]);
   if (options.guardResults === true) {
-    source = source.replace(GUARD_RESULT, 'let $ODresult=$ODguard($ODparse($<input>))');
+    source = source.replace(GUARD_RESULT, 'let $ODresult=$ODguard($ODparse($<args>))');
   }
   const names = [parseName, ...importsFrom(cuts.text, cuts.parseChunk).values()].filter((name) =>
     source.includes(`function ${name}(`),

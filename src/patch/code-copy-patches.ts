@@ -19,8 +19,7 @@ const STOCK_BLOCK = `return l(c,{flexDirection:"column",borderStyle:"single",bor
 
 const FLAT_BLOCK = `if(A.${UNWRAP_KEY})return l(c,{flexDirection:"column",width:A.maxWidth,children:[${LABEL},t(globalThis.${CODE_COPY_GLOBAL}.wrap.Provider,{value:"${UNWRAPPED}",children:t(c,{flexDirection:"column",width:"100%",children:bse(O,A,D)})})]},E);`;
 
-const ASSISTANT_CONFIG =
-  'V=y(()=>({...E!==void 0&&k!==void 0&&D!==void 0&&{mentionClaims:{scope:E,owner:k,keys:';
+const ASSISTANT_CONFIG = 'U=E(()=>({...D!==void 0&&_!==void 0&&{imageFiles:{scope:D,keys:';
 
 const TOOL_MARKDOWN =
   'C.messageType==="markdown"?t(yt,{maxWidth:L,color:C.role==="tool"?a.toolName:e1,children:C1})';
@@ -116,8 +115,8 @@ export const codeCopyPatches: readonly Patch[] = [
     name: 'code-copy-transcript-markdown',
     find: ASSISTANT_CONFIG,
     replace: ASSISTANT_CONFIG.replace(
-      'V=y(()=>({',
-      `V=y(()=>({...globalThis.${CODE_COPY_GLOBAL}.config,`,
+      'U=E(()=>({',
+      `U=E(()=>({...globalThis.${CODE_COPY_GLOBAL}.config,`,
     ),
   },
   {

@@ -73,7 +73,7 @@ const COPY_CONFIG = { [UNWRAP_KEY]: true };
 
 interface MarkdownConfig {
   [UNWRAP_KEY]?: boolean;
-  mentionClaims?: { scope: string; owner: string; keys: string[] };
+  imageFiles?: { scope: string; keys: string[] };
 }
 
 function codeBlock(config: { [UNWRAP_KEY]?: boolean }): Node {
@@ -127,17 +127,17 @@ describe('a code block anywhere else', () => {
 });
 
 describe('the transcript message', () => {
-  test('an assistant reply hands the markdown renderer the shared config beside the mention claims', () => {
+  test('an assistant reply hands the markdown renderer the shared config beside the image files', () => {
     const patch = patchNamed(codeCopyPatches, 'code-copy-transcript-markdown');
     const config = payloadFunction<unknown[], MarkdownConfig>(
-      ['y', 'E', 'k', 'D', 'globalThis'],
-      `let ${patch.replace}D.split(",")}}}),[]);return V`,
-    )((build: () => MarkdownConfig) => build(), 'scope', 'owner', 'a,b', {
+      ['E', 'D', '_', 'globalThis'],
+      `let ${patch.replace}_.split(",")}}}),[]);return U`,
+    )((build: () => MarkdownConfig) => build(), 'scope', 'a,b', {
       [CODE_COPY_GLOBAL]: { config: COPY_CONFIG },
     });
     expect(config).toEqual({
       ...COPY_CONFIG,
-      mentionClaims: { scope: 'scope', owner: 'owner', keys: ['a', 'b'] },
+      imageFiles: { scope: 'scope', keys: ['a', 'b'] },
     });
   });
 });

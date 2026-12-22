@@ -72,7 +72,7 @@ const PARTS = patchNamed(patches, 'turn-clock-parts').replace;
 
 const BINDINGS = ['_', 'W', 'L', 'lt', 'up', 'setTimeout', 'clearTimeout', 'df', 'queueMicrotask'];
 
-const LEFT_GROUPS = 'let fe=[[lt("? for help",{color:a.text.muted})]];';
+const LEFT_GROUPS = 'let fe=[[lt("? for help",{color:a.text.muted})]],';
 
 const LEFT_REST = 'return We.forEach((Ht)=>{up(it,Ht," ")}),it};return Me(fe)';
 

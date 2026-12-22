@@ -61,7 +61,7 @@ describe('describeBlankLog', () => {
 
   test('context older than five seconds is left out', () => {
     const lines = story(
-      line(0, 'session-drop', { via: 'removeSession', target: 'old' }),
+      line(0, 'session-drop', { via: 'evictCachedSession', target: 'old' }),
       line(6000, 'static-reset', { kind: 'clear-reset', cause: 'resize:repaintTranscript' }),
     );
     expect(lines[1]).not.toContain('session drop');

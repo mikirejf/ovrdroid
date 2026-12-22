@@ -11,11 +11,11 @@ const PATH_PATCH = patchNamed(shieldPatches, 'shield-paths-skip-rules');
 
 describeStrayNames(shieldPatches);
 
-type Search = (cL: LineMatcher, P: { content: string }, m: string) => Finding | undefined;
+type Search = (oJ: LineMatcher, K: { content: string }, m: string) => Finding | undefined;
 
 const search = payloadFunction<Parameters<Search>, ReturnType<Search>>(
-  ['cL', 'P', 'm'],
-  `return ${PATH_PATCH.replace}`,
+  ['oJ', 'K', 'm'],
+  `let ${PATH_PATCH.replace};return ie`,
 );
 
 function blocksAt(path: string, finding: Finding): boolean {

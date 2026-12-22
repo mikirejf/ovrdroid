@@ -4,6 +4,7 @@ import { patchSource } from '../../binary/apply.ts';
 import { patches } from '../patches.ts';
 import { rebaseAll } from '../rebase.ts';
 import { blockEnd } from '../tokens.ts';
+import { closureOf, declarationAround } from './module-closure.test-support.ts';
 import {
   describeStrayNames,
   patchNamed,
@@ -134,38 +135,19 @@ interface WorkerDeps {
   runBlockingPhase: (phase: string, run: () => Promise<void>) => Promise<void>;
 }
 
-function declaredFunction(text: string, name: string) {
-  const header = new RegExp(`(?<![\\w$.])function ${name.replaceAll('$', '\\$')}\\(`, 'u').exec(
-    text,
-  );
-  if (header === null) {
-    throw new Error(`the worker's module no longer declares ${name}`);
-  }
-  const open = text.indexOf('{', header.index);
-  return text.slice(header.index, blockEnd(text, open) + 1);
-}
-
 function workerWorld() {
   const { rebase, text } = site(NAMES[1]);
-  const named = (name: string) => rebase.renames[name] ?? name;
   const at = text.indexOf(rebase.replace);
-  const start = text.lastIndexOf('async function ', at);
-  const open = text.indexOf('){', start) + 1;
-  const body = text.slice(open, blockEnd(text, open) + 1);
-  const guard =
-    /^\{if\((?<jsonRpcOutput>[\w$]+)\([\w$]+\)&&(?<requiresOrgPolicy>[\w$]+)\(\)\)return;/u.exec(
-      body,
-    )?.groups;
-  const jsonRpcOutput = guard?.['jsonRpcOutput'];
-  const requiresOrgPolicy = guard?.['requiresOrgPolicy'];
-  const predicate = declaredFunction(text, named('Zi'));
-  const modeCheck = jsonRpcOutput === undefined ? '' : declaredFunction(text, jsonRpcOutput);
+  const start = declarationAround(text, at);
+  const requiresOrgPolicy =
+    /\{if\([\w$]+\([\w$]+\)&&(?<requiresOrgPolicy>[\w$]+)\(\)\)return;$/u.exec(text.slice(0, at))
+      ?.groups?.['requiresOrgPolicy'];
   const run = payloadFunction<
     [() => boolean],
     (options: WorkerOptions, deps: WorkerDeps) => Promise<void>
   >(
     requiresOrgPolicy === undefined ? [] : [requiresOrgPolicy],
-    `${predicate};${modeCheck};return async(${named('e')},${named('t')})=>${body}`,
+    `${closureOf(text, [start])};return ${start}`,
   );
   const execute = async (options: WorkerOptions, block: boolean, orgPolicy = false) => {
     const events: string[] = [];
@@ -194,7 +176,7 @@ function workerWorld() {
     });
     return events;
   };
-  return { run: execute, guarded: guard !== undefined };
+  return { run: execute, guarded: requiresOrgPolicy !== undefined };
 }
 
 let builtWorker: ReturnType<typeof workerWorld> | undefined;

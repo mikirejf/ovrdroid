@@ -7,11 +7,11 @@ import { patchNamed, payloadFunction } from './payload.test-support.ts';
 import type { Finding, LineMatcher } from './stock-scanner.test-support.ts';
 import { lineMatcherIn, stockDroid } from './stock-scanner.test-support.ts';
 
-type Search = (cL: LineMatcher, P: { content: string }, m: string) => Finding | undefined;
+type Search = (oJ: LineMatcher, K: { content: string }, m: string) => Finding | undefined;
 
 const search = payloadFunction<Parameters<Search>, ReturnType<Search>>(
-  ['cL', 'P', 'm'],
-  `return ${patchNamed(shieldPatches, 'shield-paths-skip-rules').replace}`,
+  ['oJ', 'K', 'm'],
+  `let ${patchNamed(shieldPatches, 'shield-paths-skip-rules').replace};return ie`,
 );
 
 function blocksAt(path: string, ruleId: string): boolean {

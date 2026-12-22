@@ -186,17 +186,18 @@ and no skipped permissions. Stock's policy also caps the child's autonomy at low
 not run a test, a build or a scratch program. A reviewer that has to run tests was launched writable
 instead, and nothing but its prompt kept it out of the repo.
 
-Stock caps in two places. The launch calls `resolveSubagentAutonomyLevel(context, readOnly)`.
+Stock caps in three places. The launch calls `resolveSubagentAutonomyLevel(context, readOnly)`.
 Loading a child session, which every resume does, caps again when the child's tags hold `read-only`,
-and writes the result to the child's settings. Inside the child the tag itself blocks nothing by
-risk: it makes permission prompts reject themselves. The `autonomyLevel` setting decides which
-commands run.
+and writes the result to the child's settings. Since 1.39.0 the level in force is also capped at low
+on every check while the running session has the `read-only` tag, whatever its settings say. The tag
+also makes permission prompts reject themselves.
 
 `task-readonly-applies-read-only-policy` now caps at low only when the droid's own tools are
 read-only, and at medium when the launch flag asked for it.
-`task-readonly-child-keeps-medium-autonomy` changes the cap on load to medium. A droid with
-`tools: read-only` still gets low there, because its launch and resume configs already carry low.
-The session's own level still applies: a parent at low gives a child at low.
+`task-readonly-child-keeps-medium-autonomy` changes the cap on load to medium, and
+`read-only-session-ceiling-is-medium` the one on each check. Only Task sets the tag. A droid with
+`tools: read-only` still gets low, because its launch and resume configs already carry low. The
+session's own level still applies: a parent at low gives a child at low.
 
 | Child, parent at high                 | Before                       | After                        |
 | :------------------------------------ | :--------------------------- | :--------------------------- |

@@ -7,8 +7,8 @@ export const BLANK_CELL = '{type:"char",value:" ",fullWidth:!1,styles:[]}';
 export const streamRenderPatches: readonly Patch[] = [
   {
     name: 'markdown-parse-memo',
-    find: 'function M0(f){let{completedOffsets:y,',
-    replace: `function M0(f){let $ODmemo=M0.$ODmemo??=[];for(let $ODhit of $ODmemo)if($ODhit.input===f)return $ODhit.result;let $ODresult=$ODparse(f);if($ODmemo.push({input:f,result:$ODresult})>${MARKDOWN_MEMO_ENTRIES})$ODmemo.shift();return $ODresult}function $ODparse(f){let{completedOffsets:y,`,
+    find: 'function M0(f,g){let{completedOffsets:y,',
+    replace: `function M0(f,g){let $ODmemo=M0.$ODmemo??=[],$ODoffsets=g&&[...g],$ODkey=$ODoffsets&&$ODoffsets.join();for(let $ODhit of $ODmemo)if($ODhit.input===f&&$ODhit.key===$ODkey)return $ODhit.result;let $ODresult=$ODparse(f,$ODoffsets);if($ODmemo.push({input:f,key:$ODkey,result:$ODresult})>${MARKDOWN_MEMO_ENTRIES})$ODmemo.shift();return $ODresult}function $ODparse(f,g){let{completedOffsets:y,`,
   },
   {
     name: 'ink-blank-cell-shared',

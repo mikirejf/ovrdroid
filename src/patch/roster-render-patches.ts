@@ -59,7 +59,7 @@ export const rosterRenderPatches: readonly Patch[] = [
   {
     name: 'roster-render-split-root',
     find: ROOT_STORE,
-    lookups: ['ps=On(zl??void 0),'],
+    lookups: ['ps=On(zl??void 0),gp=u4(zl??void 0),'],
     replace:
       '$ODrs=$ODrosterStore(dt,ps),rv=$ODrs.getSnapshot(),jn=Mke(dt,zl,rv),eY=jn??rv,$ODrl=jn?void 0:$ODrs,',
   },

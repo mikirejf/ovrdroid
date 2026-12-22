@@ -43,7 +43,7 @@ export const askUserTextPatches: readonly Patch[] = [
   {
     name: 'mission-orchestrator-asks-in-text',
     find: 'When a decision is theirs, ask with AskUser.',
-    replace: 'When a decision is theirs, ask in plain text.',
+    replace: 'When a decision is theirs, ask them directly.',
   },
   {
     name: 'mission-orchestrator-direct-work-asks-in-text',
@@ -89,6 +89,52 @@ export const askUserTextPatches: readonly Patch[] = [
     name: 'readiness-first-step-asks-in-text',
     find: 'Ask the user using the AskUser tool:',
     replace: 'Ask the user in plain text:',
+  },
+  {
+    name: 'workstream-automation-asks-directly',
+    find: 'propose an automation with AskUser, not a closing line in a summary:',
+    replace: 'propose an automation with a direct question, not a closing line in a summary:',
+  },
+  {
+    name: 'workstream-automation-reminder-asks-directly',
+    find: 'propose one with AskUser now.',
+    replace: 'propose one now, asking them directly.',
+  },
+  {
+    name: 'workstream-recurring-work-asks-directly',
+    find: 'Propose it with AskUser instead of a closing line in a summary,',
+    replace: 'Propose it with a direct question instead of a closing line in a summary,',
+  },
+  {
+    name: 'workstream-listener-asks-directly',
+    find: 'Propose it through AskUser like any automation:',
+    replace: 'Propose it directly, like any automation:',
+  },
+  {
+    name: 'workstream-post-carries-question',
+    find: 'Ask for a decision that is theirs with AskUser, putting its context in the questions rather than in a separate message.',
+    replace: 'Ask for a decision that is theirs in a message with its context.',
+  },
+  {
+    name: 'workstream-agent-asks-directly',
+    find: 'Use AskUser only for questions the human alone can answer.',
+    replace: 'Reserve questions for what the human alone can answer.',
+  },
+  {
+    name: 'workstream-message-tool-asks-decision',
+    find: 'Use AskUser when you need a decision from the human.',
+    replace: 'Use this tool when you need a decision from the human.',
+  },
+  {
+    name: 'workstream-message-tool-asks-answer',
+    find: 'Use AskUser when you need a decision or an answer from the human.',
+    replace: 'Use this tool when you need a decision or an answer from the human.',
+  },
+  {
+    name: 'skill-pick-repository-asks-in-text',
+    find: 'ask the user which one to use with AskUser, then continue as above.',
+    replace:
+      'ask the user in plain text which one to use, then continue as above once they answer.',
   },
 ];
 

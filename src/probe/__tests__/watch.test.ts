@@ -45,6 +45,8 @@ describe('the table of a watch run', () => {
 interface Host {
   isRelevantChange: (path: string) => boolean;
   isRelevantRootEntry: (path: string) => boolean;
+  isSharedSkillPath: (path: string) => boolean;
+  isSkillAttributionFile: (path: string) => boolean;
   scheduleChange: (renamed: boolean) => void;
 }
 
@@ -61,7 +63,7 @@ function fileEventOf(host: Host, written: string[]): MemberEvent {
     MemberEvent
   >(
     ['process', 'require', 'performance', '$r', 'host'],
-    `return (function(){return {onMemberEvent:(s,l)=>{${patch?.replace ?? ''}}.onMemberEvent}).call(host)`,
+    `return (function(){return {onMemberEvent:(s,l)=>{${patch?.replace ?? ''}}}.onMemberEvent}).call(host)`,
   )(
     { env: { [WATCH_VARIABLE]: 'watch.tsv' } },
     () => fileSystem,
@@ -81,6 +83,8 @@ function stand() {
       return path === 'settings.json';
     },
     isRelevantRootEntry: () => false,
+    isSharedSkillPath: () => false,
+    isSkillAttributionFile: () => false,
     scheduleChange: (renamed) => {
       scheduled.push(renamed);
     },

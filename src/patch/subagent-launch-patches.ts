@@ -110,6 +110,10 @@ const AUTONOMY_CAP_LOOKUP = 'return r?Rs(h,"low"):h}';
 
 const STOCK_RESUMED_AUTONOMY = 'me=ye?Rs(S.parentAutonomyLevel,"low"):S.parentAutonomyLevel';
 
+const STOCK_READ_ONLY_CEILING =
+  'function fy(e,n){let t=ke(e,n);return bb(be())?Zu(t,"low"):t}function Pme(e,n,t){let o=ke(e,t);' +
+  'return bb(t.tags)&&(n===void 0?t.bypassesConfirmations&&o==="high":!My(n,"low")&&My(n,o))}';
+
 export const subagentLaunchPatches: readonly Patch[] = [
   {
     name: 'skill-name-is-its-slug',
@@ -157,6 +161,11 @@ export const subagentLaunchPatches: readonly Patch[] = [
     name: 'task-readonly-child-keeps-medium-autonomy',
     find: STOCK_RESUMED_AUTONOMY,
     replace: STOCK_RESUMED_AUTONOMY.replace('"low"', '"medium"'),
+  },
+  {
+    name: 'read-only-session-ceiling-is-medium',
+    find: STOCK_READ_ONLY_CEILING,
+    replace: STOCK_READ_ONLY_CEILING.replaceAll('"low"', '"medium"'),
   },
   {
     name: 'task-readonly-restricts-enabled-tools',

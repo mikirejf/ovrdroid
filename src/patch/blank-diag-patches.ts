@@ -117,7 +117,7 @@ export const blankDiagPatches: readonly Patch[] = [
   {
     name: 'blank-diag-empty-render',
     find: ROOT_MESSAGES,
-    lookups: ['function x8(g){let M=D().getSessionStateManager(),'],
+    lookups: ['function y7(g,k){let M=D().getSessionStateManager(),'],
     replace:
       'W8=x8(o3),HF=O(W8.length);globalThis.__odBlankSid=o3;' +
       'if(!W8.length&&HF.current>0&&HF.$ODsid===o3){let $ODm=D().getSessionStateManager(),$ODs=o3?$ODm.getSessionManager(o3):null;' +
@@ -146,14 +146,9 @@ export const blankDiagPatches: readonly Patch[] = [
       'j$(X.current,$$(X.current),i1)',
   },
   {
-    name: 'blank-diag-remove-session',
-    find: 'removeSession(t){if(jt.validateSessionId(t),',
-    replace: `removeSession(t){${drop('removeSession', 't')};if(jt.validateSessionId(t),`,
-  },
-  {
     name: 'blank-diag-evict-session',
-    find: 'evictCachedSession(t){let o=this.sessions.get(t);if(o)o.getStore().clearAll();',
-    replace: `evictCachedSession(t){let o=this.sessions.get(t);${drop('evictCachedSession', 't')};if(o)o.getStore().clearAll();`,
+    find: 'evictCachedSession(t){',
+    replace: `evictCachedSession(t){${drop('evictCachedSession', 't')};`,
   },
   {
     name: 'blank-diag-session-closed',

@@ -9,11 +9,11 @@ const OPEN =
 export const watchPatches: readonly Patch[] = [
   {
     name: 'watch-fsevent',
-    find: 'if(l===null||this.isRelevantChange(l)||this.isRelevantRootEntry(l)||$r(s,this.folderPath,l))this.scheduleChange(s==="rename")}',
+    find: 'if(l===null||this.isRelevantChange(l)||this.isRelevantRootEntry(l)||$r(s,this.folderPath,l)||this.isSharedSkillPath(l)||this.isSkillAttributionFile(l))this.scheduleChange(s==="rename");',
     replace:
-      `${OPEN}let $ODrelevant=l===null||this.isRelevantChange(l)||this.isRelevantRootEntry(l)||$r(s,this.folderPath,l);` +
+      `${OPEN}let $ODrelevant=l===null||this.isRelevantChange(l)||this.isRelevantRootEntry(l)||$r(s,this.folderPath,l)||this.isSharedSkillPath(l)||this.isSkillAttributionFile(l);` +
       '__owd("fsevent\\t"+($ODrelevant?"relevant":"ignored")+"\\t"+(l??"(unknown)"));' +
-      'if($ODrelevant)this.scheduleChange(s==="rename")}',
+      'if($ODrelevant)this.scheduleChange(s==="rename");',
   },
   {
     name: 'watch-settings-schedule',

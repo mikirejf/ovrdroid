@@ -58,8 +58,8 @@ export const turnClockPatches: readonly Patch[] = [
   },
   {
     name: 'turn-clock-parts',
-    find: 'let Me=(We)=>{let it=ye?[lt(ye,{color:a.text.muted})]:[];',
+    find: 'Me=(We)=>{let it=ye?[lt(ye,{color:a.text.muted})]:[];',
     lookups: ['ye=Ehe({statusState:x,sessionId:w,'],
-    replace: `let ${TURN_CLOCK_HEAD},Me=(We)=>{let it=[...$ODhead];`,
+    replace: `${TURN_CLOCK_HEAD},Me=(We)=>{let it=[...$ODhead];`,
   },
 ];

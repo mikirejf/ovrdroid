@@ -44,17 +44,18 @@ const WEB_FETCH_REGISTRATION =
 const NEW_SESSION_OPTIONS_END = 'startCause:S1.startCause,...Y1});';
 
 const SEND_WAIT_FOR_SESSION =
-  'if(V3=n3,!V3){if(Qe??=await g3(m().ensureCurrentSession()),te)return"rejected_with_notice";' +
-  'let Ut=_3();if(Ut){if(await Ut,te)return"rejected_with_notice"}' +
-  'V3=await g3(p2())}if(te)return"rejected_with_notice";' +
-  'if(Qe??=m().getCurrentSessionId(),!V3)return D3(),"rejected_with_notice";';
+  'if(Er=Br,!Er){if(co??=await Go(g().ensureCurrentSession()),Zn)return"rejected_with_notice";' +
+  'let qr=po();if(qr){if(await qr,Zn)return"rejected_with_notice"}' +
+  'Er=await Go(Ut())}if(Zn)return"rejected_with_notice";' +
+  'if(co??=g().getCurrentSessionId(),!Er)return fo(),"rejected_with_notice";' +
+  'if(!vs(Er))return"rejected_with_notice";';
 
 const SEND_SESSION_MANAGER =
-  'let M3=ne.message,st=be.getSessionStateManager(),N3=st.getSessionManager(V3)';
+  'let qi=vt.message,Ds=on.getSessionStateManager().getSessionManager(Er),ws=()=>Ar!==void 0&&go(Er);';
 
-const SEND_OPTIMISTIC_HEAD = 'F3=cT(ne.queuePlacement);y2=SLe(';
+const SEND_OPTIMISTIC_HEAD = 'Ai=xh(vt.queuePlacement);xi=dGe(';
 
-const SEND_OPTIMISTIC = `${SEND_OPTIMISTIC_HEAD}N3,{requestId:e2,messageId:R2,text:M3,`;
+const SEND_OPTIMISTIC = `${SEND_OPTIMISTIC_HEAD}Ds,{requestId:gr,messageId:si,text:qi,`;
 
 export const patches: readonly Patch[] = [
   {
@@ -153,22 +154,22 @@ export const patches: readonly Patch[] = [
   },
   {
     name: 'first-message-shows-at-once',
-    find: `n3=P2??A1.current;${SEND_WAIT_FOR_SESSION}${SEND_SESSION_MANAGER},`,
+    find: `Br=_r??pt.current;${SEND_WAIT_FOR_SESSION}${SEND_SESSION_MANAGER}`,
     lookups: [SEND_OPTIMISTIC],
     replace:
-      'n3=P2??A1.current,$ODe=null;if(!n3&&Qe){' +
-      'let $ODm=be.getSessionStateManager().getSessionManager(Qe),' +
-      '$ODh=SLe($ODm,{requestId:e2,messageId:R2,text:ne.message,images:ne.images,files:ne.files,' +
-      'queuePlacement:cT(ne.queuePlacement),role:ne.role,visibility:ne.visibility});' +
-      'if($ODh)$ODm.setThinking(),$ODe=$ODm,y2={remove:()=>{$ODh.remove();' +
+      'Br=_r??pt.current,$ODe=null;if(!Br&&co&&!Ar){' +
+      'let $ODm=on.getSessionStateManager().getSessionManager(co),' +
+      '$ODh=dGe($ODm,{requestId:gr,messageId:si,text:vt.message,images:vt.images,files:vt.files,' +
+      'queuePlacement:xh(vt.queuePlacement),...vt.role&&{role:vt.role},...vt.visibility&&{visibility:vt.visibility}});' +
+      'if($ODh)$ODm.setThinking(),$ODe=$ODm,xi={remove:()=>{$ODh.remove();' +
       'if($ODm.getDroidWorkingState()==="thinking")$ODm.stopStreaming()},isConfirmed:$ODh.isConfirmed}}' +
-      `${SEND_WAIT_FOR_SESSION}${SEND_SESSION_MANAGER};` +
-      'if($ODe&&$ODe!==N3)y2?.remove(),y2=void 0;let ',
+      `${SEND_WAIT_FOR_SESSION}${SEND_SESSION_MANAGER}` +
+      'if($ODe&&$ODe!==Ds)xi?.remove(),xi=void 0;',
   },
   {
     name: 'first-message-shows-at-once-keeps-handle',
     find: SEND_OPTIMISTIC_HEAD,
-    replace: SEND_OPTIMISTIC_HEAD.replace('y2=SLe(', 'y2=y2??SLe('),
+    replace: SEND_OPTIMISTIC_HEAD.replace('xi=dGe(', 'xi=xi??dGe('),
   },
   {
     name: 'live-reply-shows-every-line',

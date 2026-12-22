@@ -16,10 +16,10 @@ export const subagentSoundPatches: readonly Patch[] = [
   },
   {
     name: 'turn-end-reports-running-subagents',
-    find: 'return P().subscribeToSessionNotifications(Bn,(ke)=>{if(ke.type==="agent_turn_completed"&&ke.reason!=="cancelled")oee()})}',
+    find: 'return F().subscribeToSessionNotifications(Ho,(tt)=>{if(tt.type==="agent_turn_completed"&&!dA(tt.reason))SZt()})',
     lookups: ['if(!I)return GP;let A=qme(U,I);if(A.length===0)return GP;'],
     replace:
-      'return P().subscribeToSessionNotifications(Bn,(ke)=>{if(ke.type==="agent_turn_completed"&&ke.reason!=="cancelled")oee(qme(P().getSessionStateManager(),Bn).some(($ODagent)=>$ODagent.status==="running"))})}',
+      'return F().subscribeToSessionNotifications(Ho,(tt)=>{if(tt.type==="agent_turn_completed"&&!dA(tt.reason))SZt(qme(F().getSessionStateManager(),Ho).some(($ODagent)=>$ODagent.status==="running"))})',
   },
   {
     name: 'turn-end-sound-waits-for-subagents',

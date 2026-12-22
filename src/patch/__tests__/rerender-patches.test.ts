@@ -86,28 +86,74 @@ describe('pr-state-same-skip', () => {
   });
 });
 
-type Deps = [string | string[], string, string];
+type MemoKey = (string | string[])[];
 
-function depsOf(text: string, ids: string[]): Deps {
-  return payloadFunction<[string[], string, string], Deps>(
-    ['yC', 'zX', 'ob'],
-    `return ${text.slice(text.lastIndexOf(',[') + 1, -1)}`,
-  )(ids, 'favorites', 'models');
+const customModels: string[] = [];
+
+function depsOf(text: string, ids: string[], custom = customModels): MemoKey[] {
+  const keys: MemoKey[] = [];
+  const useMemo = (_factory: (() => string) | null, deps: MemoKey) => {
+    keys.push(deps);
+  };
+  const settings = () => ({ getCustomModels: () => custom });
+  payloadFunction<
+    [typeof useMemo, string[], string, string, string, string, typeof settings],
+    undefined
+  >(['E', 'XL', 'r3e', 'gO', 'gp', 'Dj', 'b'], `let _j;E(null,${text}`)(
+    useMemo,
+    ids,
+    'favorites',
+    'models',
+    'router',
+    'cycle',
+    settings,
+  );
+  return keys;
+}
+
+function otherDepsOf(text: string): MemoKey[] {
+  return depsOf(text, ['a']).map((deps) => deps.slice(1));
 }
 
 describe('model-cycle-memo-key', () => {
   const patch = patchNamed(rerenderPatches, 'model-cycle-memo-key');
+  const idKeys = (ids: string[]) => depsOf(patch.replace, ids).map((deps) => deps[0]);
 
-  test('other ids, another order or an empty list are other keys', () => {
-    const [base] = depsOf(patch.replace, ['a', 'b']);
-    expect(depsOf(patch.replace, ['a', 'c'])[0]).not.toBe(base);
-    expect(depsOf(patch.replace, ['b', 'a'])[0]).not.toBe(base);
-    expect(depsOf(patch.replace, [])[0]).not.toBe(base);
-    expect(depsOf(patch.replace, ['ab'])[0]).not.toBe(base);
+  test('a fresh list of the same ids is the same key in both memos', () => {
+    const [cycle, shown] = idKeys(['a', 'b']);
+    const [nextCycle, nextShown] = idKeys(['a', 'b']);
+    expect(nextCycle).toBe(cycle);
+    expect(nextShown).toBe(shown);
   });
 
-  test('the favorites and the model list stay in the key', () => {
-    expect(depsOf(patch.replace, ['a']).slice(1)).toEqual(['favorites', 'models']);
+  test.each([
+    ['other ids', ['a', 'c']],
+    ['another order', ['b', 'a']],
+    ['an empty list', []],
+    ['joined ids', ['ab']],
+  ])('%s are another key in both memos', (_name, ids) => {
+    const [cycle, shown] = idKeys(['a', 'b']);
+    const [nextCycle, nextShown] = idKeys(ids);
+    expect(nextCycle).not.toBe(cycle);
+    expect(nextShown).not.toBe(shown);
+  });
+
+  test('every other stock dependency stays in its key', () => {
+    expect(otherDepsOf(patch.find)).toEqual([
+      ['favorites', 'models'],
+      ['router', 'cycle', 'favorites', 'models'],
+    ]);
+    expect(otherDepsOf(patch.replace)).toEqual([
+      ['favorites', 'models', customModels],
+      ['router', 'cycle', 'favorites', 'models', customModels],
+    ]);
+  });
+
+  test('a reloaded custom model list is another key in both memos', () => {
+    const reloaded = [...customModels];
+    for (const deps of depsOf(patch.replace, ['a'], reloaded)) {
+      expect(deps.at(-1)).toBe(reloaded);
+    }
   });
 });
 
