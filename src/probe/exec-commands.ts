@@ -21,9 +21,9 @@ export function registerExecCommands(program: Command): void {
 
   program
     .command('shield')
-    .description('which staged files does Droid-Shield block on commit, and does it miss a secret?')
+    .description(
+      'commit fixture files through a local stub with Droid-Shield switched on: which staged files does it block, and does it miss a secret?',
+    )
     .argument('<binaries...>')
-    .option('-m, --model <id>', 'model that runs the commit', defaultModel())
-    .option('--stub', 'run the commit through a local stub, with no paid model calls', false)
     .action(guard(shield));
 }

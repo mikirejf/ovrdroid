@@ -72,13 +72,13 @@ async function stageCases(dir: string, cases: readonly ShieldCase[]): Promise<vo
   await git(dir, ['add', '--all']);
 }
 
-export function shieldArgv(dir: string, model: string, command: string): string[] {
+export function shieldArgv(dir: string, command: string): string[] {
   return [
     'exec',
     '--auto',
     'medium',
     '-m',
-    model,
+    'custom:stub-stream',
     '-o',
     'stream-json',
     '--cwd',
@@ -106,49 +106,37 @@ export const CONFLICT_SCENARIO: ShieldScenario = {
   stage: stageConflict,
 };
 
-export async function runShield(
-  binary: string,
-  model: string | undefined,
-  scenario: ShieldScenario,
-): Promise<ShieldReading> {
+export async function runShield(binary: string, scenario: ShieldScenario): Promise<ShieldReading> {
   return await withTempDir('shield', async (dir) => {
     await scenario.stage(dir);
-    const stub =
-      model === undefined
-        ? startStubModel(
-            { chars: 0, chunk: 1024, gapMs: 0 },
-            {
-              name: 'Execute',
-              input: {
-                command: scenario.command,
-                riskLevel: 'medium',
-                summary: 'Commit probe fixtures',
-              },
-            },
-          )
-        : undefined;
+    const stub = startStubModel(
+      { chars: 0, chunk: 1024, gapMs: 0 },
+      {
+        name: 'Execute',
+        input: {
+          command: scenario.command,
+          riskLevel: 'medium',
+          summary: 'Commit probe fixtures',
+        },
+      },
+    );
     try {
       const settings = path.join(dir, 'settings.json');
       const flags = path.join(dir, 'feature-flags.json');
-      if (stub !== undefined) {
-        await writeFile(
-          settings,
-          JSON.stringify({ ...stubSettings(stub.url), droidShieldEnabled: true }),
-        );
-        await writeFile(flags, JSON.stringify({ flags: {}, configs: {} }));
-      }
+      await writeFile(
+        settings,
+        JSON.stringify({ ...stubSettings(stub.url), enableDroidShield: true }),
+      );
+      await writeFile(flags, JSON.stringify({ flags: {}, configs: {} }));
       const run = await measureExec(
         binary,
         {
-          argv: shieldArgv(dir, model ?? 'custom:stub-stream', scenario.command),
+          argv: shieldArgv(dir, scenario.command),
           createsSession: true,
-          env:
-            stub === undefined
-              ? {}
-              : {
-                  FACTORY_RUNTIME_SETTINGS_PATH: settings,
-                  FACTORY_FEATURE_FLAGS_SNAPSHOT_PATH: flags,
-                },
+          env: {
+            FACTORY_RUNTIME_SETTINGS_PATH: settings,
+            FACTORY_FEATURE_FLAGS_SNAPSHOT_PATH: flags,
+          },
         },
         SHIELD_TIMEOUT_MS,
       );
@@ -159,7 +147,7 @@ export async function runShield(
       }
       return readShield(run.stdout);
     } finally {
-      await stub?.stop();
+      await stub.stop();
     }
   });
 }

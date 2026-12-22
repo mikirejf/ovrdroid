@@ -1,7 +1,6 @@
 import path from 'node:path';
 
 import { say } from '../cli.ts';
-import { requireModel } from './exec.ts';
 import { CONFLICT_SCENARIO, commitScenario, runShield } from './shield-run.ts';
 import type { JudgedRun, ShieldRun } from './shield.ts';
 import {
@@ -14,11 +13,6 @@ import {
   judgeConflict,
   SHIELD_CASES,
 } from './shield.ts';
-
-export interface ShieldOptions {
-  model: string | undefined;
-  stub: boolean;
-}
 
 function labelsFor(binaries: readonly string[]): string[] {
   const names = binaries.map((binary) => path.basename(binary));
@@ -35,15 +29,14 @@ function judge(run: ShieldRun): JudgedRun {
   };
 }
 
-export async function shield(binaries: string[], options: ShieldOptions): Promise<void> {
-  const model = options.stub ? undefined : requireModel(options.model);
+export async function shield(binaries: string[]): Promise<void> {
   const labels = labelsFor(binaries);
   const scenario = commitScenario(SHIELD_CASES);
   const readings = await Promise.all(
-    binaries.map(async (binary) => await runShield(binary, model, scenario)),
+    binaries.map(async (binary) => await runShield(binary, scenario)),
   );
   const conflictReadings = await Promise.all(
-    binaries.map(async (binary) => await runShield(binary, model, CONFLICT_SCENARIO)),
+    binaries.map(async (binary) => await runShield(binary, CONFLICT_SCENARIO)),
   );
   const conflicts = conflictReadings.map((reading, index) => ({
     label: labels[index] ?? '',
@@ -53,9 +46,7 @@ export async function shield(binaries: string[], options: ShieldOptions): Promis
   const unjudged = runs.filter((run) => !hasVerdict(run.reading));
   const judged = runs.filter((run) => hasVerdict(run.reading)).map((run) => judge(run));
 
-  say(
-    `one commit of ${SHIELD_CASES.length} staged files, run by ${model ?? 'a local stub'} through exec`,
-  );
+  say(`one commit of ${SHIELD_CASES.length} staged files, run by a local stub model through exec`);
   say('BLOCKED means Droid-Shield stopped the commit on that file; the mark says it was wrong');
   say('');
   if (judged.length > 0) {
