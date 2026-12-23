@@ -80,31 +80,36 @@ function parents(store: Store): Record<string, string> {
 }
 
 describe('the task store moves running tasks to the rewound chat', () => {
-  test('moves only running background tasks of the old chat whose call the rewind kept', async () => {
+  test('moves the background tasks of the old chat whose call the rewind kept and whose notice it lacks', async () => {
     const { store, mover } = storeWith([
       running('kept'),
       running('pending', { status: 'pending' }),
       running('cut'),
-      running('done', { status: 'completed' }),
+      running('unnoticed', { status: 'completed', completionReason: 'completed' }),
+      running('noticed', { status: 'completed', completionReason: 'completed' }),
+      running('cut-done', { status: 'completed', completionReason: 'completed' }),
       running('foreground', { runInBackground: false }),
       running('other', { parentSessionId: 'other-chat' }),
     ]);
     const kept = new Set([
       'call-kept',
       'call-pending',
-      'call-done',
+      'call-unnoticed',
+      'call-noticed',
       'call-foreground',
       'call-other',
     ]);
 
-    const moved = await mover(OLD, NEW, kept, NEW_PATH);
+    const moved = await mover(OLD, NEW, kept, NEW_PATH, '{"id":"task-completion:noticed"}');
 
-    expect(moved.map((entry) => entry.taskInvocationId)).toEqual(['kept', 'pending']);
+    expect(moved.map((entry) => entry.taskInvocationId)).toEqual(['kept', 'pending', 'unnoticed']);
     expect(parents(store)).toEqual({
       kept: NEW,
       pending: NEW,
       cut: OLD,
-      done: OLD,
+      unnoticed: NEW,
+      noticed: OLD,
+      'cut-done': OLD,
       foreground: OLD,
       other: 'other-chat',
     });
@@ -118,7 +123,7 @@ describe('the task store moves running tasks to the rewound chat', () => {
       mutate(structuredClone({ invocations }));
       await Promise.resolve(mutate({ invocations }));
     });
-    const moved = await mover(OLD, NEW, new Set(['call-kept']), NEW_PATH);
+    const moved = await mover(OLD, NEW, new Set(['call-kept']), NEW_PATH, '');
     expect(moved.map((entry) => entry.taskInvocationId)).toEqual(['kept']);
   });
 });

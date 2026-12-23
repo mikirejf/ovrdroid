@@ -151,10 +151,11 @@ function evidence(run: Run): RewindEvidence {
     chats: { old: run.old, new: run.fresh },
     tasks: {
       kept: task(run.keptParent, 'child-kept'),
+      quiet: task(run.keptParent, 'child-quiet'),
       cut: task(OLD, 'child-cut'),
       after: task(NEW, 'child-after'),
     },
-    childTagParents: { kept: run.keptParent, cut: OLD, after: NEW },
+    childTagParents: { kept: run.keptParent, quiet: run.keptParent, cut: OLD, after: NEW },
     footer: run.footer,
     checkCallId: CHECK_CALL,
     active: {
@@ -179,12 +180,13 @@ const moved: Run = {
       checkResult('Task ID: child-kept\nStatus: running'),
       afterTurn(),
       notice('child-kept'),
+      notice('child-quiet'),
       notice('child-after'),
     ].join('\n'),
-    settings: settingsWith(['child-kept', 'child-after']),
+    settings: settingsWith(['child-kept', 'child-quiet', 'child-after']),
   },
   keptParent: NEW,
-  footer: ['╰──╯', ' 1 droid working   ↓ to view', '? for help'],
+  footer: ['╰──╯', ' 2 droids working   ↓ to view', '? for help'],
 };
 
 const leftBehind: Run = {
@@ -207,7 +209,7 @@ const leftBehind: Run = {
 describe('reading a rewind run', () => {
   test('a run where the agent moved passes every check', () => {
     const reading = readRewind(evidence(moved));
-    expect(reading.footerAgents).toBe(1);
+    expect(reading.footerAgents).toBe(2);
     expect(reading.waitFor).toBe('found');
     expect(reading.tasks.kept).toEqual({
       started: true,
@@ -228,17 +230,35 @@ describe('reading a rewind run', () => {
       false,
       true,
       false,
+      false,
       true,
     ]);
     expect(describeRewind(verdicts)).toContain(
-      'FAIL  the footer after the rewind shows no running agent, so the running agent was left behind in the old chat',
+      'FAIL  the footer after the rewind shows 0 running agents instead of 2, so a running agent was left behind in the old chat',
     );
     expect(describeRewind(verdicts)).toContain('sent its completion notice to the old chat');
   });
 
-  test('counts every running droid on the roster line', () => {
-    const run = { ...moved, footer: ['╰──╯', ' 2 droids working   ↓ to view'] };
-    expect(readRewind(evidence(run)).footerAgents).toBe(2);
+  test('a footer that counts one of the two moved agents fails', () => {
+    const reading = readRewind(
+      evidence({ ...moved, footer: ['╰──╯', ' 1 droid working   ↓ to view'] }),
+    );
+    expect(reading.footerAgents).toBe(1);
+    expect(rewindVerdicts(reading)[1]?.pass).toBe(false);
+  });
+
+  test('a moved agent whose notice and tokens arrive only when asked about fails', () => {
+    const run = {
+      ...moved,
+      fresh: {
+        transcript: moved.fresh.transcript.replace(notice('child-quiet'), ''),
+        settings: settingsWith(['child-kept', 'child-after']),
+      },
+    };
+    const failed = rewindVerdicts(readRewind(evidence(run))).filter((verdict) => !verdict.pass);
+    expect(failed.map((verdict) => verdict.text)).toEqual([
+      'the moved agent the new chat never asked about sent its completion notice to neither chat; its token count rolled up into neither chat; the task store names the new chat as its parent and its tag names the new chat',
+    ]);
   });
 
   test('the launch result naming the task id is not its completion notice', () => {

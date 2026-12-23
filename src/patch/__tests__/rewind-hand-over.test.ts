@@ -1,16 +1,13 @@
 import { describe, expect, test } from 'bun:test';
 
-import { rewindPatches, STOCK_TASK_LOOKUP, SUBAGENT_TAG } from '../rewind-patches.ts';
+import { rewindPatches, STOCK_RECOVER_CHILD, SUBAGENT_TAG } from '../rewind-patches.ts';
 import { patchNamed, payloadFunction } from './payload.test-support.ts';
 import type { Globals, Invocation, MoveArgs, Tag } from './rewind-fixtures.test-support.ts';
-import { isActive, NEW, OLD, running } from './rewind-fixtures.test-support.ts';
+import { NEW, OLD, running } from './rewind-fixtures.test-support.ts';
 
-interface Tracked {
-  parentSessionId: string;
+interface Untracked {
   childSessionId: string;
-  parentToolUseId: string;
   taskInvocationId: string;
-  deliveryEligible: boolean;
 }
 
 interface SettingsUpdate {
@@ -59,7 +56,7 @@ type HandOverArgs = [
     ) => Promise<string>;
   },
   () => Client,
-  () => { trackBackgroundChild: (entry: Tracked) => void },
+  () => { untrackBackgroundChild: (entry: Untracked) => void },
   (error: Error, message: string) => void,
   () => { rewindFiles: () => Promise<{ restoredCount: number }> },
   string,
@@ -86,7 +83,7 @@ interface HandOverWorld {
 
 interface HandOverLog {
   moveArgs: MoveArgs | undefined;
-  tracked: Tracked[];
+  untracked: Untracked[];
   storeParents: Record<string, string>;
   settings: SettingsUpdate[];
   errors: string[];
@@ -117,7 +114,7 @@ function clientFor(log: HandOverLog): Client {
 async function handOver(world: HandOverWorld): Promise<HandOverLog> {
   const log: HandOverLog = {
     moveArgs: undefined,
-    tracked: [],
+    untracked: [],
     storeParents: {},
     settings: [],
     errors: [],
@@ -145,8 +142,8 @@ async function handOver(world: HandOverWorld): Promise<HandOverLog> {
     },
     () => clientFor(log),
     () => ({
-      trackBackgroundChild: (entry) => {
-        log.tracked.push(entry);
+      untrackBackgroundChild: (entry) => {
+        log.untracked.push(entry);
       },
     }),
     (error, message) => {
@@ -183,7 +180,7 @@ describe('the hand-over at rewind', () => {
     message: { role: 'assistant', content: [{ type: 'tool_use', id: 'call-kept' }] },
   });
 
-  test('moves the store, re-tracks the child, and updates its tags through the session API', async () => {
+  test('moves the store, drops the child from the old chat, and updates its tags through the session API', async () => {
     const log = await handOver({
       moved: [running('kept', { parentSessionId: NEW })],
       files: {
@@ -192,16 +189,8 @@ describe('the hand-over at rewind', () => {
       },
     });
 
-    expect(log.moveArgs).toEqual([OLD, NEW, new Set(['call-kept']), pathOf(NEW)]);
-    expect(log.tracked).toEqual([
-      {
-        parentSessionId: NEW,
-        childSessionId: 'child-kept',
-        parentToolUseId: 'call-kept',
-        taskInvocationId: 'kept',
-        deliveryEligible: true,
-      },
-    ]);
+    expect(log.moveArgs).toEqual([OLD, NEW, new Set(['call-kept']), pathOf(NEW), callLine]);
+    expect(log.untracked).toEqual([{ childSessionId: 'child-kept', taskInvocationId: 'kept' }]);
     expect(log.storeParents).toEqual({ 'child-kept': NEW });
     expect(log.settings).toEqual([{ sessionId: 'child-kept', tags: [childTag(NEW)] }]);
     expect(log.errors).toEqual([]);
@@ -215,135 +204,107 @@ describe('the hand-over at rewind', () => {
   });
 });
 
-interface LiveTask {
-  taskId: string;
+interface LoadRequest {
+  sessionId: string;
+  sessionOriginHint: undefined;
+  background: boolean;
+  joinOnly: boolean;
 }
 
-interface StateManager {
-  sessions: readonly string[];
+interface Recovery {
+  parentSessionId: string;
+  invocation: Invocation;
 }
 
-interface Controller {
-  loadSession: (request: { sessionId: string }) => Promise<void>;
+interface Injector {
+  deps: { getClient: () => { loadSession: (request: LoadRequest) => Promise<void> } };
+  recoverMissedTerminalOutcome: (recovery: Recovery) => void;
 }
 
-interface TaskClient {
-  getSessionStateManager: () => StateManager;
-  adapter: { ensureConnectedAndGetController: () => Promise<Controller> };
-}
-
-type Action = 'wait' | 'status' | 'kill';
-
-type LookupArgs = [
-  TaskClient,
+type RecoverArgs = [
+  Injector,
+  readonly Invocation[],
+  Invocation[],
   string,
-  { id: string; action: Action },
-  (manager: StateManager, id: string) => string,
-  (parent: string) => Promise<Set<string>>,
-  (manager: StateManager, id: string) => LiveTask | undefined,
-  (record: Invocation | undefined) => LiveTask | undefined,
-  (id: string) => Invocation | undefined,
+  (message: string, fields: { sessionId: string; cause: Error }) => void,
 ];
 
-const lookupPatch = patchNamed(rewindPatches, 'wait-for-attaches-moved-running-task');
-const runLookup = payloadFunction<LookupArgs, Promise<LiveTask | undefined>>(
-  ['client', 'parent', 'request', 'NJt', 'zWe', 'GWe', 'nRt', 'Si'],
-  `return (async function(t,o,{id:a,action:d}){${STOCK_TASK_LOOKUP.replace(lookupPatch.find, () => lookupPatch.replace)})(client,parent,request)`,
+const recoverPatch = patchNamed(rewindPatches, 'chat-load-attaches-running-tasks');
+const runRecover = payloadFunction<RecoverArgs, undefined>(
+  ['self', 's', 'd', 't', 'n'],
+  `(function(){for(let p of s){if(${STOCK_RECOVER_CHILD.replace(recoverPatch.find, () => recoverPatch.replace)}}).call(self)`,
 );
 
-interface Attach {
-  record: Invocation | undefined;
-  action?: Action;
-  id?: string;
-  machineId?: string;
-  loadFails?: boolean;
-  alreadyLive?: boolean;
+class SessionNotRunningError extends Error {
+  override name = 'SessionNotRunningError';
+  readonly isSessionNotRunning = true;
 }
 
-interface Attached {
-  found: LiveTask | undefined;
-  loaded: string[];
+interface Recovered {
+  steps: string[];
+  requests: LoadRequest[];
+  errors: string[];
 }
 
-async function attach({
-  record,
-  action = 'status',
-  id = 'child-kept',
-  machineId,
-  loadFails = false,
-  alreadyLive = false,
-}: Attach): Promise<Attached> {
-  const loaded: string[] = [];
-  const controller: Controller = {
-    loadSession: async ({ sessionId }) => {
-      if (loadFails) {
-        throw new Error('gone');
-      }
-      loaded.push(sessionId);
-      await Promise.resolve();
+async function recover(tasks: readonly Invocation[], refusal?: Error): Promise<Recovered> {
+  const log: Recovered = { steps: [], requests: [], errors: [] };
+  const read = Promise.withResolvers<string>();
+  const injector: Injector = {
+    deps: {
+      getClient: () => ({
+        loadSession: async (request) => {
+          log.requests.push(request);
+          await Promise.resolve();
+          if (refusal !== undefined) {
+            throw refusal;
+          }
+          log.steps.push(`attached ${request.sessionId}`);
+        },
+      }),
+    },
+    recoverMissedTerminalOutcome: ({ parentSessionId, invocation }) => {
+      log.steps.push(`read ${invocation.childSessionId} for ${parentSessionId}`);
+      read.resolve(invocation.childSessionId);
     },
   };
-  const client: TaskClient = {
-    getSessionStateManager: () => ({ sessions: [] }),
-    adapter: { ensureConnectedAndGetController: async () => await Promise.resolve(controller) },
-  };
-  const found = await runLookup(
-    client,
-    NEW,
-    { id, action },
-    (_manager, prefix) => (prefix === 'child' ? 'child-kept' : prefix),
-    async () => await Promise.resolve(new Set(['child-kept'])),
-    (_manager, task) => (alreadyLive || loaded.includes(task) ? { taskId: task } : undefined),
-    (stored) =>
-      stored?.runInBackground === true && !isActive(stored.status)
-        ? { taskId: stored.childSessionId }
-        : undefined,
-    (task) =>
-      record === undefined || task !== record.childSessionId ? undefined : { ...record, machineId },
-  );
-  return { found, loaded };
+  runRecover(injector, tasks, [], NEW, (message, { sessionId, cause }) => {
+    log.errors.push(`${message} ${sessionId}: ${cause.message}`);
+  });
+  await read.promise;
+  return log;
 }
 
-describe('WaitFor finds a moved running task', () => {
-  const owned = { parentSessionId: NEW };
-
-  test.each(['wait', 'status', 'kill'] as const)(
-    'attaches the child of a running background task this chat now owns for %s',
-    async (action) => {
-      const result = await attach({ record: running('kept', owned), action });
-      expect(result).toEqual({ found: { taskId: 'child-kept' }, loaded: ['child-kept'] });
-    },
-  );
-
-  test('attaches the child named by the start of its id', async () => {
-    const result = await attach({ record: running('kept', owned), id: 'child' });
-    expect(result.loaded).toEqual(['child-kept']);
-  });
-
-  test('leaves a task it cannot own to the stock answer', async () => {
-    const missed = [
-      await attach({ record: running('kept') }),
-      await attach({ record: running('kept'), action: 'kill' }),
-      await attach({ record: running('kept', owned), machineId: 'mac' }),
-      await attach({ record: running('kept', { ...owned, runInBackground: false }) }),
-      await attach({ record: undefined }),
-    ];
-    expect(missed).toEqual(missed.map(() => ({ found: undefined, loaded: [] })));
-  });
-
-  test('keeps the stock answer for a finished task and for a loaded one', async () => {
-    const finished = await attach({
-      record: running('kept', { ...owned, status: 'completed' }),
-    });
-    const live = await attach({ record: running('kept', owned), alreadyLive: true });
-    expect([finished, live]).toEqual([
-      { found: { taskId: 'child-kept' }, loaded: [] },
-      { found: { taskId: 'child-kept' }, loaded: [] },
+describe('a chat that loads while its agents run', () => {
+  test('joins a running agent before it reads whether that agent already ended', async () => {
+    const log = await recover([
+      running('kept'),
+      running('done', { status: 'completed', completionReason: 'completed' }),
     ]);
+    expect(log).toEqual({
+      steps: ['attached child-kept', `read child-kept for ${NEW}`],
+      requests: [
+        {
+          sessionId: 'child-kept',
+          sessionOriginHint: undefined,
+          background: true,
+          joinOnly: true,
+        },
+      ],
+      errors: [],
+    });
   });
 
-  test('misses quietly when the child cannot be loaded', async () => {
-    const result = await attach({ record: running('kept', owned), loadFails: true });
-    expect(result).toEqual({ found: undefined, loaded: [] });
+  test('still reads the ending of an agent that no longer runs, without an error', async () => {
+    const log = await recover([running('kept')], new SessionNotRunningError('No active session'));
+    expect(log.steps).toEqual([`read child-kept for ${NEW}`]);
+    expect(log.errors).toEqual([]);
+  });
+
+  test('logs any other failure to join', async () => {
+    const log = await recover([running('kept')], new Error('socket closed'));
+    expect(log.steps).toEqual([`read child-kept for ${NEW}`]);
+    expect(log.errors).toEqual([
+      '[ovrdroid] Failed to attach a running background task child-kept: socket closed',
+    ]);
   });
 });

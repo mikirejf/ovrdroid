@@ -12,9 +12,10 @@ const STORE_LOOKUPS = [
 ];
 
 export const MOVE_TASKS =
-  `globalThis.${REWIND_MOVE_GLOBAL}=async($ODfrom,$ODto,$ODkept,$ODpath)=>{let $ODmoved=[];` +
+  `globalThis.${REWIND_MOVE_GLOBAL}=async($ODfrom,$ODto,$ODkept,$ODpath,$ODtext)=>{let $ODmoved=[];` +
   'await k(($ODs)=>{$ODmoved=[];for(let $ODe of $ODs.invocations)' +
-  'if($ODe.parentSessionId===$ODfrom&&$ODe.runInBackground&&S($ODe.status)&&$ODkept.has($ODe.parentToolUseId))' +
+  'if($ODe.parentSessionId===$ODfrom&&$ODe.runInBackground&&$ODkept.has($ODe.parentToolUseId)&&' +
+  '(S($ODe.status)||$ODe.completionReason!==void 0&&!$ODtext.includes("task-completion:"+$ODe.taskInvocationId)))' +
   '$ODe.parentSessionId=$ODto,$ODe.parentTranscriptPath=$ODpath,$ODe.updatedAt=Date.now(),$ODmoved.push(v($ODe));' +
   'return $ODmoved.length>0});return $ODmoved};';
 
@@ -40,24 +41,25 @@ export const RETAG =
 export const HAND_OVER =
   `${KEPT_TOOL_CALLS}${RETAG}` +
   'async function $ODhandOver($ODfrom,$ODto){let $ODfs=require("fs"),$ODpath=o.getSessionTranscriptPath($ODto);if(!$ODpath)return;' +
-  `let $ODmoved=await globalThis.${REWIND_MOVE_GLOBAL}($ODfrom,$ODto,$ODkeptToolCalls($ODfs.readFileSync($ODpath,"utf8")),$ODpath),` +
+  `let $ODtext=$ODfs.readFileSync($ODpath,"utf8"),$ODmoved=await globalThis.${REWIND_MOVE_GLOBAL}($ODfrom,$ODto,$ODkeptToolCalls($ODtext),$ODpath,$ODtext),` +
   '$ODclient=L();for(let $ODi of $ODmoved){let $ODchild=$ODi.childSessionId;' +
-  'Kc().trackBackgroundChild({parentSessionId:$ODto,childSessionId:$ODchild,parentToolUseId:$ODi.parentToolUseId,taskInvocationId:$ODi.taskInvocationId,deliveryEligible:!0});' +
+  'Kc().untrackBackgroundChild({childSessionId:$ODchild,taskInvocationId:$ODi.taskInvocationId});' +
   '$ODclient.getSessionStateManager().getSessionManager($ODchild)?.getStore().setCallingSessionId($ODto);' +
   'let $ODcp=o.getSessionTranscriptPath($ODchild)?.replace(/\\.jsonl$/,".settings.json"),' +
   '$ODtags=$ODcp&&$ODfs.existsSync($ODcp)?$ODretag(JSON.parse($ODfs.readFileSync($ODcp,"utf8")).tags??[],$ODfrom,$ODto):void 0;' +
   'if($ODtags)await $ODclient.updateSessionSettings({sessionId:$ODchild,tags:$ODtags})}}' +
   'try{await $ODhandOver(n,u)}catch($ODerr){R($ODerr,"[ovrdroid] Failed to hand running tasks to the rewound session")}';
 
-const TASK_LOOKUP_HEAD = 'let l=t.getSessionStateManager(),m=d==="kill"?a:NJt(l,a,await zWe(o));';
+export const STOCK_RECOVER_CHILD =
+  'p.completionReason===void 0)d.push(p),this.recoverMissedTerminalOutcome({parentSessionId:t,invocation:p})}';
 
-export const STOCK_TASK_LOOKUP = `${TASK_LOOKUP_HEAD}return GWe(l,m)??nRt(Si(m))}`;
+const RECOVER_LOOKUPS = ['n("[Agent] Failed to read parent delivery receipts",'];
 
-export const TASK_LOOKUP_ATTACHING_MOVED =
-  `${TASK_LOOKUP_HEAD}let $ODfound=GWe(l,m)??nRt(Si(m)),$ODtask=$ODfound?void 0:Si(m);` +
-  'if(!$ODtask||$ODtask.machineId||!$ODtask.runInBackground||$ODtask.parentSessionId!==o)return $ODfound;' +
-  'await(await t.adapter.ensureConnectedAndGetController()).loadSession({sessionId:m}).catch(()=>{});' +
-  'return GWe(l,m)}';
+export const RECOVER_ATTACHED_CHILD =
+  'p.completionReason===void 0)d.push(p),' +
+  'this.deps.getClient().loadSession({sessionId:p.childSessionId,sessionOriginHint:void 0,background:!0,joinOnly:!0})' +
+  '.catch(($ODerr)=>{if(!$ODerr?.isSessionNotRunning)n("[ovrdroid] Failed to attach a running background task",{sessionId:p.childSessionId,cause:$ODerr})})' +
+  '.then(()=>this.recoverMissedTerminalOutcome({parentSessionId:t,invocation:p}))}';
 
 export const rewindPatches: readonly Patch[] = [
   {
@@ -73,8 +75,9 @@ export const rewindPatches: readonly Patch[] = [
     replace: `;${HAND_OVER}let ${REWIND_FILES}`,
   },
   {
-    name: 'wait-for-attaches-moved-running-task',
-    find: STOCK_TASK_LOOKUP,
-    replace: TASK_LOOKUP_ATTACHING_MOVED,
+    name: 'chat-load-attaches-running-tasks',
+    find: STOCK_RECOVER_CHILD,
+    lookups: RECOVER_LOOKUPS,
+    replace: RECOVER_ATTACHED_CHILD,
   },
 ];

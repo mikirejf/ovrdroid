@@ -5,6 +5,7 @@ export interface Invocation {
   childSessionId: string;
   runInBackground: boolean;
   status: string;
+  completionReason?: string;
   parentTranscriptPath?: string;
   updatedAt?: number;
 }
@@ -14,7 +15,13 @@ export interface Tag {
   metadata?: Record<string, string>;
 }
 
-export type MoveArgs = [from: string, to: string, kept: Set<string>, transcriptPath: string];
+export type MoveArgs = [
+  from: string,
+  to: string,
+  kept: Set<string>,
+  transcriptPath: string,
+  transcript: string,
+];
 
 export type Mover = (...args: MoveArgs) => Promise<Invocation[]>;
 

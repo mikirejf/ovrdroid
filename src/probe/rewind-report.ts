@@ -1,7 +1,7 @@
 import type { Fields } from './fields.ts';
 import { entriesOf, fieldsOf, fieldsOfJson, worded } from './fields.ts';
 
-export const TASK_TAGS = ['kept', 'cut', 'after'] as const;
+export const TASK_TAGS = ['kept', 'quiet', 'cut', 'after'] as const;
 export type TaskTag = (typeof TASK_TAGS)[number];
 
 export const LAUNCH_WORD = 'LAUNCH';
@@ -272,6 +272,7 @@ export function readRewind(evidence: RewindEvidence): RewindReading {
     waitFor: readWaitFor(evidence.chats.new.transcript, evidence.checkCallId),
     tasks: {
       kept: readTask(evidence, 'kept'),
+      quiet: readTask(evidence, 'quiet'),
       cut: readTask(evidence, 'cut'),
       after: readTask(evidence, 'after'),
     },
@@ -297,16 +298,16 @@ function afterVerdict(task: TaskReading): Verdict {
   };
 }
 
+const MOVED_AGENTS = 2;
+
 function footerVerdict(count: number): Verdict {
-  return count > 0
-    ? {
-        pass: true,
-        text: `the footer after the rewind shows ${count} running agent(s), so the running agent moved to the new chat`,
-      }
-    : {
-        pass: false,
-        text: 'the footer after the rewind shows no running agent, so the running agent was left behind in the old chat',
-      };
+  const pass = count === MOVED_AGENTS;
+  return {
+    pass,
+    text: pass
+      ? `the footer after the rewind shows ${count} running agents, so both running agents moved to the new chat`
+      : `the footer after the rewind shows ${count} running agents instead of ${MOVED_AGENTS}, so a running agent was left behind in the old chat`,
+  };
 }
 
 const WAIT_FOR_VERDICTS: Record<WaitForResult, string> = {
@@ -317,7 +318,7 @@ const WAIT_FOR_VERDICTS: Record<WaitForResult, string> = {
   'not run': 'WaitFor never ran in the new chat',
 };
 
-function keptVerdict(task: TaskReading): Verdict {
+function movedVerdict(agent: string, task: TaskReading): Verdict {
   const pass =
     task.notice === 'the new chat' &&
     task.tokens === 'the new chat' &&
@@ -326,7 +327,7 @@ function keptVerdict(task: TaskReading): Verdict {
   return {
     pass,
     text: [
-      `the agent whose call the rewind kept sent its completion notice to ${task.notice}`,
+      `${agent} sent its completion notice to ${task.notice}`,
       `its token count rolled up into ${task.tokens}`,
       `the task store names ${task.storeParent} as its parent and its tag names ${task.tagParent}`,
     ].join('; '),
@@ -388,7 +389,8 @@ export function rewindVerdicts(reading: RewindReading): Verdict[] {
     footerVerdict(reading.footerAgents),
     { pass: reading.waitFor === 'found', text: WAIT_FOR_VERDICTS[reading.waitFor] },
     activeVerdict(reading.active),
-    keptVerdict(reading.tasks.kept),
+    movedVerdict('the moved agent WaitFor asked about', reading.tasks.kept),
+    movedVerdict('the moved agent the new chat never asked about', reading.tasks.quiet),
     cutVerdict(reading.tasks.cut),
   ];
 }

@@ -42,7 +42,7 @@ const QUIET_MS = 1500;
 const QUIET_TIMEOUT_MS = 20_000;
 const STEP_TIMEOUT_MS = 30_000;
 const FOOTER_ROWS = 15;
-const HELD: readonly TaskTag[] = ['kept', 'cut'];
+const HELD: readonly TaskTag[] = ['kept', 'quiet', 'cut'];
 const ACTIVE = new Set(['pending', 'running']);
 
 function launchPrompt(tag: TaskTag): string {
@@ -295,6 +295,7 @@ async function driveRewind(drive: Drive): Promise<RewindEvidence> {
   const { session, folder, callId, timeoutMs } = drive;
   const kept = await launchTask(session, 'kept', callId);
   const oldChat = kept.parentSessionId;
+  const quiet = await launchTask(session, 'quiet', callId);
   await launchTask(session, 'cut', callId);
   await rewindToLastMessage(session);
   const newChat = await waitFor(
@@ -321,7 +322,10 @@ async function driveRewind(drive: Drive): Promise<RewindEvidence> {
     timeoutMs,
   );
   await poll(
-    () => (noticeLanded(folder, [oldChat, newChat], kept.childSessionId) ? true : undefined),
+    () =>
+      [kept, quiet].every((task) => noticeLanded(folder, [oldChat, newChat], task.childSessionId))
+        ? true
+        : undefined,
     timeoutMs,
   );
   await settle(session);
