@@ -1,9 +1,8 @@
 # Script mode: which models get the Script tool
 
 Droid 0.245.0, 2026-10-20. Script mode is a session whose tool surface is `script_only`: the model
-gets `Script` (plus `WaitForScript`, `TaskOutput`, `TaskStop`, `Task`, `ExitSpecMode`) as top-level
-tools and reaches `Read`, `Grep` and the rest from inside a script. Any other model runs
-`direct_only` and calls every tool itself.
+gets `Script` (plus `WaitFor`, `Task`, `ExitSpecMode`) as top-level tools and reaches `Read`, `Grep`
+and the rest from inside a script. Any other model runs `direct_only` and calls every tool itself.
 
 ## The choice is a remote list, and Sonnet is not on it
 
@@ -41,8 +40,9 @@ on the direct list. That turn checks `script-mode-every-model` and the `TodoWrit
 `todo-write-and-task-direct`. Both `TodoWrite` and `Task` stay bound inside `Script` too.
 
 Droid 1.33.0 moved `Task` inside `Script` in `script_only` sessions. Without the direct binding, the
-held subagent in `probe busy-signal` never launched: its stub saw `TaskOutput` and `TaskStop` but no
-`Task`. Restoring the binding brought back the working droid row.
+held subagent in `probe busy-signal` never launched: its stub saw the task tools of that release
+(since merged into `WaitFor`) but no `Task`. Restoring the binding brought back the working droid
+row.
 
 Current default: `probe tool-surface` uses `custom:droidproxy:haiku-5-5` at effort low, and the
 update gate selects that model explicitly. Sonnet was the original regression case, not a

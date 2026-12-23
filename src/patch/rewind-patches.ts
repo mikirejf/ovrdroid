@@ -49,13 +49,15 @@ export const HAND_OVER =
   'if($ODtags)await $ODclient.updateSessionSettings({sessionId:$ODchild,tags:$ODtags})}}' +
   'try{await $ODhandOver(n,u)}catch($ODerr){R($ODerr,"[ovrdroid] Failed to hand running tasks to the rewound session")}';
 
-const TASK_OUTPUT_FIND = 'S=$w(p,g)??C();';
+const TASK_LOOKUP_HEAD = 'let l=t.getSessionStateManager(),m=d==="kill"?a:NJt(l,a,await zWe(o));';
 
-export const ATTACH_MOVED_TASK =
-  'if(!S){let $ODtask=lr(g);' +
-  'if($ODtask&&!$ODtask.machineId&&$ODtask.runInBackground&&$ODtask.parentSessionId===t.sessionId&&Ua($ODtask.status)){' +
-  'await(await u.adapter.ensureConnectedAndGetController()).loadSession({sessionId:g}).catch(()=>{});' +
-  'S=$w(p,g)}}';
+export const STOCK_TASK_LOOKUP = `${TASK_LOOKUP_HEAD}return GWe(l,m)??nRt(Si(m))}`;
+
+export const TASK_LOOKUP_ATTACHING_MOVED =
+  `${TASK_LOOKUP_HEAD}let $ODfound=GWe(l,m)??nRt(Si(m)),$ODtask=$ODfound?void 0:Si(m);` +
+  'if(!$ODtask||$ODtask.machineId||!$ODtask.runInBackground||$ODtask.parentSessionId!==o)return $ODfound;' +
+  'await(await t.adapter.ensureConnectedAndGetController()).loadSession({sessionId:m}).catch(()=>{});' +
+  'return GWe(l,m)}';
 
 export const rewindPatches: readonly Patch[] = [
   {
@@ -71,13 +73,8 @@ export const rewindPatches: readonly Patch[] = [
     replace: `;${HAND_OVER}let ${REWIND_FILES}`,
   },
   {
-    name: 'task-output-attaches-moved-running-task',
-    find: TASK_OUTPUT_FIND,
-    lookups: [
-      'u=new Mo,p=u.getSessionStateManager(),y=await aue(t.sessionId),g=oue(p,s,y)',
-      'C=()=>iue(lr(g))',
-      '&&Ua(c.status)?c:void 0}',
-    ],
-    replace: `${TASK_OUTPUT_FIND}${ATTACH_MOVED_TASK}`,
+    name: 'wait-for-attaches-moved-running-task',
+    find: STOCK_TASK_LOOKUP,
+    replace: TASK_LOOKUP_ATTACHING_MOVED,
   },
 ];

@@ -13,7 +13,7 @@ const CHECK = new RegExp(`${CHECK_WORD} (?<id>\\S+)`, 'gu');
 const HOLD = new RegExp(`${HOLD_WORD}(?<tag>\\w+)`, 'u');
 const FOOTER_AGENTS = /(?<count>\d+) droids? working/gu;
 const NOTICE_START = 'Background task';
-const NOT_FOUND = 'No task found';
+const NOT_FOUND = 'No Script run, pending call or Task in this session has the id';
 const TASK_TOOL = 'Task';
 const TOOL_RESULT = 'tool_result';
 
@@ -121,7 +121,7 @@ export type Owner =
   | 'another chat'
   | 'no chat';
 export type Landing = 'the new chat' | 'the old chat' | 'both chats' | 'neither chat';
-export type TaskOutputResult = 'found' | 'not found' | 'not run';
+export type WaitForResult = 'found' | 'not found' | 'failed' | 'not run';
 
 export interface TaskReading {
   started: boolean;
@@ -142,7 +142,7 @@ export interface ActiveReading {
 
 export interface RewindReading {
   footerAgents: number;
-  taskOutput: TaskOutputResult;
+  waitFor: WaitForResult;
   tasks: Record<TaskTag, TaskReading>;
   active: ActiveReading;
 }
@@ -211,13 +211,16 @@ function readTask(evidence: RewindEvidence, tag: TaskTag): TaskReading {
   };
 }
 
-function readTaskOutput(transcript: string, callId: string): TaskOutputResult {
+function readWaitFor(transcript: string, callId: string): WaitForResult {
   for (const message of messagesIn(transcript)) {
     const result = blocksOf(message).find(
       (block) => worded(block, 'type') === TOOL_RESULT && worded(block, 'tool_use_id') === callId,
     );
     if (result !== undefined) {
-      return JSON.stringify(Object.fromEntries(result)).includes(NOT_FOUND) ? 'not found' : 'found';
+      if (JSON.stringify(Object.fromEntries(result)).includes(NOT_FOUND)) {
+        return 'not found';
+      }
+      return result.get('is_error') === true ? 'failed' : 'found';
     }
   }
   return 'not run';
@@ -266,7 +269,7 @@ export function readRewind(evidence: RewindEvidence): RewindReading {
   const count = lastGroup(FOOTER_AGENTS, evidence.footer.join('\n'), 'count');
   return {
     footerAgents: count === undefined ? 0 : Number(count),
-    taskOutput: readTaskOutput(evidence.chats.new.transcript, evidence.checkCallId),
+    waitFor: readWaitFor(evidence.chats.new.transcript, evidence.checkCallId),
     tasks: {
       kept: readTask(evidence, 'kept'),
       cut: readTask(evidence, 'cut'),
@@ -306,18 +309,13 @@ function footerVerdict(count: number): Verdict {
       };
 }
 
-function taskOutputVerdict(result: TaskOutputResult): Verdict {
-  if (result === 'found') {
-    return { pass: true, text: 'TaskOutput in the new chat found the running agent' };
-  }
-  return {
-    pass: false,
-    text:
-      result === 'not found'
-        ? 'TaskOutput in the new chat said "No task found", so the agent still belongs to the old chat'
-        : 'TaskOutput never ran in the new chat',
-  };
-}
+const WAIT_FOR_VERDICTS: Record<WaitForResult, string> = {
+  found: 'WaitFor in the new chat found the running agent',
+  'not found':
+    'WaitFor in the new chat said this session has no such job, so the agent still belongs to the old chat',
+  failed: 'WaitFor in the new chat answered with an error',
+  'not run': 'WaitFor never ran in the new chat',
+};
 
 function keptVerdict(task: TaskReading): Verdict {
   const pass =
@@ -355,7 +353,7 @@ function activeVerdict(active: ActiveReading): Verdict {
   const problems = [
     ...(active.promptInNewChat
       ? []
-      : ['the prompt sent after TaskOutput is missing from the new chat']),
+      : ['the prompt sent after WaitFor is missing from the new chat']),
     ...(active.promptInMovedAgent ? ["the prompt landed in the moved agent's transcript"] : []),
     ...(active.callInNewChat ? [] : ['the Task call it got is missing from the new chat']),
     ...(active.newAgentParent === 'the new chat'
@@ -368,11 +366,11 @@ function activeVerdict(active: ActiveReading): Verdict {
   return problems.length === 0
     ? {
         pass: true,
-        text: `after TaskOutput ran in the new chat, that chat stayed the active session: the next prompt and its Task call landed there, the agent it launched names it as its calling session, and the title stayed "${active.titleAtEnd}"`,
+        text: `after WaitFor ran in the new chat, that chat stayed the active session: the next prompt and its Task call landed there, the agent it launched names it as its calling session, and the title stayed "${active.titleAtEnd}"`,
       }
     : {
         pass: false,
-        text: `after TaskOutput ran in the new chat, that chat stopped being the active session: ${problems.join('; ')}`,
+        text: `after WaitFor ran in the new chat, that chat stopped being the active session: ${problems.join('; ')}`,
       };
 }
 
@@ -388,7 +386,7 @@ export function rewindVerdicts(reading: RewindReading): Verdict[] {
   return [
     afterVerdict(reading.tasks.after),
     footerVerdict(reading.footerAgents),
-    taskOutputVerdict(reading.taskOutput),
+    { pass: reading.waitFor === 'found', text: WAIT_FOR_VERDICTS[reading.waitFor] },
     activeVerdict(reading.active),
     keptVerdict(reading.tasks.kept),
     cutVerdict(reading.tasks.cut),

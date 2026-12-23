@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 
-import { ATTACH_MOVED_TASK, rewindPatches, SUBAGENT_TAG } from '../rewind-patches.ts';
+import { rewindPatches, STOCK_TASK_LOOKUP, SUBAGENT_TAG } from '../rewind-patches.ts';
 import { patchNamed, payloadFunction } from './payload.test-support.ts';
 import type { Globals, Invocation, MoveArgs, Tag } from './rewind-fixtures.test-support.ts';
 import { isActive, NEW, OLD, running } from './rewind-fixtures.test-support.ts';
@@ -227,40 +227,48 @@ interface Controller {
   loadSession: (request: { sessionId: string }) => Promise<void>;
 }
 
-type AttachArgs = [
-  LiveTask | undefined,
-  (id: string) => Invocation | undefined,
-  { sessionId: string },
-  (status: string) => boolean,
-  { adapter: { ensureConnectedAndGetController: () => Promise<Controller> } },
-  (manager: StateManager, id: string) => LiveTask | undefined,
-  StateManager,
-  string,
-];
-
-interface Lookup {
-  w: LiveTask | undefined;
-  b: Invocation | undefined;
+interface TaskClient {
+  getSessionStateManager: () => StateManager;
+  adapter: { ensureConnectedAndGetController: () => Promise<Controller> };
 }
 
-const runAttach = payloadFunction<AttachArgs, Promise<Lookup>>(
-  ['S', 'lr', 't', 'Ua', 'u', '$w', 'p', 'g'],
-  `return (async()=>{${ATTACH_MOVED_TASK}return{w:S,b:S?void 0:lr(g)}})()`,
+type Action = 'wait' | 'status' | 'kill';
+
+type LookupArgs = [
+  TaskClient,
+  string,
+  { id: string; action: Action },
+  (manager: StateManager, id: string) => string,
+  (parent: string) => Promise<Set<string>>,
+  (manager: StateManager, id: string) => LiveTask | undefined,
+  (record: Invocation | undefined) => LiveTask | undefined,
+  (id: string) => Invocation | undefined,
+];
+
+const lookupPatch = patchNamed(rewindPatches, 'wait-for-attaches-moved-running-task');
+const runLookup = payloadFunction<LookupArgs, Promise<LiveTask | undefined>>(
+  ['client', 'parent', 'request', 'NJt', 'zWe', 'GWe', 'nRt', 'Si'],
+  `return (async function(t,o,{id:a,action:d}){${STOCK_TASK_LOOKUP.replace(lookupPatch.find, () => lookupPatch.replace)})(client,parent,request)`,
 );
 
 interface Attach {
   record: Invocation | undefined;
+  action?: Action;
+  id?: string;
   machineId?: string;
   loadFails?: boolean;
   alreadyLive?: boolean;
 }
 
-interface Attached extends Lookup {
+interface Attached {
+  found: LiveTask | undefined;
   loaded: string[];
 }
 
 async function attach({
   record,
+  action = 'status',
+  id = 'child-kept',
   machineId,
   loadFails = false,
   alreadyLive = false,
@@ -275,36 +283,67 @@ async function attach({
       await Promise.resolve();
     },
   };
-  const client = {
+  const client: TaskClient = {
+    getSessionStateManager: () => ({ sessions: [] }),
     adapter: { ensureConnectedAndGetController: async () => await Promise.resolve(controller) },
   };
-  const live = (_manager: StateManager, id: string) =>
-    loaded.includes(id) ? { taskId: id } : undefined;
-  const found = await runAttach(
-    alreadyLive ? { taskId: 'child-kept' } : undefined,
-    () => (record === undefined ? undefined : { ...record, machineId }),
-    { sessionId: NEW },
-    isActive,
+  const found = await runLookup(
     client,
-    live,
-    { sessions: [] },
-    'child-kept',
+    NEW,
+    { id, action },
+    (_manager, prefix) => (prefix === 'child' ? 'child-kept' : prefix),
+    async () => await Promise.resolve(new Set(['child-kept'])),
+    (_manager, task) => (alreadyLive || loaded.includes(task) ? { taskId: task } : undefined),
+    (stored) =>
+      stored?.runInBackground === true && !isActive(stored.status)
+        ? { taskId: stored.childSessionId }
+        : undefined,
+    (task) =>
+      record === undefined || task !== record.childSessionId ? undefined : { ...record, machineId },
   );
-  return { ...found, loaded };
+  return { found, loaded };
 }
 
-describe('TaskOutput finds a moved running task', () => {
-  test('attaches the child of a running background task this chat now owns', async () => {
-    const result = await attach({ record: running('kept', { parentSessionId: NEW }) });
-    expect(result).toEqual({ w: { taskId: 'child-kept' }, b: undefined, loaded: ['child-kept'] });
+describe('WaitFor finds a moved running task', () => {
+  const owned = { parentSessionId: NEW };
+
+  test.each(['wait', 'status', 'kill'] as const)(
+    'attaches the child of a running background task this chat now owns for %s',
+    async (action) => {
+      const result = await attach({ record: running('kept', owned), action });
+      expect(result).toEqual({ found: { taskId: 'child-kept' }, loaded: ['child-kept'] });
+    },
+  );
+
+  test('attaches the child named by the start of its id', async () => {
+    const result = await attach({ record: running('kept', owned), id: 'child' });
+    expect(result.loaded).toEqual(['child-kept']);
   });
 
-  test('leaves tasks of another chat, remote tasks and finished tasks to the stock lookup', async () => {
-    const owned = { parentSessionId: NEW };
-    const other = await attach({ record: running('kept') });
-    const remote = await attach({ record: running('kept', owned), machineId: 'mac' });
-    const finished = await attach({ record: running('kept', { ...owned, status: 'completed' }) });
-    expect([other.loaded, remote.loaded, finished.loaded]).toEqual([[], [], []]);
-    expect(other.w).toBeUndefined();
+  test('leaves a task it cannot own to the stock answer', async () => {
+    const missed = [
+      await attach({ record: running('kept') }),
+      await attach({ record: running('kept'), action: 'kill' }),
+      await attach({ record: running('kept', owned), machineId: 'mac' }),
+      await attach({ record: running('kept', { ...owned, runInBackground: false }) }),
+      await attach({ record: undefined }),
+    ];
+    expect(missed).toEqual(missed.map(() => ({ found: undefined, loaded: [] })));
+  });
+
+  test('keeps the stock answer for a finished task and for a loaded one', async () => {
+    const finished = await attach({
+      record: running('kept', { ...owned, status: 'completed' }),
+    });
+    const live = await attach({ record: running('kept', owned), alreadyLive: true });
+    expect([finished, live]).toEqual([
+      { found: { taskId: 'child-kept' }, loaded: [] },
+      { found: { taskId: 'child-kept' }, loaded: [] },
+    ]);
+  });
+
+  test('misses quietly when the child cannot be loaded', async () => {
+    const result = await attach({ record: running('kept', owned), loadFails: true });
+    expect(result).toEqual({ found: undefined, loaded: [] });
   });
 });

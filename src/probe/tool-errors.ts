@@ -40,6 +40,7 @@ const KNOWN_TOOLS: ReadonlySet<string> = new Set([
   'Task',
   'TodoWrite',
   'ToolSearch',
+  'WaitFor',
   'WaitForScript',
   'WebSearch',
 ]);

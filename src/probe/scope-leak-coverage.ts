@@ -1,4 +1,5 @@
 import { entriesOf, fieldsOf, resultText, worded } from './fields.ts';
+import { observedCallId } from './rewind-report.ts';
 import type { ResponsesRequest } from './scope-leak-responses.ts';
 import { mixExercised } from './scope-leak-tool-mix.ts';
 import type { MixChildEvidence } from './scope-leak-tool-mix.ts';
@@ -6,7 +7,6 @@ import type { ToolCall } from './stub-model.ts';
 
 export const WAIT_CHILDREN = 14;
 export const QUICK_CHILDREN = 11;
-export const WAIT_TIMEOUT_MS = 1_200_000;
 export const WAIT_MAIN_MODEL = 'stub-scope-main';
 export const WAIT_DROID = 'ovrdroid-scope-wait';
 export const RESPONSES_CHILD = QUICK_CHILDREN - 1;
@@ -40,9 +40,13 @@ export function waitCalls(body: unknown, run: string): ToolCall[] {
   const messages = entriesOf(fieldsOf(body), 'messages');
   const results = messages.flatMap((message) => entriesOf(message, 'content'));
   return waitLaunches(run).map((launch, index) => {
+    const callId = observedCallId(
+      [body],
+      launch.name,
+      (input) => input.get('description') === `scope child ${index}`,
+    );
     const result = results.find(
-      (block) =>
-        worded(block, 'type') === 'tool_result' && worded(block, 'tool_use_id') === launch.id,
+      (block) => worded(block, 'type') === 'tool_result' && worded(block, 'tool_use_id') === callId,
     );
     const task =
       result === undefined
@@ -53,18 +57,14 @@ export function waitCalls(body: unknown, run: string): ToolCall[] {
     }
     return {
       id: `toolu_wait_${run}_${index}`,
-      name: 'TaskOutput',
-      input: { task_id: task, block: true, timeout: WAIT_TIMEOUT_MS },
+      name: 'WaitFor',
+      input: { id: task, action: 'wait' },
     };
   });
 }
 export function childWorkDone(body: unknown): boolean {
   return entriesOf(fieldsOf(body), 'messages').some((message) =>
-    entriesOf(message, 'content').some(
-      (block) =>
-        worded(block, 'type') === 'tool_result' &&
-        worded(block, 'tool_use_id').startsWith('toolu_work'),
-    ),
+    entriesOf(message, 'content').some((block) => worded(block, 'type') === 'tool_result'),
   );
 }
 export function responsesWorkDone(body: unknown): boolean {

@@ -87,8 +87,8 @@ function eventsFor(
   if (answer.kind === 'check') {
     return toolEvents({
       id: callId('check'),
-      name: 'TaskOutput',
-      input: { task_id: answer.taskId, block: false },
+      name: 'WaitFor',
+      input: { id: answer.taskId, action: 'status' },
     });
   }
   return streamEvents([answer.kind === 'child' ? 'hi' : 'ok']);
@@ -120,7 +120,7 @@ export function startStub(callId: (tag: string) => string, droidType?: string): 
     callId: (tag) =>
       observedCallId(
         bodies,
-        tag === 'check' ? 'TaskOutput' : 'Task',
+        tag === 'check' ? 'WaitFor' : 'Task',
         (input) => tag === 'check' || worded(input, 'description') === `${droidType} ${tag}`,
       ) ?? callId(tag),
     release: () => {
@@ -307,7 +307,7 @@ async function driveRewind(drive: Drive): Promise<RewindEvidence> {
 
   await send(session, `${CHECK_WORD} ${kept.childSessionId}`);
   await waitFor(
-    'TaskOutput never answered',
+    'WaitFor never answered',
     () => (chatFiles(folder, newChat).transcript.includes(callId('check')) ? true : undefined),
     STEP_TIMEOUT_MS,
   );

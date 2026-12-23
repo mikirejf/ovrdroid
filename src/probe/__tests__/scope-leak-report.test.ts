@@ -8,7 +8,6 @@ import {
   waitLaunches,
   waitCalls,
   waitLogReading,
-  WAIT_TIMEOUT_MS,
   childWorkDone,
   droidChurnEvents,
   droidChurnExercised,
@@ -106,26 +105,33 @@ describe('blocking reports', () => {
     ).toBe(true);
   });
   test('waits use actual successful launch results in launch order, not invented task IDs', () => {
+    const launches = {
+      role: 'assistant',
+      content: waitLaunches('run').map((call, index) => ({
+        type: 'tool_use',
+        id: `call_assigned_${index}`,
+        name: call.name,
+        input: call.input,
+      })),
+    };
     const results = waitLaunches('run')
-      .map((call, index) => ({
+      .map((_call, index) => ({
         type: 'tool_result',
-        tool_use_id: call.id,
+        tool_use_id: `call_assigned_${index}`,
         content: `Task started\ntask_id: actual-${index}\nsession_id: actual-${index}`,
       }))
       .toReversed();
-    const calls = waitCalls({ messages: [user(results)] }, 'run');
+    const calls = waitCalls({ messages: [launches, user(results)] }, 'run');
     expect(calls).toHaveLength(14);
     expect(calls.map((call) => call.input)).toEqual(
-      Array.from({ length: 14 }, (_, index) => ({
-        task_id: `actual-${index}`,
-        block: true,
-        timeout: WAIT_TIMEOUT_MS,
-      })),
+      Array.from({ length: 14 }, (_, index) => ({ id: `actual-${index}`, action: 'wait' })),
     );
-    expect(() => waitCalls({ messages: [user(results.slice(1))] }, 'run')).toThrow(
+    expect(() => waitCalls({ messages: [launches, user(results.slice(1))] }, 'run')).toThrow(
       'no successful Task launch result',
     );
-    expect(() => waitCalls({ messages: [user(results)] }, 'another-run')).toThrow();
+    expect(() => waitCalls({ messages: [user(results)] }, 'run')).toThrow(
+      'no successful Task launch result',
+    );
   });
   test('counts distinct actual child teardowns and notices, retaining only the target pid and main state', () => {
     const shutdown = line(SHUTDOWN_LINE, { tags: { sessionId: 'child1' } });

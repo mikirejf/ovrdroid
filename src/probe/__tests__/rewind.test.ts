@@ -22,9 +22,9 @@ const AFTER_CALL = 'toolu_after';
 const AFTER_PROMPT = 'LAUNCH after';
 const TITLE = 'Launch kept';
 
-const TASK_TOOLS = [{ name: 'Task' }, { name: 'TaskOutput' }];
+const TASK_TOOLS = [{ name: 'Task' }, { name: 'WaitFor' }];
 
-type Block = Record<string, string>;
+type Block = Record<string, string | boolean>;
 
 interface Message {
   role: string;
@@ -56,7 +56,7 @@ describe('the stub model', () => {
     expect(observedCallId([body], 'Task', (input) => input.get('description') === 'kept')).toBe(
       'call_0123456789abcdef_0',
     );
-    expect(observedCallId([body], 'TaskOutput', () => true)).toBeUndefined();
+    expect(observedCallId([body], 'WaitFor', () => true)).toBeUndefined();
     expect(observedCallId([body], 'Task', () => false)).toBeUndefined();
   });
 
@@ -77,7 +77,7 @@ describe('the stub model', () => {
     expect(answerFor(body)).toEqual({ kind: 'text' });
   });
 
-  test('asks TaskOutput about the named child, even with older launch prompts above', () => {
+  test('asks WaitFor about the named child, even with older launch prompts above', () => {
     const body = {
       tools: TASK_TOOLS,
       messages: [user('LAUNCH kept'), { role: 'assistant', content: 'ok' }, user('CHECK child-1')],
@@ -111,8 +111,8 @@ function notice(child: string): string {
   return line(user([{ type: 'text', text: `Background task completed.\ntask_id: ${child}\n` }]));
 }
 
-function checkResult(content: string): string {
-  return line(user([{ type: 'tool_result', tool_use_id: CHECK_CALL, content }]));
+function checkResult(content: string, extra: Record<string, boolean> = {}): string {
+  return line(user([{ type: 'tool_result', tool_use_id: CHECK_CALL, content, ...extra }]));
 }
 
 function sessionStart(fields: Record<string, string>): string {
@@ -192,7 +192,10 @@ const leftBehind: Run = {
   fresh: {
     transcript: [
       sessionStart({ title: TITLE }),
-      checkResult('Error: No task found with ID: child-kept.'),
+      checkResult(
+        'Error: No Script run, pending call or Task in this session has the id `child-kept`. No Tasks of this session are loaded.',
+        { is_error: true },
+      ),
       afterTurn(),
     ].join('\n'),
     settings: settingsWith(['child-after']),
@@ -205,7 +208,7 @@ describe('reading a rewind run', () => {
   test('a run where the agent moved passes every check', () => {
     const reading = readRewind(evidence(moved));
     expect(reading.footerAgents).toBe(1);
-    expect(reading.taskOutput).toBe('found');
+    expect(reading.waitFor).toBe('found');
     expect(reading.tasks.kept).toEqual({
       started: true,
       storeParent: 'the new chat',
@@ -217,7 +220,7 @@ describe('reading a rewind run', () => {
     expect(rewindVerdicts(reading).every((verdict) => verdict.pass)).toBe(true);
   });
 
-  test('a run where the agent stayed behind fails the footer, TaskOutput and hand-over checks', () => {
+  test('a run where the agent stayed behind fails the footer, WaitFor and hand-over checks', () => {
     const verdicts = rewindVerdicts(readRewind(evidence(leftBehind)));
     expect(verdicts.map((verdict) => verdict.pass)).toEqual([
       true,
@@ -263,7 +266,7 @@ describe('reading a rewind run', () => {
     });
   });
 
-  test('a TaskOutput call that never ran is reported as such', () => {
+  test('a WaitFor call that never ran is reported as such', () => {
     const run = {
       ...moved,
       fresh: {
@@ -271,7 +274,18 @@ describe('reading a rewind run', () => {
         transcript: [sessionStart({ title: TITLE }), afterTurn()].join('\n'),
       },
     };
-    expect(readRewind(evidence(run)).taskOutput).toBe('not run');
+    expect(readRewind(evidence(run)).waitFor).toBe('not run');
+  });
+
+  test('a WaitFor call that answered with another error fails', () => {
+    const run = {
+      ...moved,
+      fresh: {
+        ...moved.fresh,
+        transcript: checkResult('Error: Invalid WaitFor input', { is_error: true }),
+      },
+    };
+    expect(readRewind(evidence(run)).waitFor).toBe('failed');
   });
 
   test('a cut agent whose notice reached the new chat fails', () => {

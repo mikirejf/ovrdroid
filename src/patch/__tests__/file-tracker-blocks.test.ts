@@ -53,16 +53,13 @@ describe('the notes on a tool result that is a list of content blocks', () => {
     const { result } = await outcomeOf({
       tracker,
       id: 'call-41',
-      name: 'WaitForScript',
+      name: 'WaitFor',
       hooks: NO_HOOKS,
       result: blocks,
       tool: writing({ [path]: 'x\n' }),
     });
 
-    expect(result).toEqual([
-      ...blocks,
-      { type: 'text', text: creditNoteOf('WaitForScript', [path]) },
-    ]);
+    expect(result).toEqual([...blocks, { type: 'text', text: creditNoteOf('WaitFor', [path]) }]);
   });
 
   test('a hook change is appended to the block list as a text block too', async () => {

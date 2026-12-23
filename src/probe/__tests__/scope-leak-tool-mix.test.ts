@@ -15,7 +15,7 @@ const FILE = '/tmp/scope-leak-fixture.txt';
 const BODY = {
   tools: [
     { name: 'Script', description: 'Read(input: Grep(input: Execute(input:' },
-    { name: 'WaitForScript' },
+    { name: 'WaitFor' },
   ],
 };
 const WORK = mixWork(BODY, FILE, { child: 0, id: 'toolu_work1' });

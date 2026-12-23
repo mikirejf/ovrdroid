@@ -131,7 +131,9 @@ export const subagentLaunchPatches: readonly Patch[] = [
   {
     name: 'task-schema-readonly-field',
     find: TASK_RESUME_FIELD,
-    lookups: ['block:p().default(!0).describe('],
+    lookups: [
+      'hasLocalChanges:p().optional().describe("Whether there were uncommitted local changes (from git status --porcelain)")',
+    ],
     replace: `${TASK_RESUME_FIELD},readonly:p().optional().describe(${JSON.stringify(READONLY_FIELD_DESCRIPTION)})`,
   },
   {

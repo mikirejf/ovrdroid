@@ -106,7 +106,7 @@ At 2.8MB and 2,580 entries one rewrite took ~83ms on the parent's thread. At 0.4
 - `task-store-prunes-old-invocations` drops entries older than 48h that are not pending or running.
 - `task-store-writes-compact-json` writes without indentation.
 
-Two losses: `TaskOutput` on a task older than 48h returns "not found", and undelivered background
+Two losses: `WaitFor` on a task older than 48h finds no such job, and undelivered background
 completions older than 48h are not replayed. With the store already small, an A/B showed no CPU or
 lag difference (n=2 per arm). The patches keep the store from growing back. They are not a measured
 speed-up.
@@ -152,10 +152,11 @@ Measured on 0.240.0 with `probe rewind`, which holds two background agents in a 
 rewinds past the second one's turn.
 
 A rewind forks the chat into a new session. Stock left every running background agent with the old
-session. The new chat's footer showed no working droid, `TaskOutput` said `No task found`, and the
-completion notice and token count went to the old session, which nobody had open any more. Droid
-runs the TUI, its sessions and their subagents in one process, so no part of it held a stale id: the
-task store (`~/.factory/state/task-invocations.json`) still named the old session as the parent.
+session. The new chat's footer showed no working droid, `TaskOutput` (part of `WaitFor` since Droid
+1.40.0) said `No task found`, and the completion notice and token count went to the old session,
+which nobody had open any more. Droid runs the TUI, its sessions and their subagents in one process,
+so no part of it held a stale id: the task store (`~/.factory/state/task-invocations.json`) still
+named the old session as the parent.
 
 `rewind-patches.ts` hands the agents over in `handleExecuteRewind`, the one place every rewind runs:
 
@@ -166,15 +167,21 @@ task store (`~/.factory/state/task-invocations.json`) still named the old sessio
    child's `session_start` line keeps the old id. Droid reads the parent from the store first, and
    the store keeps a record for 48 hours after the task ends.
 
-The TUI drops the child's session state when it switches to the new chat. So `TaskOutput` now loads
-a running background child of its own session when it finds no state for it. Stock had the same gap
-after any resume while a child ran.
+The TUI drops the child's session state when it switches to the new chat. So when `WaitFor` finds
+nothing for an id, it now loads a running background child of its own session and looks again. That
+covers `wait`, `status` and `kill`. Stock had the same gap after any resume while a child ran.
 
 Patched, the probe saw: footer ` 1 droid working` (0.244.0 dropped the `N background agents running`
 counter), `TaskOutput` answered `Status: running`, the notice and the token count landed in the new
 chat, and the cut agent stayed with the old chat. Stock failed the first three. On stock 0.245.0 the
 kept agent's completion notice and tokens reached neither chat within the probe's wait, and not the
 old chat either.
+
+On 1.40.0 (2026-12-23) the patched probe passed, with `WaitFor` finding the moved agent. The same
+build without `wait-for-attaches-moved-running-task` answered that the session has no such job. With
+the `WaitFor` call taken out of the probe's steps, the moved agent's notice and tokens reached
+neither chat (2 of 2 runs, and 2 of 2 on patched 1.39.0 without its `TaskOutput` call), so today
+they arrive only once the new chat has asked about the agent.
 
 ## Shipped: a read-only launch keeps a working shell
 

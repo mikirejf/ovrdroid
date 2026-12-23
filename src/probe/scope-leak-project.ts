@@ -43,10 +43,10 @@ function waitSettings(url: string, toolsFile: string, responsesChild: boolean) {
     hooks: {
       ...settings.hooks,
       PreToolUse: [
-        { matcher: 'Task|TaskOutput', hooks: [{ type: 'command', command: hook, timeout: 5 }] },
+        { matcher: 'Task|WaitFor', hooks: [{ type: 'command', command: hook, timeout: 5 }] },
       ],
       PostToolUse: [
-        { matcher: 'TaskOutput', hooks: [{ type: 'command', command: hook, timeout: 5 }] },
+        { matcher: 'WaitFor', hooks: [{ type: 'command', command: hook, timeout: 5 }] },
       ],
     },
   };

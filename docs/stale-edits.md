@@ -55,11 +55,12 @@ with its "This file had changed" warning.
 ## Credit notes on Script results
 
 From Oct 19 to Oct 30 the credit note wiped the result it was added to whenever that result was a
-list of content blocks, which is what Script and WaitForScript return: the fold joined the list as
-text, so the model saw `[object Object],[object Object]` and the note instead of the Script output.
-Past transcripts hold about 2,000 such results (1,931 Script, 96 WaitForScript), around 200 a day.
-The fold now keeps the blocks and adds the note as one more text block; a string result is folded as
-before, and any other shape is left alone. `file-tracker-blocks.test.ts` covers it.
+list of content blocks, which is what Script and `WaitFor` (then `WaitForScript`) return: the fold
+joined the list as text, so the model saw `[object Object],[object Object]` and the note instead of
+the Script output. Past transcripts hold about 2,000 such results (1,931 Script, 96 WaitForScript),
+around 200 a day. The fold now keeps the blocks and adds the note as one more text block; a string
+result is folded as before, and any other shape is left alone. `file-tracker-blocks.test.ts` covers
+it.
 
 ## Evidence
 

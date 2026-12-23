@@ -17,7 +17,7 @@ import type { Session } from './session.ts';
 
 export const LIVE_MODEL = 'custom:droidproxy:gpt-6.1-sol';
 export const LIVE_PROMPT =
-  'Launch four sub-agents in ONE message, all with run_in_background true and subagent_type "worker". Use model "custom:droidproxy:gpt-6.1-sol" for all four; effort "low" for the first two and "medium" for the last two. Give each this task: "In one Script, read notes.txt, grep the project for the word marker, and run ls with Execute, all started together; then reply with one short line saying what you found." After launching, call TaskOutput with block true on the first two. Do not wait on the other two; when both of their completion notices have arrived, reply with exactly LIVE-DONE and nothing else.';
+  'Launch four sub-agents in ONE message, all with run_in_background true and subagent_type "worker". Use model "custom:droidproxy:gpt-6.1-sol" for all four; effort "low" for the first two and "medium" for the last two. Give each this task: "In one Script, read notes.txt, grep the project for the word marker, and run ls with Execute, all started together; then reply with one short line saying what you found." After launching, call WaitFor with action "wait" on the first two. Do not wait on the other two; when both of their completion notices have arrived, reply with exactly LIVE-DONE and nothing else.';
 const CAP_MS = 480_000;
 const OBSERVE_MS = 30_000;
 const UI_EVENTS = new Set(['schedule', 'fire', 'footer-render']);

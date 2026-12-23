@@ -67,19 +67,19 @@ export async function runWaitReports(
       await send(session, `${LAUNCH_WORD} scope`);
       const timeout = options.timeout * MS_PER_SECOND;
       await waitFor(
-        '14 blocking TaskOutput calls never started',
+        '14 blocking WaitFor calls never started',
         () =>
           hookRecords(toolsFile).filter(
             (record) =>
               worded(record, 'hook_event_name') === 'PreToolUse' &&
-              worded(record, 'tool_name') === 'TaskOutput',
+              worded(record, 'tool_name') === 'WaitFor',
           ).length === WAIT_CHILDREN
             ? true
             : undefined,
         Math.min(timeout, Math.max(1, runDeadline - performance.now() - holdMs)),
       );
       stub.release();
-      const ids = stub.waits.map((call) => worded(fieldsOf(call.input), 'task_id'));
+      const ids = stub.waits.map((call) => worded(fieldsOf(call.input), 'id'));
       const quick = ids.slice(0, QUICK_CHILDREN);
       const hooks = hookRecords(toolsFile);
       const main = worded(hooks[0] ?? new Map(), 'session_id');
@@ -106,11 +106,11 @@ export async function runWaitReports(
       reading = waitLogReading(processLog, session.pid, { main, children: quick });
       const records = hookRecords(toolsFile);
       const starts = records.filter((record) => worded(record, 'hook_event_name') === 'PreToolUse');
-      const waitsStarted = starts.filter((record) => worded(record, 'tool_name') === 'TaskOutput');
+      const waitsStarted = starts.filter((record) => worded(record, 'tool_name') === 'WaitFor');
       const waitReports: WaitReportsEvidence = {
         launched: ids.length,
         waitsStarted: new Set(
-          waitsStarted.map((record) => worded(fieldsOf(record.get('tool_input')), 'task_id')),
+          waitsStarted.map((record) => worded(fieldsOf(record.get('tool_input')), 'id')),
         ).size,
         waitsFinished: records.filter(
           (record) => worded(record, 'hook_event_name') === 'PostToolUse',
@@ -122,7 +122,7 @@ export async function runWaitReports(
                 worded(record, 'hook_event_name') === 'PostToolUse' &&
                 worded(record, 'tool_response').includes('Status: completed'),
             )
-            .map((record) => worded(fieldsOf(record.get('tool_input')), 'task_id')),
+            .map((record) => worded(fieldsOf(record.get('tool_input')), 'id')),
         ).size,
         tornDown: reading.tornDown,
         heldPending: stub.held.size,
@@ -145,7 +145,7 @@ export async function runWaitReports(
           completed: records.some(
             (record) =>
               worded(record, 'hook_event_name') === 'PostToolUse' &&
-              worded(fieldsOf(record.get('tool_input')), 'task_id') === responsesId &&
+              worded(fieldsOf(record.get('tool_input')), 'id') === responsesId &&
               worded(record, 'tool_response').includes('Status: completed'),
           ),
           closed: reading.closedChildren.includes(responsesId),

@@ -55,6 +55,7 @@ When you delete a patch:
   gained a parameter or turned `t:n` into `t`, a `};` now followed by `,x=…`, a loop statement
   folded into an `if` condition (`if(x.forEach(…),y){`), a hook dependency
   array with a new entry, declarations inserted mid-chain, a field added to every entry of a table,
+  a declaration wrapped in a helper (`t({…})` to `i(()=>({…}))`, so only its closing differs),
   a new prop in front of a component's first one (so quote a prop next to the edit, not `({`).
   `probe grep` a literal from the body on both releases, then cut the `find` to the span the
   `replace` edits. Insert before a neighbour's opening (`vim:{name:"vim",`), not after its closing
@@ -157,6 +158,9 @@ names its author had open, so search the other platform by shape, or read the re
 - **Upstream split one method in two** (a thin wrapper around a new method holding the old body, or
   one function per surface such as project and personal). Move the patch onto the method holding
   the old body, or split the payload the same way and hook each one.
+- **Upstream merged several tools into one.** Patch the one lookup they now share, then grep `src`
+  for the old names and input fields: probe stubs call tools by name, and hook matchers and miss texts
+  go stale without any drift report.
 - **The payload replaces a whole method, or runs ahead of a stock branch** (it waits before stock
   would). Diff the old and new stock text of every method it replaces or skips, not just the
   `find`, and port each new guard (a `shuttingDown` check, a destination check). When stock now

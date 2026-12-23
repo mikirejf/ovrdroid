@@ -51,6 +51,6 @@ describe('readToolSurface on an openai_chat body', () => {
   });
 
   test('says a tool is not direct when only Script carries it', () => {
-    expect(readToolSurface([chatRow(['Script', 'WaitForScript'])], 'Read')?.direct).toBe(false);
+    expect(readToolSurface([chatRow(['Script', 'WaitFor'])], 'Read')?.direct).toBe(false);
   });
 });
