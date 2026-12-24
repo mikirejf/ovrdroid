@@ -63,7 +63,7 @@ export function mixWork(
     'const results = await Promise.allSettled([',
     ...nested.map((call) => `  tools.${call.name}(${JSON.stringify(call.input)}),`),
     ']);',
-    'results.forEach((r, i) => text(JSON.stringify({scopeLeakTool: names[i], status: r.status, value: r.status === "fulfilled" ? r.value : String(r.reason)})));',
+    'results.forEach((r, i) => output(JSON.stringify({scopeLeakTool: names[i], status: r.status, value: r.status === "fulfilled" ? r.value : String(r.reason)})));',
   ].join('\n');
   return { child, call: { id, name: 'Script', input: { script: program } }, nested };
 }

@@ -164,8 +164,8 @@ function scriptUse(id: string, script: string) {
 
 describe('the fixture on the Script-only surface', () => {
   const path = 'tools.mcp.ovrdroid_fixture.ping';
-  const search = `text(await tools.ToolSearch({query:"select:${path}"}));`;
-  const ping = `text(await ${path}({}));`;
+  const search = `output(await tools.ToolSearch({query:"select:${path}"}));`;
+  const ping = `output(await ${path}({}));`;
   const catalog = { tools: ['Script', 'Task'], deferred: [path] };
   const withoutPath = { ...catalog, deferred: OTHERS };
 

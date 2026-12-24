@@ -35,6 +35,7 @@ export interface ServerRecord {
   name: string;
   config: ServerConfig;
   transport: Transport;
+  eraNegotiation?: boolean;
 }
 
 export interface Listing {

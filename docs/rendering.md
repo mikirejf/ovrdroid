@@ -42,7 +42,7 @@ this path.
 `bun run probe tool-images /Users/andrej/.local/bin/droid` passed on darwin-arm64, digest
 `573afcf1f106`: one run of three serial, isolated local-stub sessions, with previews on, off and
 omitted from the runtime overlay (inheriting the user's off preference). Each session runs a real
-Read and `Script` with `image(await tools.Read(...))` in separate settled turns, then ordinary
+Read and `Script` with `output(await tools.Read(...))` in separate settled turns, then ordinary
 Screenshot links to a 64×64 PNG named `shot one#2.png`. The feature flag is forced on and the PTY
 answers Kitty graphics, Unicode-placeholder, cell-size and terminal-version queries. Existing probe
 defaults are unchanged.
@@ -193,12 +193,12 @@ so the root re-rendered once a minute per process: 19,090 footer `prState` chang
 process-minutes, about 17% of all root renders. It now skips a state equal field by field.
 
 `footer-memo` and `footer-memo-key`. The footer was not memoized and re-rendered with every root
-render; 69k of its 220k logged renders had nothing changed. It is now memoized with a one-level
-compare, because its call site passes fresh but equal objects (`prState` under 60 columns,
-`droidsHint`). The footer reads two settings during render. `/settings` is a pane that unmounts the
-footer, so it stays correct; a model switch or an outside settings edit would not, so the call site
-also passes a key built from the token-usage text and the Nerd Font setting. The status line, the
-background-tasks label and the migration label take a plain memo.
+render; 69k of its 220k logged renders had nothing changed. Since Droid 1.41.0 one component draws
+the footer and the status line from a plain-data state that is rebuilt on every root render, so the
+memo compares that state field by field, nested objects included. The footer also reads two settings
+during render, so the call site passes a key built from the token-usage and Nerd Font settings. The
+background-tasks label and the migration label take a plain memo. The render counts below predate
+that rewrite.
 
 `chat-input-stable` and `chat-input-stable-use`. The main chat input re-rendered on every root
 render, because seven callback props were fresh each time. A wrapper passes fixed stand-ins that

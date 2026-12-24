@@ -16,10 +16,9 @@ import {
 import type { Subagent } from './subagent-model-pick-harness.test-support.ts';
 
 describe('an inherit droid picks its model in the spec order', () => {
-  test('a launch model beats the parent model and is the tool model', () => {
+  test('a launch model beats the parent model', () => {
     expect(resolve(splitOf({ model: OPUS }), POTETO)).toMatchObject({
       modelId: OPUS,
-      $ODtoolModel: OPUS,
     });
   });
 });
@@ -150,31 +149,12 @@ describe('a bare launch resolves exactly as stock does, unless an inherit droid 
   });
 });
 
-describe('the model that picks the tools is the launch model', () => {
-  test('a launch model is the tool model, for every kind of agent', () => {
-    expect(resolve(splitOf({ model: OPUS }), POTETO).$ODtoolModel).toBe(OPUS);
-    expect(resolve(splitOf({ model: OPUS }), WORKER).$ODtoolModel).toBe(OPUS);
-    expect(resolve(splitOf({ model: OPUS }), PLAIN_INHERIT).$ODtoolModel).toBe(OPUS);
-  });
-
-  test.each([
-    ['a fixed-model droid launched bare', CODER_MEDIUM, {}],
-    ['an inherit droid launched bare', POTETO, {}],
-    ['an inherit droid given inherit', POTETO, { model: 'inherit' }],
-    ['an inherit droid given only an effort', POTETO, { effort: 'low' }],
-    ['a built-in launched bare', WORKER, {}],
-  ] as const)('%s leaves the tool model to the droid file', (_label, subagent, fields) => {
-    expect(resolve(splitOf(fields), subagent).$ODtoolModel).toBeUndefined();
-  });
-});
-
 describe('a built-in keeps the stock tier and takes a launch model and a launch effort', () => {
   test('a launch model wins and the tier still sets the effort the stock way', () => {
     expect(resolve(splitOf({ model: OPUS, complexity: 'light' }), WORKER)).toEqual({
       modelId: OPUS,
       reasoningEffort: 'off',
       complexity: 'light',
-      $ODtoolModel: OPUS,
     });
   });
 });

@@ -24,7 +24,7 @@ const ADD =
   'async connectServer(t,r,h,...$ODrest){if($ODMh(r))return await this.$ODMspawn(t,r,h,...$ODrest);' +
   'let $ODold=this.servers[t],$ODtools=!this.shutdownController.signal.aborted&&(!$ODold||$ODold.$ODMz)?$ODMr(t,r):void 0;' +
   'if($ODtools){let $ODcfg=this.configuredConfig(t);if(!$ODcfg||!this.wants(t,r,this.userConnectionIdentities[t]))return!1;' +
-  'let $ODdorm=$ODMd(t,$ODcfg,h,this.userConnectionIdentities[t]);this.servers[t]=$ODdorm,this.$ODMt(t,$ODdorm,$ODtools),' +
+  'let $ODdorm=$ODMd(t,$ODcfg,h.eraNegotiation,this.userConnectionIdentities[t]);this.servers[t]=$ODdorm,this.$ODMt(t,$ODdorm,$ODtools),' +
   'this.logger?.info("[ovrdroid] MCP server dormant until first use",{name:t});return!0}' +
   'let $ODok=await this.$ODMspawn(t,r,h,...$ODrest);return this.$ODMa(t),$ODok}';
 
@@ -49,7 +49,7 @@ const SLEEP =
 
 const WAKE =
   '$ODMw($ODname){let $ODsrv=this.servers[$ODname];if(!$ODsrv?.$ODMz)return;if($ODsrv.$ODMb)return $ODsrv.$ODMb;let $ODprev=this.toolsListCache.get($ODname);' +
-  'return $ODsrv.$ODMb=this.$ODMspawn($ODname,$ODsrv.config,$ODsrv.eraNegotiation).then(($ODok)=>{if($ODok===!1)throw this.discardedConnectError($ODname);let $ODnow=this.servers[$ODname];if($ODnow&&$ODsrv.$ODMstop)$ODnow.$ODMstop=$ODsrv.$ODMstop;return this.$ODMf($ODname,$ODprev),$ODnow}).catch(($ODerr)=>{throw $ODsrv.$ODMb=void 0,$ODerr})}' +
+  'return $ODsrv.$ODMb=this.$ODMspawn($ODname,$ODsrv.config,{eraNegotiation:$ODsrv.eraNegotiation}).then(($ODok)=>{if($ODok===!1)throw this.discardedConnectError($ODname);let $ODnow=this.servers[$ODname];if($ODnow&&$ODsrv.$ODMstop)$ODnow.$ODMstop=$ODsrv.$ODMstop;return this.$ODMf($ODname,$ODprev),$ODnow}).catch(($ODerr)=>{throw $ODsrv.$ODMb=void 0,$ODerr})}' +
   '$ODMf($ODname,$ODprev){if($ODprev?.state!=="ready")return;this.toolsListCache.delete($ODname);' +
   'this.listToolsForServer($ODname,{includeDisabled:!0}).then(({tools:$ODtools})=>{' +
   'if(JSON.stringify($ODprev.list.tools)!==JSON.stringify($ODtools))return this.handleToolsListChanged($ODname)})' +
@@ -76,8 +76,8 @@ export const mcpIdlePatches: readonly Patch[] = [
   },
   {
     name: 'mcp-idle-connect-server',
-    find: 'async connectServer(t,r,h,',
-    replace: `${ADD}${STATE}${ARM}${SLEEP}${WAKE}${USE}async $ODMspawn(t,r,h,`,
+    find: 'async connectServer(t,r,h',
+    replace: `${ADD}${STATE}${ARM}${SLEEP}${WAKE}${USE}async $ODMspawn(t,r,h`,
   },
   {
     name: 'mcp-idle-spawn-replaces-dormant-entry',

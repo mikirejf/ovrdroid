@@ -73,7 +73,6 @@ describe('a built-in given effort inherit', () => {
       modelId: HAIKU,
       reasoningEffort: 'medium',
       complexity: 'light',
-      $ODtoolModel: undefined,
     });
   });
 });

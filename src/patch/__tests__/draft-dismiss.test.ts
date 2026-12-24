@@ -3,30 +3,29 @@ import { expect, mock, test } from 'bun:test';
 import { patches } from '../patches.ts';
 import { patchNamed, payloadFunction } from './payload.test-support.ts';
 
-interface Display {
-  notice: { kind: 'hidden' | 'progress' };
+interface Notice {
+  update: { state: string } | null;
   dismissed: boolean;
 }
 
-interface DraftNotice {
-  display: Display;
+interface DraftNotice extends Notice {
   dismissAfterDraftEdit: () => void;
 }
 
 test('the stable draft callback dispatches only when there is a notice to dismiss', () => {
   const { replace } = patchNamed(patches, 'draft-dismiss-no-rerender');
-  const hidden: Display = { notice: { kind: 'hidden' }, dismissed: false };
-  const visible: Display = { notice: { kind: 'progress' }, dismissed: false };
+  const hidden: Notice = { update: null, dismissed: false };
+  const visible: Notice = { update: { state: 'downloading' }, dismissed: false };
   const ref = { current: hidden };
   const dispatch = mock<(action: { type: string }) => void>();
   let cachedCallback: (() => void) | undefined;
   const render = payloadFunction<
-    [Display, () => typeof ref, (handler: () => void) => () => void, typeof dispatch],
+    [Notice, () => typeof ref, (handler: () => void) => () => void, typeof dispatch],
     DraftNotice
   >(['C', 'S', 'g', 'y'], replace);
-  const renderNotice = (display: Display) =>
+  const renderNotice = (notice: Notice) =>
     render(
-      display,
+      notice,
       () => ref,
       (handler) => (cachedCallback ??= handler),
       dispatch,

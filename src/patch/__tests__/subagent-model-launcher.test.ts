@@ -1,54 +1,22 @@
 import { describe, expect, test } from 'bun:test';
 
+import { failureOf } from './payload.test-support.ts';
+import type { TaskCall } from './subagent-launch-tools-harness.test-support.ts';
 import {
-  REFUSE_RESUME_FIELDS,
-  subagentModelPatches,
-  TASK_HELPERS,
-} from '../subagent-model-patches.ts';
-import { failureOf, patchNamed, payloadFunction } from './payload.test-support.ts';
-import { KNOWN, OPUS } from './subagent-model-harness.test-support.ts';
+  droidNamed,
+  FUSION_MODEL,
+  launch,
+  MISSION_TAG,
+  PARENT,
+  READ_ONLY_CHILD,
+  UNTAGGED_CHILD,
+  WRITABLE_CHILD,
+} from './subagent-launch-tools-harness.test-support.ts';
+import { OPUS, SONNET } from './subagent-model-harness.test-support.ts';
 
-interface TaskCall {
-  subagent_type: string;
-  resume?: string;
-  readonly?: boolean;
-  model?: string;
-  effort?: string;
-  complexity?: string;
-}
-
-interface Tag {
-  name: string;
-}
-
-interface SavedSessions {
-  findSessionFile: (query: { sessionId: string; searchAllProjects: boolean }) => string | null;
-  readSavedSessionTags: (sessionId: string, transcriptPath: string) => readonly Tag[] | undefined;
-}
-
-const READ_ONLY_CHILD = 'read-only-child';
-const WRITABLE_CHILD = 'writable-child';
-const UNTAGGED_CHILD = 'untagged-child';
-
-const SAVED_TAGS = new Map<string, readonly Tag[] | undefined>([
-  [READ_ONLY_CHILD, [{ name: 'task-subagent' }, { name: 'read-only' }]],
-  [WRITABLE_CHILD, [{ name: 'task-subagent' }]],
-  [UNTAGGED_CHILD, undefined],
-]);
-
-const SAVED_SESSIONS: SavedSessions = {
-  findSessionFile: ({ sessionId }) =>
-    SAVED_TAGS.has(sessionId) ? `/sessions/project/${sessionId}.jsonl` : null,
-  readSavedSessionTags: (sessionId, transcriptPath) =>
-    transcriptPath === `/sessions/project/${sessionId}.jsonl`
-      ? SAVED_TAGS.get(sessionId)
-      : undefined,
-};
-
-const refuseResumeFields = payloadFunction<[], (call: TaskCall, sessions: SavedSessions) => void>(
-  [],
-  `${REFUSE_RESUME_FIELDS}return $ODresume`,
-)();
+const POTETO = droidNamed('poteto-agent', { model: 'inherit', reasoningEffort: 'high' });
+const FIXED = droidNamed('fixed', { model: SONNET, reasoningEffort: 'low' });
+const DROIDS = [POTETO, FIXED];
 
 const WRITABLE_REFUSAL =
   'This subagent was launched writable, so readonly cannot apply on resume: a resumed subagent keeps the tools it started with. Resume without readonly, or launch a new subagent with readonly: true';
@@ -60,164 +28,107 @@ const RESUME_EXTRAS = [
 ] as const;
 
 describe('a resume refuses the fields that only a new launch uses', () => {
-  const resumed: TaskCall = { subagent_type: 'poteto-agent', resume: WRITABLE_CHILD };
-
-  test('readonly true is refused when the resumed child was launched writable', () => {
-    expect(() => {
-      refuseResumeFields({ ...resumed, readonly: true }, SAVED_SESSIONS);
-    }).toThrow(WRITABLE_REFUSAL);
-    expect(() => {
-      refuseResumeFields({ ...resumed, resume: UNTAGGED_CHILD, readonly: true }, SAVED_SESSIONS);
-    }).toThrow(WRITABLE_REFUSAL);
+  test.each([WRITABLE_CHILD, UNTAGGED_CHILD])('readonly on %s is refused', async (resume) => {
+    const call = { subagent_type: 'poteto-agent', resume, readonly: true };
+    expect(await failureOf(launch(call, { droids: DROIDS }))).toBe(WRITABLE_REFUSAL);
   });
 
-  test('a new launch is never refused', () => {
-    expect(() => {
-      refuseResumeFields(
-        {
-          subagent_type: 'poteto-agent',
-          readonly: true,
-          model: OPUS,
-          effort: 'high',
-          complexity: 'heavy',
-        },
-        SAVED_SESSIONS,
-      );
-    }).not.toThrow();
-  });
-});
-
-interface Droid {
-  metadata: { name: string };
-}
-
-interface LaunchResult {
-  kind: 'launch' | 'resume';
-  droids: readonly Droid[];
-  type: string;
-}
-
-interface CallContext {
-  sessionExecutionContext?: { sessionTags?: readonly string[] };
-}
-
-type Launcher = (call: TaskCall, context?: CallContext) => Promise<LaunchResult>;
-
-type StockLauncher = (
-  call: TaskCall,
-  context: CallContext | undefined,
-  launch: { ownerFusionActive?: boolean },
-) => Promise<LaunchResult>;
-
-const STOCK_LAUNCHER =
-  'static async buildStreamJsonRpcTaskConfig(t,o,{ownerFusionActive:s,fusionWorker:c,previousInvocation:a}){' +
-  'if(t.resume){let I=m(),P=o?.sessionExecutionContext;' +
-  'let X=await Do().loadAllDroids(),re=P?.sessionTags??I.getCurrentSessionTags();return{kind:"resume",droids:X,type:t.subagent_type}}' +
-  'let{subagent_type:l}=t,y=await Do().loadAllDroids(),S=o?.sessionExecutionContext;return{kind:"launch",droids:y,type:l}}';
-
-const LAUNCHER_PATCHES = [
-  'task-launch-splits-model-and-matches-name',
-  'task-launch-resume-reuses-the-loaded-droids',
-  'task-launch-reuses-the-loaded-droids',
-];
-
-function patchedSource(): string {
-  let source = STOCK_LAUNCHER;
-  for (const name of LAUNCHER_PATCHES) {
-    const patch = patchNamed(subagentModelPatches, name);
-    if (!source.includes(patch.find)) {
-      throw new TypeError(`${name} does not match the stand-in launcher`);
-    }
-    source = source.replace(patch.find, () => patch.replace);
-  }
-  return source;
-}
-
-interface Registry {
-  loadAllDroids: () => Promise<readonly Droid[]>;
-}
-
-interface ModelTools {
-  validateModel: (id: string, models: readonly string[]) => { valid: boolean };
-}
-
-const MODEL_TOOLS: ModelTools = { validateModel: (id, models) => ({ valid: models.includes(id) }) };
-
-const MISSION_TAG = 'mission';
-const SESSION = { getCurrentSessionTags: (): readonly string[] => [], ...SAVED_SESSIONS };
-
-function builtInsFor(tags: readonly string[] | undefined): { name: string }[] {
-  return tags?.includes(MISSION_TAG) === true
-    ? [{ name: 'worker' }, { name: 'mission-worker' }]
-    : [{ name: 'worker' }];
-}
-
-const makeLauncher = payloadFunction<
-  [() => Registry, ModelTools, () => readonly string[], typeof builtInsFor, () => typeof SESSION],
-  { buildStreamJsonRpcTaskConfig: StockLauncher }
->(['Do', 'vi', 'Cs', 'oO', 'm'], `${TASK_HELPERS}return class{${patchedSource()}}`);
-
-function launcherOf(
-  counter: { loads: number },
-  droids: readonly Droid[],
-  models: readonly string[] = KNOWN,
-): Launcher {
-  const registry: Registry = {
-    loadAllDroids: async () => {
-      await Promise.resolve();
-      counter.loads += 1;
-      return droids;
-    },
-  };
-  const launcher = makeLauncher(
-    () => registry,
-    MODEL_TOOLS,
-    () => models,
-    builtInsFor,
-    () => SESSION,
-  );
-  return async (task, context) => await launcher.buildStreamJsonRpcTaskConfig(task, context, {});
-}
-
-describe('the Task launcher loads the droid registry once per call', () => {
-  const droids = [{ metadata: { name: 'poteto-agent' } }];
-
-  test('a new launch loads it once, and the loose name match uses that load', async () => {
-    const registry = { loads: 0 };
-    const result = await launcherOf(registry, droids)({ subagent_type: 'Poteto Agent' });
-    expect(registry.loads).toBe(1);
-    expect(result).toMatchObject({ kind: 'launch', type: 'poteto-agent', droids });
-  });
-
-  test('a resume with readonly of a writable child is refused before anything loads', async () => {
-    const registry = { loads: 0 };
-    const message = await failureOf(
-      launcherOf(
-        registry,
-        droids,
-      )({ subagent_type: 'poteto-agent', resume: WRITABLE_CHILD, readonly: true }),
-    );
-    expect(message).toBe(WRITABLE_REFUSAL);
-    expect(registry.loads).toBe(0);
+  test('readonly on a child launched read-only resumes it', async () => {
+    const call = { subagent_type: 'poteto-agent', resume: READ_ONLY_CHILD, readonly: true };
+    expect(await launch(call, { droids: DROIDS })).toMatchObject({ resumed: true });
   });
 
   test.each(RESUME_EXTRAS)('a resume with %s is refused', async (field, extra) => {
-    const message = await failureOf(
-      launcherOf({ loads: 0 }, droids)({ subagent_type: 'poteto-agent', resume: 'abc', ...extra }),
+    const call = { subagent_type: 'poteto-agent', resume: 'abc', ...extra };
+    expect(await failureOf(launch(call, { droids: DROIDS }))).toContain(
+      `${field} applies only to a new launch`,
     );
-    expect(message).toContain(`${field} applies only to a new launch`);
   });
 });
 
-function call() {
-  return { subagent_type: 'Mission Worker' };
-}
+describe('a launch runs on the model and effort it asked for', () => {
+  const cases: [string, Omit<TaskCall, 'subagent_type'>, object][] = [
+    ['nothing', {}, { modelId: PARENT.modelId, reasoningEffort: 'high' }],
+    ['a model', { model: OPUS }, { modelId: OPUS, reasoningEffort: 'high' }],
+    [
+      'an effort in brackets',
+      { model: `${OPUS}[effort=max]` },
+      { modelId: OPUS, reasoningEffort: 'max' },
+    ],
+    [
+      'inherit at the session effort',
+      { model: 'inherit[effort=inherit]' },
+      { modelId: PARENT.modelId, reasoningEffort: PARENT.reasoningEffort },
+    ],
+  ];
 
-describe('the loose name match sees only the built-ins this session can launch', () => {
-  test('the call context tags decide which built-ins it sees', async () => {
-    const result = await launcherOf({ loads: 0 }, [])(call(), {
-      sessionExecutionContext: { sessionTags: [MISSION_TAG] },
+  test.each(cases)('an inherit droid given %s', async (_label, fields, expected) => {
+    const call = { subagent_type: 'poteto-agent', ...fields };
+    expect(await launch(call, { droids: DROIDS })).toMatchObject(expected);
+  });
+
+  test('a droid whose file names a model runs on it, and refuses another', async () => {
+    const call = { subagent_type: 'fixed' };
+    expect(await launch(call, { droids: DROIDS })).toMatchObject({
+      modelId: SONNET,
+      reasoningEffort: 'low',
     });
-    expect(result.type).toBe('mission-worker');
+    expect(await failureOf(launch({ ...call, model: OPUS }, { droids: DROIDS }))).toContain(
+      `fixed is fixed to ${SONNET} at low effort`,
+    );
+  });
+
+  test('a droid whose model went missing still counts as naming one', async () => {
+    const droids = [droidNamed('gone', { model: 'custom:gone' })];
+    expect(await failureOf(launch({ subagent_type: 'gone', model: OPUS }, { droids }))).toContain(
+      'gone is fixed to custom:gone',
+    );
+  });
+
+  test('a built-in keeps the stock tier and takes a launch model', async () => {
+    expect(await launch({ subagent_type: 'explorer' })).toMatchObject({
+      modelId: PARENT.modelId,
+      reasoningEffort: 'off',
+      complexity: 'light',
+    });
+    expect(await launch({ subagent_type: 'worker', model: OPUS })).toMatchObject({
+      modelId: OPUS,
+      complexity: 'medium',
+    });
+  });
+
+  test('a built-in under an active fusion runs on the fusion model', async () => {
+    const call = { subagent_type: 'worker' };
+    expect(await launch(call, { fusion: true })).toMatchObject({ modelId: FUSION_MODEL });
+    expect(await launch(call)).toMatchObject({ modelId: PARENT.modelId });
+  });
+});
+
+describe('an invalid droid is refused with its errors', () => {
+  test.each(['broken', 'worker'])('%s, also when a built-in has its name', async (name) => {
+    const droids = [droidNamed(name, {}, ['bad model', 'bad tool'])];
+    expect(await failureOf(launch({ subagent_type: name }, { droids }))).toBe(
+      `${name} is invalid, so it cannot launch: bad model; bad tool`,
+    );
+  });
+
+  test('a valid droid of the same name still launches', async () => {
+    const droids = [droidNamed('twice', {}, ['bad model']), droidNamed('twice')];
+    expect(await launch({ subagent_type: 'twice' }, { droids })).toMatchObject({ type: 'twice' });
+  });
+});
+
+describe('the loose name match', () => {
+  test('finds a droid by a loose spelling of its name', async () => {
+    const result = await launch({ subagent_type: 'Poteto Agent' }, { droids: DROIDS });
+    expect(result.type).toBe('poteto-agent');
+  });
+
+  test('sees only the built-ins the call context can launch', async () => {
+    const call = { subagent_type: 'Mission Worker' };
+    expect(await launch(call, { callTags: [MISSION_TAG] })).toMatchObject({
+      type: 'mission-worker',
+    });
+    expect(await failureOf(launch(call))).toBe('no subagent is called Mission Worker');
   });
 });

@@ -43,14 +43,6 @@ export function arrowAt(text: string, start: number): string {
   return text.slice(start, blockEnd(text, open) + 1);
 }
 
-export function arrowBefore(text: string, rebase: Rebase): string {
-  const at = text.indexOf(rebase.replace);
-  if (at === -1) {
-    throw new Error(`the ${rebase.name} payload is missing from the patched source`);
-  }
-  return arrowAt(text, text.lastIndexOf('async(', at));
-}
-
 export type Groups = (name: string) => string;
 
 export function groups(source: string, pattern: RegExp, what: string): Groups {

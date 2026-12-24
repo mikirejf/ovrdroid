@@ -23,8 +23,7 @@ const PUBLISH_WITH_STATS_METHOD =
   'return this.publish($ODstate,$ODcwd)}';
 
 const NO_PR_STATS =
-  'typeof f.additions=="number"&&typeof f.deletions=="number"?' +
-  '[rt("+"+f.additions,{color:a.gitAdditions,bold:!0}),rt(" "),rt("-"+f.deletions,{color:a.gitDeletions,bold:!0})]:[]';
+  '[rt("+"+f.additions,{color:a.gitAdditions,bold:!0}),rt(" "),rt("-"+f.deletions,{color:a.gitDeletions,bold:!0})]';
 
 export const diffStatsPatches: readonly Patch[] = [
   {
@@ -39,9 +38,15 @@ export const diffStatsPatches: readonly Patch[] = [
       `default:return re(s)}}${PUBLISH_WITH_STATS_METHOD}${DIFF_STATS_METHOD}takeStaleFound(`,
   },
   {
+    name: 'diff-stats-reach-footer',
+    find: '{state:Rj,chrome:{chatDraftEmpty:',
+    lookups: ['prState:Nt,lastTokenUsage:'],
+    replace:
+      '{state:Rj.pullRequest||Rj.machine.kind==="remote"||Nt.additions===void 0?Rj:{...Rj,pullRequest:{changes:Nt}},chrome:{chatDraftEmpty:',
+  },
+  {
     name: 'diff-stats-footer-without-pr',
-    find: 'if(f.status!=="found"||!f.prUrl||!f.prNumber)return[];',
-    lookups: ['{color:a.gitAdditions,bold:!0}),rt(" "),rt('],
-    replace: `if(f.status!=="found"||!f.prUrl||!f.prNumber)return ${NO_PR_STATS};`,
+    find: 'let C=rt(l.label,{color:a.toolName,bold:!0}),{changes:f}=l;',
+    replace: `let{changes:f}=l;if(!l.url)return ${NO_PR_STATS};let C=rt(l.label,{color:a.toolName,bold:!0});`,
   },
 ];

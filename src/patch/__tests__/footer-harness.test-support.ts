@@ -38,7 +38,12 @@ interface Committed {
 }
 
 type Render = (
-  ...args: [sessionId: string, status: string, theme: typeof THEME, bracket: string | null]
+  ...args: [
+    state: { sessionId: string },
+    chrome: { $ODstatus: string },
+    theme: typeof THEME,
+    bracket: string | null,
+  ]
 ) => Part[];
 
 type Bindings = [
@@ -76,7 +81,7 @@ const LEFT_GROUPS = 'let fe=[[lt("? for help",{color:a.text.muted})]],';
 
 const LEFT_REST = 'return We.forEach((Ht)=>{up(it,Ht," ")}),it};return Me(fe)';
 
-const COMPONENT = `${STATE}$end=0;return function Footer(w,x,a,ye){${TRACK_AND_TICK}${LEFT_GROUPS}${PARTS}${LEFT_REST}}`;
+const COMPONENT = `var ${STATE};return function Footer(E,T,a,ye){${TRACK_AND_TICK}${LEFT_GROUPS}${PARTS}${LEFT_REST}}`;
 
 export class FooterWorld {
   readonly timers: Timer[] = [];
@@ -183,7 +188,7 @@ export class FooterWorld {
     this.status = status;
     this.slot = 0;
     this.effects = [];
-    this.parts = this.footer(SESSION, status, THEME, this.bracket);
+    this.parts = this.footer({ sessionId: SESSION }, { $ODstatus: status }, THEME, this.bracket);
     for (const [index, effect] of this.effects.entries()) {
       const before = this.committed[index];
       if (before?.deps.every((dep, at) => dep === effect.deps[at]) === true) {

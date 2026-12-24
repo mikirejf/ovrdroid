@@ -194,12 +194,13 @@ and writes the result to the child's settings. Since 1.39.0 the level in force i
 on every check while the running session has the `read-only` tag, whatever its settings say. The tag
 also makes permission prompts reject themselves.
 
-`task-readonly-applies-read-only-policy` now caps at low only when the droid's own tools are
+`task-readonly-launch-gets-medium-autonomy` now caps at low only when the droid's own tools are
 read-only, and at medium when the launch flag asked for it.
 `task-readonly-child-keeps-medium-autonomy` changes the cap on load to medium, and
-`read-only-session-ceiling-is-medium` the one on each check. Only Task sets the tag. A droid with
-`tools: read-only` still gets low, because its launch and resume configs already carry low. The
-session's own level still applies: a parent at low gives a child at low.
+`read-only-session-ceiling-is-medium` the one on each check. Task sets the tag, and since 1.41.0 so
+does SpawnAgent. A droid with `tools: read-only` still gets low from either, because its launch
+config already carries low. The session's own level still applies: a parent at low gives a child at
+low.
 
 | Child, parent at high                 | Before                       | After                        |
 | :------------------------------------ | :--------------------------- | :--------------------------- |

@@ -67,7 +67,6 @@ stock does.
 It does not replace the TUI patches. Without each one, measured:
 
 - without `first-message-shows-at-once`, the message showed after 1.4 to 2.3s instead of ~0.3s;
-- without `new-session-loads-in-background`, `/clear` took 1.2 to 1.4s instead of ~30ms;
 - before stock preserved pending settings (below), an effort change right after `/clear` was lost
   without `session-load-keeps-pending-settings`.
 

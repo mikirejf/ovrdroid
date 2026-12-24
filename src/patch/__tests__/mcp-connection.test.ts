@@ -63,6 +63,18 @@ describe.each(['cold start', 'dormant wake'] as const)('%s', (start) => {
   );
 });
 
+test('a dormant server and its wake keep the era negotiation stock chose for the connection', async () => {
+  const world = new HubWorld();
+  world.era = 'modern';
+  world.seedCache();
+  await world.hub.addServer(SERVER, STDIO_CONFIG);
+  expect(world.dormant).toBe(true);
+  expect(world.hub.servers[SERVER]?.eraNegotiation).toBe(true);
+
+  await world.hub.callTool(SERVER, 'click');
+  expect(world.dormant).toBe(false);
+  expect(world.hub.servers[SERVER]?.eraNegotiation).toBe(true);
+});
 describe('reporting successful remote tool calls', () => {
   test.each([
     ['http success', { config: HTTP_CONFIG, isError: false, expected: [SERVER] }],

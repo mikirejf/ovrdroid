@@ -119,7 +119,7 @@ const CACHE = groupsIn(
 const KEEP_WARM = groupsIn(
   CLOCK_PARTS.replace,
   new RegExp(
-    String.raw`lt\("(?<segment>[^"]*)",\{color:${escapeRegex(KEEP_WARM_ARMED_GLOBAL)}\?\.has\(w\)\?a\.primary:`,
+    String.raw`lt\("(?<segment>[^"]*)",\{color:${escapeRegex(KEEP_WARM_ARMED_GLOBAL)}\?\.has\(\$ODsession\)\?a\.primary:`,
     'u',
   ),
   CLOCK_PARTS.name,

@@ -24,9 +24,11 @@ interface Droid {
 
 type Registry = () => Promise<readonly Skill[]>;
 type Rewrite = (value: string) => string;
-type Subagent = { type: 'custom'; droid: Droid } | { type: 'built_in'; config: { name: string } };
-type DroidBuilder = () => Promise<Droid | null>;
-type PromptBindings = [v: Subagent, vT: Registry, Lt: Rewrite];
+interface DroidRun {
+  droid: Droid;
+}
+type DroidBuilder = () => Promise<Droid>;
+type PromptBindings = [I: DroidRun, vT: Registry, Lt: Rewrite];
 type PromptFactory = (...bindings: PromptBindings) => DroidBuilder;
 
 function skill(name: string, body: string, overrides: Partial<Skill> = {}): Skill {
@@ -80,26 +82,20 @@ function droidWith(skills: string[] | undefined, name = 'poteto-agent'): Droid {
 function droidFactory(): PromptFactory {
   const { replace } = patchNamed(subagentLaunchPatches, 'droid-skills-load-into-system-prompt');
   return payloadFunction<PromptBindings, DroidBuilder>(
-    ['v', 'vT', 'Lt'],
-    `return async()=>{let ${replace}null;return R}`,
+    ['I', 'vT', 'Lt'],
+    `return async()=>{${replace}return I.droid}`,
   );
 }
 
 function launchedDroid(droid: Droid, registry: readonly Skill[], lookups?: { count: number }) {
-  return droidFactory()({ type: 'custom', droid }, registryOf(registry, lookups), normalizeName);
+  return droidFactory()({ droid }, registryOf(registry, lookups), normalizeName);
 }
 
 function promptFor(
   droid: Droid,
   registry: readonly Skill[],
 ): () => Promise<{ systemPrompt: string }> {
-  return async () => {
-    const launched = await launchedDroid(droid, registry)();
-    if (launched === null) {
-      throw new TypeError('a custom droid launched as nothing');
-    }
-    return launched;
-  };
+  return launchedDroid(droid, registry);
 }
 
 describe('a droid with skills gets each skill body in its system prompt', () => {
@@ -119,7 +115,7 @@ describe('a droid with skills gets each skill body in its system prompt', () => 
   test('the launched droid keeps every other field, and the loaded droid is left as it was', async () => {
     const droid = droidWith(['poteto-mode']);
     const launched = await launchedDroid(droid, [POTETO])();
-    expect(launched?.metadata).toBe(droid.metadata);
+    expect(launched.metadata).toBe(droid.metadata);
     expect(droid.systemPrompt).toBe('You are the agent.');
   });
 
@@ -159,7 +155,7 @@ describe('a droid without skills keeps the stock system prompt', () => {
     const lookups = { count: 0 };
     const droid = droidWith(skills);
     const launched = await launchedDroid(droid, [], lookups)();
-    expect(launched?.systemPrompt).toBe(droid.systemPrompt);
+    expect(launched.systemPrompt).toBe(droid.systemPrompt);
     expect(lookups.count).toBe(0);
   });
 });

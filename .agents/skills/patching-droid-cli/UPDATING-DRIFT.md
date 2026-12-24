@@ -18,10 +18,13 @@ whose symptom matches. Keep this file to the rules in [UPDATING.md](UPDATING.md#
 ## Is the patch still needed?
 
 Ask this for every `missing` patch before hunting for its new site. Read what the old site did,
-then the stock code where it was, both extractions side by side. Often upstream fixed it:
+then the stock code where it was, both extractions side by side. Often upstream fixed it. When the
+drift sits in one UI area, run that area's behaviour probe on the new stock first: it names the
+patches still needed before you port any.
 
-- **The code is gone.** A literal can outlive its code in an enum or registry; check for a caller
-  before re-anchoring on the one hit left.
+- **The code is gone, or nothing reaches it.** A literal can outlive its code in an enum or
+  registry, and an earlier branch can take over the case a patch was for while its site still
+  stands. Check for a caller, then drive the feature on a build that logs the site.
 - **Stock now does the payload's job:** a cheap call replaced the slow one (read it before calling
   it cheap), a guard now tests what the payload tests, or stock persists what the payload caches.
   Delete the patch.
@@ -99,7 +102,8 @@ with `lookups.slice(0, i)` for each `i`: the first `i` that reports `no-lookup` 
   definition (`X=(a)=>…`), not from another call the next rewrite can drop.
 - **The snippet is in the bundle, but in another chunk.** Capture the same binding from a use that
   stayed in the `find`'s module and check it with `probe names`; when none is left, move the `find`,
-  or inline a small pure helper (an escaper) as a `$OD` copy and test it against stock's text.
+  add a `$OD` static method in the binding's chunk to a class both chunks use, or inline a small
+  pure helper (an escaper) as a `$OD` copy and test it against stock's text.
 - **It quotes a function header or a destructuring.** Upstream added a parameter or field, and every
   patch quoting `name(t,o){` or `{a:t,b:o}=` drifts at once. Quote up to the last name the
   `replace` uses, ending at a comma (`name(t,o,`, `{a:t,b:o,`), and start a `find` at the first
@@ -165,7 +169,8 @@ names its author had open, so search the other platform by shape, or read the re
   would). Diff the old and new stock text of every method it replaces or skips, not just the
   `find`, and port each new guard (a `shuttingDown` check, a destination check). When stock now
   clears state on the way (a cache dropped when a record is replaced), read it before calling stock.
-- **A value the payload reads changed shape** (a list became one verdict, a boolean a mode string),
+- **A value the payload reads changed shape** (a list became one verdict, a boolean a mode string, an
+  argument the record that holds it, flat props a nested state that defeats a one-level compare),
   or gained a member the payload's test sorts wrong (`type==="http"||type==="sse"` missing a new
   remote type). `.length>0` keeps compiling and silently switches the payload off. Read every value
   it consumes in the new extraction, search stock for each new member, and test each shape and mode.
@@ -180,7 +185,8 @@ names its author had open, so search the other platform by shape, or read the re
   helper instead of redoing the step, or read its
   result at the call site instead of the local it replaced: one borrowed binding instead of several,
   and upstream's validation comes free. When another feature calls the
-  helper too, patch your feature's call to it, not the helper's body. A payload hooked around the old
+  helper too, patch your feature's call to it; when the payload has to act inside, pass its choice
+  in as one `$OD` parameter from your call, so other callers stay stock. A payload hooked around the old
   inline call re-anchors on the helper call; check the events it listens for still fire inside it.
 - **Upstream added a filter or mapper to a list the payload extends** (a trust check, a size limit,
   a `.map(toDisplay)`). Join the payload's entries before stock's steps run, so every step covers

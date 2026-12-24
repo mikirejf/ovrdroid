@@ -103,8 +103,8 @@ function hostSchedulers(
 
 function footerSettings(globals: Globals, settings: () => boolean): boolean {
   return payloadFunction<[Globals, () => { getShowTokenUsageIndicator: () => boolean }], boolean>(
-    ['globalThis', 'm'],
-    `var oe,ee="1s",ie,C=m;${patched('footer-settings')}!0:null;return ie`,
+    ['globalThis', 'E'],
+    `var C=1;return ${patched('footer-settings')}!0:null`,
   )(globals, () => ({ getShowTokenUsageIndicator: settings }));
 }
 

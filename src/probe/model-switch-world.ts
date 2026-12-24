@@ -29,13 +29,13 @@ const STATUS_LINE_SCRIPT = [
   'import json, os, subprocess, sys',
   'payload = json.load(sys.stdin)',
   'model = payload.get("model", {}) or {}',
-  'name = model.get("display_name") or model.get("id") or "Unknown model"',
+  'name = model.get("displayName") or model.get("id") or "Unknown model"',
   'cwd = payload.get("cwd") or os.getcwd()',
   'try:',
   '    subprocess.run(["git", "--no-optional-locks", "branch", "--show-current"], cwd=cwd, capture_output=True, text=True, check=False)',
   'except OSError:',
   '    pass',
-  `print("${STATUS_LINE_PREFIX} " + name + " [" + str(model.get("reasoning_effort")) + "]")`,
+  `print("${STATUS_LINE_PREFIX} " + name + " [" + str(model.get("reasoningEffort")) + "]")`,
   '',
 ].join('\n');
 

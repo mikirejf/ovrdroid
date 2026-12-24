@@ -1,40 +1,51 @@
 import { describe, expect, test } from 'bun:test';
 
-import { payloadFunction } from './payload.test-support.ts';
-import type { Level } from './subagent-launch-tools-harness.test-support.ts';
+import { subagentLaunchPatches } from '../subagent-launch-patches.ts';
+import { patchNamed, payloadFunction } from './payload.test-support.ts';
+import type { Level, World } from './subagent-launch-tools-harness.test-support.ts';
 import {
-  EVERYTHING,
+  DENIED,
+  droidNamed,
   GPT,
   HIDDEN,
-  launchTools,
+  launch,
   lowerOf,
-  patched,
   READ_ONLY,
 } from './subagent-launch-tools-harness.test-support.ts';
 import { SONNET } from './subagent-model-harness.test-support.ts';
 
+const PLAIN = droidNamed('plain', { model: 'inherit' });
+const LISTED = droidNamed('listed', { tools: ['Read', 'Edit', 'Create', 'Task'] });
+const OWN_READ_ONLY = droidNamed('own-read-only', { tools: 'read-only' });
+const DROIDS = [PLAIN, LISTED, OWN_READ_ONLY];
+
+async function launchOf(name: string, readonly?: boolean, world: World = {}) {
+  return await launch({ subagent_type: name, readonly }, { droids: DROIDS, ...world });
+}
+
 describe('readonly on a launch applies the explorer read-only policy', () => {
-  test('a droid with no tool list keeps only the read-only tools', async () => {
-    const result = await launchTools(true);
-    expect(result.tools).toEqual(READ_ONLY);
-    expect(result.restricted).toBe(true);
-    expect(result.readOnlyPolicy).toBe(true);
-  });
+  test.each(['plain', 'worker'])(
+    '%s, with no tool list, keeps the read-only tools',
+    async (name) => {
+      const result = await launchOf(name, true);
+      expect(result.tools).toEqual(READ_ONLY);
+      expect(result.denied).toEqual(DENIED);
+      expect(result.readOnly).toBe(true);
+    },
+  );
 
   test('a droid with its own tool list keeps the read-only tools it already had', async () => {
-    const result = await launchTools(true, ['Read', 'Edit', 'Create', 'Task']);
+    const result = await launchOf('listed', true);
     expect(result.tools).toEqual(['Read', HIDDEN]);
-    expect(result.restricted).toBe(true);
+    expect(result.denied).toEqual(DENIED);
   });
 
-  test.each([
-    ['absent', undefined],
-    ['false', false],
-  ])('readonly %s changes nothing for a droid with no tool list', async (_label, readonly) => {
-    const result = await launchTools(readonly);
-    expect(result.tools).toEqual(EVERYTHING);
-    expect(result.restricted).toBe(false);
-    expect(result.readOnlyPolicy).toBe(false);
+  test.each([undefined, false])('readonly %p changes nothing', async (readonly) => {
+    const plain = await launchOf('plain', readonly);
+    expect(plain).toMatchObject({ readOnly: false, denied: [], autonomy: 'high' });
+    expect(plain.tools).toBeUndefined();
+    const listed = await launchOf('listed', readonly);
+    expect(listed.tools).toEqual(['Read', 'Edit', 'Create', 'Task', HIDDEN]);
   });
 });
 
@@ -45,13 +56,27 @@ describe('readonly on a launch lets the shell run commands up to medium risk', (
     ['low', 'low'],
     ['off', 'off'],
   ] as const)('in a session at %s the subagent runs at %s', async (session, expected) => {
-    const { autonomy } = await launchTools(true, undefined, { session });
+    const { autonomy } = await launchOf('plain', true, { session });
     expect(autonomy).toBe(expected);
   });
+
+  test.each(['own-read-only', 'explorer'])(
+    '%s, read-only by its own tools, stays at low with and without the flag',
+    async (name) => {
+      for (const readonly of [true, undefined]) {
+        const result = await launchOf(name, readonly);
+        expect(result).toMatchObject({ autonomy: 'low', readOnly: true, tools: READ_ONLY });
+      }
+    },
+  );
 });
 
 interface ResumeConfig {
   parentAutonomyLevel: Level;
+}
+
+function patched(name: string): string {
+  return patchNamed(subagentLaunchPatches, name).replace;
 }
 
 const resumedAutonomy = payloadFunction<[boolean, ResumeConfig, typeof lowerOf], Level>(
@@ -126,46 +151,28 @@ describe('a session tagged read-only runs shell commands up to medium risk', () 
 });
 
 describe('the tools are expanded for the model the launch ends up on', () => {
-  test('the model is picked before the tools are expanded', async () => {
+  test('a droid without a launch model expands for the model in its file', async () => {
     const events: string[] = [];
-    await launchTools(undefined, undefined, {
-      droidModel: SONNET,
-      events,
-      picked: { modelId: SONNET },
-    });
-    expect(events).toEqual(['pick', `expand:${SONNET}`]);
+    const fixed = droidNamed('fixed', { model: SONNET, tools: ['Read', 'Edit'] });
+    await launch({ subagent_type: 'fixed' }, { droids: [fixed], events });
+    expect(events).toEqual([`expand:${SONNET}`]);
   });
 
   test('an inherit droid launched on a GPT model gets ApplyPatch, not Edit and Create', async () => {
-    const { tools, modelId } = await launchTools(undefined, undefined, {
-      picked: { modelId: GPT, $ODtoolModel: GPT },
-    });
+    const { tools, modelId } = await launch(
+      { subagent_type: 'listed', model: GPT },
+      { droids: DROIDS },
+    );
     expect(modelId).toBe(GPT);
-    expect(tools).toContain('ApplyPatch');
-    expect(tools).not.toContain('Edit');
-    expect(tools).not.toContain('Create');
+    expect(tools).toEqual(['Read', 'Task', HIDDEN, 'ApplyPatch']);
   });
 
   test('a read-only launch expands both lists for the final model', async () => {
     const events: string[] = [];
-    await launchTools(true, ['Read', 'Edit'], {
-      droidModel: SONNET,
-      events,
-      picked: { modelId: GPT, $ODtoolModel: GPT },
-    });
-    expect(events.filter((event) => event.startsWith('expand:'))).toEqual([
-      `expand:${GPT}`,
-      `expand:${GPT}`,
-    ]);
-  });
-});
-
-describe('the pick is told which model the droid file declares', () => {
-  test('a declared id counts even when the session fell back to inherit', async () => {
-    const { pickInputs } = await launchTools(undefined, undefined, {
-      declaredModel: SONNET,
-      droidModel: 'inherit',
-    });
-    expect(pickInputs).toMatchObject({ declaredModel: SONNET, fixedModel: undefined });
+    await launch(
+      { subagent_type: 'listed', model: GPT, readonly: true },
+      { droids: DROIDS, events },
+    );
+    expect(events).toEqual([`expand:${GPT}`, `expand:${GPT}`]);
   });
 });

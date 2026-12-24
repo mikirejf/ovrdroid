@@ -1,5 +1,9 @@
 import type { Patch } from './patches.ts';
 
+const STATUS_LINE_UNMOUNT = 'cr(()=>()=>h.request(null)),';
+const STATUS_LINE_RESULT =
+  'l&&C&&b&&mke(b.job,{config:C,sessionId:D})?{config:C,display:b.display}:null';
+
 export const modelSelectPatches: readonly Patch[] = [
   {
     name: 'display-effort-follows-default',
@@ -32,75 +36,11 @@ export const modelSelectPatches: readonly Patch[] = [
     replace: 'anchorKey:u2.trim()?null:V1==="spec"&&X&&q?"clear-spec-model":T2?"fusion":!J2?null:',
   },
   {
-    name: 'status-line-stays-mounted-under-menu',
-    find: '!z1&&t(kwe,{sessionId:j5,modelId:',
-    replace: 't(kwe,{$ODhidden:z1,sessionId:j5,modelId:',
-  },
-  {
-    name: 'status-line-takes-hidden-flag',
-    find: 'function Qd1({sessionId:p,modelId:h,reasoningEffort:y,width:b,lastTokenUsage:E,contextUsageRatio:A=null,prState:O,remote:B}){',
+    name: 'status-line-stays-across-clear',
+    find: `${STATUS_LINE_UNMOUNT}${STATUS_LINE_RESULT}}`,
+    lookups: ['return E().getNerdFont()?['],
     replace:
-      'function Qd1({$ODhidden,sessionId:p,modelId:h,reasoningEffort:y,width:b,lastTokenUsage:E,contextUsageRatio:A=null,prState:O,remote:B}){',
-  },
-  {
-    name: 'status-line-gate-uses-peek-unless-hidden',
-    find: ',q===null||!H)return null;let Ce=C().getStatusLine(),',
-    lookups: [
-      'Ue=await tae().execute({...De,remote:De.remote&&{...De.remote,tokenLimit:',
-      'ie=I(oe);ie.current=oe;let se=k(async()=>{let ve=C().getStatusLine();',
-    ],
-    replace:
-      ',$ODhidden||q===null||!(H??=tae().$ODpeek(oe)))return null;let Ce=C().getStatusLine(),',
-  },
-  {
-    name: 'status-line-signature-starts-from-config',
-    find: 'let[H,z]=g(null),[q,X]=g(null),Q=I(null)',
-    lookups: ['if(Ewe(C().getStatusLine())!==q)'],
-    replace: 'let[H,z]=g(null),[q,X]=g(()=>Ewe(C().getStatusLine())),Q=I(null)',
-  },
-  {
-    name: 'status-line-effort-follows-label',
-    find: 'QC=jo?H6?UXe(H6,Mr,f9):Mr:_().getReasoningEffort(),',
-    lookups: ['let N1=rt(S1)?p9:null,{config:Nt,displayName:l2}=nu(N1??S1)'],
-    replace: 'QC=jo||Mr!=null&&!(H6&&rt(H6))?H6?UXe(H6,Mr,f9):Mr:_().getReasoningEffort(),',
-  },
-  {
-    name: 'status-line-queue-drops-stale-snapshot',
-    find: 'if(this.pendingExecution&&n===this.pendingSnapshotKey)return this.pendingExecution;',
-    replace:
-      'if(this.pendingExecution&&n===this.pendingSnapshotKey)return this.queuedSnapshot=null,this.pendingExecution;',
-  },
-  {
-    name: 'status-line-snapshot-carries-effort',
-    find: 'ie=S(()=>({remote:B,lastTokenUsage:oe,...A!==null&&{contextUsageRatio:A},prState:O}),[B,oe,A,',
-    lookups: [
-      'reasoningEffort:h,width:b,lastTokenUsage:E,contextUsageRatio:A=null,prState:O,remote:B})',
-    ],
-    replace:
-      'ie=S(()=>({remote:B,lastTokenUsage:oe,...A!==null&&{contextUsageRatio:A},prState:O,reasoningEffort:h}),[h,B,oe,A,',
-  },
-  {
-    name: 'status-line-key-uses-shown-effort',
-    find: 'reasoningEffort:n.getReasoningEffort(),fusion:Ql(n),cwd:i,tokens:t.lastTokenUsage,',
-    replace:
-      'reasoningEffort:t.reasoningEffort||n.getReasoningEffort(),fusion:Ql(n),cwd:i,tokens:t.lastTokenUsage,',
-  },
-  {
-    name: 'status-line-context-uses-shown-effort',
-    find: 'buildContext(t){let e=_(),n=y(),i=e.getDisplayModel(),u=e.getReasoningEffort(),',
-    replace:
-      'buildContext(t){let e=_(),n=y(),i=e.getDisplayModel(),u=t.reasoningEffort||e.getReasoningEffort(),',
-  },
-  {
-    name: 'status-line-service-peeks-cached-text',
-    find: 'clearCache(){this.cachedResult=null,',
-    lookups: [
-      'async execute(t){if(Un().isTrustGateActive())return null;let e=C().getStatusLine();',
-    ],
-    replace:
-      '$ODpeek($ODsnapshot){if(Un().isTrustGateActive())return null;let $ODconfig=C().getStatusLine();' +
-      'if(!$ODconfig||this.pendingExecution)return null;' +
-      'return this.cachedResult?.kind==="text"&&this.buildSnapshotKey($ODsnapshot,$ODconfig)===this.cachedSnapshotKey?this.cachedResult.text:null}' +
-      'clearCache(){this.cachedResult=null,',
+      `${STATUS_LINE_UNMOUNT}h.$ODline=(${STATUS_LINE_RESULT})??` +
+      '(h.$ODline&&JSON.stringify(E().getStatusLine())===JSON.stringify(h.$ODline.config)?h.$ODline:null)}',
   },
 ];

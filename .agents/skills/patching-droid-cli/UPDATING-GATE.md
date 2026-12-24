@@ -15,8 +15,9 @@ renderer if the defect is visible there, or the probe if only its replay shows i
 - **A probe fails on stock.** Its model of Droid drifted: a footer string Droid dropped, a new exit
   code (130 on Ctrl-C read as a crash), a wait that returned on the launch result instead of the
   completion notice, a settings `${VAR}` sent literally (expand it with `expandEnv`).
-- **Upstream dropped a tool input.** Probes still sending it pass schema validation and test
-  nothing. Search `src/probe/` for the input's name.
+- **Upstream dropped or renamed something a probe sends or reads**: a tool input, a Script global,
+  a field of the status line command's JSON. No drift report shows it, and a dropped input still
+  passes validation and tests nothing. Search `src/probe/` and the user's own scripts for the name.
 - **A stub's tool call never started.** Check the request's tool list first: a direct tool can move
   inside Script. If Droid rewrote the ID, match by name and input and follow the logged ID.
 - **A probe waiting on Droid's log never sees its lines.** The shared log rotated mid-run. Give each

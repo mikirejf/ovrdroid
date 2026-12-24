@@ -19,10 +19,15 @@ interface Stats {
 
 type State = Stats & { status: string };
 
-interface PrState extends Stats {
-  status: string;
-  prUrl?: string;
-  prNumber?: string;
+interface PullRequest {
+  url?: string;
+  label?: string;
+  changes: Stats | null;
+}
+
+interface FooterState {
+  machine: { kind: string };
+  pullRequest: PullRequest | null;
 }
 
 interface Outcome {
@@ -44,9 +49,10 @@ interface Part {
   color: string | undefined;
 }
 
-type Display = (state: PrState) => Part[];
+type Display = (pullRequest: PullRequest) => Part[];
 
 const DETECTION = patchNamed(diffStatsPatches, 'diff-stats-without-pr');
+const REACH = patchNamed(diffStatsPatches, 'diff-stats-reach-footer');
 const DISPLAY = patchNamed(diffStatsPatches, 'diff-stats-footer-without-pr');
 
 const SERVICE_FIELDS =
@@ -54,7 +60,7 @@ const SERVICE_FIELDS =
   'publish(t,s){this.state=t;this.stateCwd=s;this.published.push(t);return t}';
 const APPLY_OUTCOME = `applyOutcome(t,s){switch(s.status){case"error":${DETECTION.replace}t){return this.stale}`;
 const CWD = '/repo';
-const THEME = { gitAdditions: 'green', gitDeletions: 'red' };
+const THEME = { gitAdditions: 'green', gitDeletions: 'red', toolName: 'orange' };
 
 function diffSays(stdout: string | null): Runner {
   return (_cwd, _command, args) =>
@@ -96,8 +102,13 @@ async function published(runner: Runner, failing: boolean): Promise<State[]> {
 const display = payloadFunction<[typeof THEME], Display>(
   ['a'],
   'let rt=(text,style)=>({text,color:style?.color});' +
-    `return function(f){${DISPLAY.replace}return[{text:"pull request",color:"none"}]}`,
+    `return function(l){${DISPLAY.replace}return[C]}`,
 )(THEME);
+
+const reach = payloadFunction<[FooterState, State], FooterState>(
+  ['Rj', 'Nt'],
+  `return ${REACH.replace}!0}}.state`,
+);
 
 describeStrayNames(diffStatsPatches);
 
@@ -177,24 +188,45 @@ describe('what the service publishes when no PR is found', () => {
 });
 
 describe('what the footer shows', () => {
+  const local: FooterState = { machine: { kind: 'local' }, pullRequest: null };
+  const counted = { status: 'not-found', additions: 3, deletions: 1 };
+
   test('with no PR and counts, it shows plus and minus in the diff colours', () => {
-    expect(display({ status: 'not-found', additions: 3, deletions: 1 })).toEqual([
+    const { pullRequest } = reach(local, counted);
+
+    expect(pullRequest).toEqual({ changes: counted });
+    expect(pullRequest === null ? [] : display(pullRequest)).toEqual([
       { text: '+3', color: 'green' },
       { text: ' ', color: undefined },
       { text: '-1', color: 'red' },
     ]);
   });
 
-  test('with no counts, it shows nothing', () => {
-    expect(display({ status: 'not-found' })).toEqual([]);
-    expect(display({ status: 'idle' })).toEqual([]);
-    expect(display({ status: 'loading' })).toEqual([]);
+  test('the counts stay out of the state the status line command reads', () => {
+    reach(local, counted);
+
+    expect(local.pullRequest).toBeNull();
+  });
+
+  test.each(['idle', 'loading', 'not-found', 'error'])(
+    'with no counts while %s, it gets the stock state',
+    (status) => {
+      expect(reach(local, { status })).toBe(local);
+    },
+  );
+
+  test('a remote session gets the stock state, as the counts belong to this machine', () => {
+    const remote = { ...local, machine: { kind: 'remote' } };
+
+    expect(reach(remote, counted)).toBe(remote);
   });
 
   test('a found PR is left to the stock code', () => {
-    const found = { status: 'found', prUrl: 'u', prNumber: '7', additions: 3, deletions: 1 };
+    const pullRequest = { url: 'u', label: '#7', changes: { additions: 3, deletions: 1 } };
+    const state = { ...local, pullRequest };
 
-    expect(display(found).map((part) => part.text)).toEqual(['pull request']);
+    expect(reach(state, { ...counted, status: 'found' })).toBe(state);
+    expect(display(pullRequest)).toEqual([{ text: '#7', color: 'orange' }]);
   });
 });
 

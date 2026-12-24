@@ -1,10 +1,5 @@
 import type { Patch } from './patches.ts';
-import {
-  PICK_CALL,
-  PICK_LOOKUPS,
-  STOCK_RESOLVE,
-  TASK_CONFIG_LOOKUP,
-} from './subagent-model-patches.ts';
+import { DROID_VALIDATOR_LOOKUP, TASK_CONFIG_LOOKUP } from './subagent-model-patches.ts';
 
 const READONLY_FIELD_DESCRIPTION =
   'Optional. Set true for work that leaves the repository unchanged. The subagent loses its Edit, Create, and Apply Patch tools. ' +
@@ -37,22 +32,14 @@ const SKILL_BLOCK_BODY =
   'return\'<skill name="\'+$ODescape($ODkey)+\'" filePath="\'+$ODescape($ODskill.filePath)+\'">\\n\'+$ODskill.systemPrompt+"\\n</skill>"});' +
   'return $ODdroid.systemPrompt+"\\n\\n"+$ODblocks.join("\\n\\n")';
 
-const DROID_WITH_SKILLS = `{...v.droid,systemPrompt:await(async($ODdroid)=>{${SKILL_BLOCK_BODY}})(v.droid)}`;
+const STOCK_EXPAND_TOOLS = 'b=()=>Ra.expandTools({tools:d.metadata.tools,model:v})';
 
-const STOCK_EXPAND_TOOLS =
-  'xx=()=>vi.expandTools({tools:R.metadata.tools,model:F||"inherit"}),xy=xx();' +
-  'if(xy.errors.length>0){let xz=xc()?.whenStartupSettles();' +
-  'if(xz)await xa(xz,o?.abortSignal).catch(()=>{throw new xe}),xy=xx();' +
-  'if(xy.errors.length>0){let xf=xy.errors.join(" ");' +
-  `return{llmError:\`Droid \${l} cannot run because its saved tools selection does not resolve: \${xf}\`,userError:\`Droid "\${l}" cannot run: \${xf}\`}}}` +
-  'let _=xy.resolved,';
+const STOCK_READ_ONLY_POLICY = 'let h=Ra.usesReadOnlyPolicy(d.metadata.tools);';
 
-const TOOL_SELECTION =
-  `$ODexpand=()=>vi.$ODdroidTools(R,$ODtoolModel??(F||"inherit")),$ODselection=$ODexpand();` +
-  'if($ODselection.errors.length>0){let $ODstartup=xc()?.whenStartupSettles();' +
-  'if($ODstartup)await xa($ODstartup,o?.abortSignal).catch(()=>{throw new xe}),$ODselection=$ODexpand();' +
-  'if($ODselection.errors.length>0){let $ODerrors=$ODselection.errors.join(" ");' +
-  `return{llmError:\`Droid \${l} cannot run because its saved tools selection does not resolve: \${$ODerrors}\`,userError:\`Droid "\${l}" cannot run: \${$ODerrors}\`}}}`;
+const STOCK_SCOPED_TOOLS = '&&{scopedTools:y.resolved},readOnly:h,';
+
+const STOCK_LAUNCH_AUTONOMY =
+  'V=M?.isSpecMode??W.isSpecMode(),N=Ke.resolveSubagentAutonomyLevel(o,_)';
 
 export const MCP_ENTRY_PARSER =
   '($ODentry)=>{let[$ODhead,...$ODtail]=$ODentry.trim().slice(4).split("/"),$ODtoolPart=$ODtail[0];' +
@@ -97,13 +84,6 @@ export const DROID_TOOLS_METHOD =
   'if($ODall.some(($ODt)=>$ODt.deferred&&$ODids.has($ODid($ODt))))$ODids.add("ToolSearch");' +
   'return{...$ODnormalized,resolved:[...$ODids]}}';
 
-const FINAL_MODEL = '$ODtoolModel??(F||"inherit")';
-
-const READONLY_TOOLS =
-  '$ODfull=$ODselection.resolved,' +
-  `$ODread=t.readonly===!0?vi.expandTools({tools:"read-only",model:${FINAL_MODEL}}).resolved:void 0,` +
-  '_=!$ODread?$ODfull:R.metadata.tools===void 0?$ODread:$ODfull.filter(($ODid)=>$ODread.includes($ODid))';
-
 const SKILL_NAME_FIELD = 'g={name:c.name,description:c.description,license:c.license,';
 
 const AUTONOMY_CAP_LOOKUP = 'return r?Rs(h,"low"):h}';
@@ -124,9 +104,9 @@ export const subagentLaunchPatches: readonly Patch[] = [
   },
   {
     name: 'droid-skills-load-into-system-prompt',
-    find: 'R=v.type==="custom"?v.droid:',
+    find: 'if("llmError"in I)return I;',
     lookups: [SKILL_LIST_LOOKUP, SKILL_SLUG_LOOKUP],
-    replace: `R=v.type==="custom"?${DROID_WITH_SKILLS}:`,
+    replace: `if("llmError"in I)return I;I.droid={...I.droid,systemPrompt:await(async($ODdroid)=>{${SKILL_BLOCK_BODY}})(I.droid)};`,
   },
   {
     name: 'task-schema-readonly-field',
@@ -146,18 +126,45 @@ export const subagentLaunchPatches: readonly Patch[] = [
     replace: `${DROID_TOOLS_METHOD}${STOCK_READ_ONLY_CHECK}`,
   },
   {
-    name: 'task-launch-picks-model-then-expands-tools',
-    find: `${STOCK_EXPAND_TOOLS}${STOCK_RESOLVE}`,
-    lookups: PICK_LOOKUPS,
-    replace: `${PICK_CALL},${TOOL_SELECTION}let ${READONLY_TOOLS}`,
+    name: 'droid-run-takes-the-task-launch',
+    find: '{name:e,sessionTags:t,builtIns:o,',
+    replace: '{name:e,sessionTags:t,builtIns:o,$ODlaunch,',
+  },
+  {
+    name: 'task-launch-passes-model-and-readonly',
+    find: 'builtIns:!0,abortSignal:o?.abortSignal}',
+    lookups: [TASK_CONFIG_LOOKUP],
+    replace:
+      'builtIns:!0,$ODlaunch:{model:$ODl.model,readonly:t.readonly===!0},abortSignal:o?.abortSignal}',
+  },
+  {
+    name: 'task-launch-expands-tools-for-its-model',
+    find: STOCK_EXPAND_TOOLS,
+    replace:
+      '$ODmodel=$ODlaunch?.model??v,' +
+      'b=()=>$ODlaunch?Ra.$ODdroidTools(d,$ODmodel):Ra.expandTools({tools:d.metadata.tools,model:v})',
   },
   {
     name: 'task-readonly-applies-read-only-policy',
-    find: 'V=vi.usesReadOnlyPolicy(R.metadata.tools),q=Ie.resolveSubagentAutonomyLevel(o,V)',
-    lookups: [TASK_CONFIG_LOOKUP, AUTONOMY_CAP_LOOKUP],
+    find: STOCK_READ_ONLY_POLICY,
+    replace: 'let h=$ODlaunch?.readonly===!0||Ra.usesReadOnlyPolicy(d.metadata.tools);',
+  },
+  {
+    name: 'task-readonly-restricts-enabled-tools',
+    find: STOCK_SCOPED_TOOLS,
+    lookups: [STOCK_EXPAND_TOOLS],
     replace:
-      '$ODown=vi.usesReadOnlyPolicy(R.metadata.tools),V=$ODown||t.readonly===!0,' +
-      '$ODlevel=Ie.resolveSubagentAutonomyLevel(o,$ODown),q=V?Rs($ODlevel,"medium"):$ODlevel',
+      '&&{scopedTools:y.resolved},...$ODlaunch?.readonly&&{scopedTools:(($ODread)=>' +
+      'd.metadata.tools===void 0?$ODread:y.resolved.filter(($ODid)=>$ODread.includes($ODid)))' +
+      '(Ra.expandTools({tools:"read-only",model:$ODmodel}).resolved)},readOnly:h,',
+  },
+  {
+    name: 'task-readonly-launch-gets-medium-autonomy',
+    find: STOCK_LAUNCH_AUTONOMY,
+    lookups: [AUTONOMY_CAP_LOOKUP, DROID_VALIDATOR_LOOKUP, 'let{droid:k,scopedTools:x,readOnly:_,'],
+    replace:
+      'V=M?.isSpecMode??W.isSpecMode(),$ODown=Ra.usesReadOnlyPolicy(k.metadata.tools),' +
+      '$ODlevel=Ke.resolveSubagentAutonomyLevel(o,$ODown),N=_?Rs($ODlevel,"medium"):$ODlevel',
   },
   {
     name: 'task-readonly-child-keeps-medium-autonomy',
@@ -168,11 +175,5 @@ export const subagentLaunchPatches: readonly Patch[] = [
     name: 'read-only-session-ceiling-is-medium',
     find: STOCK_READ_ONLY_CEILING,
     replace: STOCK_READ_ONLY_CEILING.replaceAll('"low"', '"medium"'),
-  },
-  {
-    name: 'task-readonly-restricts-enabled-tools',
-    find: 'ye=R.metadata.tools!==void 0&&_.length>0',
-    lookups: [TASK_CONFIG_LOOKUP],
-    replace: 'ye=(R.metadata.tools!==void 0||t.readonly===!0)&&_.length>0',
   },
 ];

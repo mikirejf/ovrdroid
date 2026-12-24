@@ -26,9 +26,11 @@ interface Registration {
 
 type Catalog = () => readonly string[];
 
+const VALIDATOR = `${patchNamed(subagentModelPatches, 'droid-validator-lists-model-ids').replace}return e}`;
+
 const registration = payloadFunction<[() => Tool, Catalog, typeof Executor], Registration>(
-  ['s3e', 'Cs', 'ke'],
-  `${TASK_HELPERS}return{${patchNamed(subagentModelPatches, 'task-description-lists-model-ids').replace}}`,
+  ['s3e', 'cC', 'ke'],
+  `class Ra{${VALIDATOR}}${TASK_HELPERS}return{${patchNamed(subagentModelPatches, 'task-description-lists-model-ids').replace}}`,
 );
 
 function register(catalog: Catalog): Registration {

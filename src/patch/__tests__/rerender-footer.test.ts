@@ -3,161 +3,140 @@ import { describe, expect, test } from 'bun:test';
 import { rerenderPatches } from '../rerender-patches.ts';
 import { patchNamed, payloadFunction } from './payload.test-support.ts';
 
-interface Hint {
-  canOpen: boolean;
-  attentionCount: number;
-}
-
-interface PrState {
-  status: string;
-  prUrl?: string | undefined;
-  additions?: number | undefined;
-}
-
-interface PullRequest {
-  kind: string;
-  state: PrState;
+interface FooterState {
+  sessionId: string;
+  timer: { accumulatedTimeMs: number; activeStart: number | null };
+  pullRequest: { label: string; changes: { additions: number; deletions: number } } | null;
+  scheduledTasks: { status: string; nextRunAt: Date | string | null }[];
 }
 
 interface FooterProps {
-  width?: number;
-  statusState?: string;
-  pullRequest?: PullRequest | null;
-  droidsHint?: Hint | undefined;
-  onNothing?: () => number;
-  ideState?: { file: { name: string } };
-  when?: Date;
-  list?: number[];
-  extra?: number;
-  a?: undefined;
-  b?: undefined;
+  state: FooterState;
+  chrome: { $ODstatus: string; notice: string | null; hasSelection: () => boolean };
+  statusLine: { config: { command: string }; display: { kind: string; text: string } } | null;
+  width: number;
 }
 
 type Compare = (before: FooterProps, after: FooterProps) => boolean;
 
 interface Memoed {
-  render: () => string;
   compare: Compare | undefined;
 }
 
 interface Footer {
   wge: Memoed;
-  iu1: Memoed;
   q71: Memoed;
   USe: Memoed;
-  footKey: (usage: number | null | undefined, ratio?: number | null) => string;
 }
+
+function memo(_render: () => string, compare?: Compare): Memoed {
+  return { compare };
+}
+
+const FOOTER = payloadFunction<[object, typeof memo], Footer>(
+  ['sG', 'Qc'],
+  `let wge=()=>"footer",q71=()=>"tasks",USe=()=>"migration";${patchNamed(rerenderPatches, 'footer-memo').replace}return{wge,q71,USe}`,
+)({}, memo);
+
+function same(before: FooterProps, after: FooterProps): boolean {
+  if (FOOTER.wge.compare === undefined) {
+    throw new Error('the footer has no compare function');
+  }
+  return FOOTER.wge.compare(before, after);
+}
+
+function hasSelection(): boolean {
+  return false;
+}
+
+function propsOf(state: Partial<FooterState> = {}): FooterProps {
+  return {
+    state: {
+      sessionId: 'session',
+      timer: { accumulatedTimeMs: 5, activeStart: null },
+      pullRequest: { label: '#7', changes: { additions: 1, deletions: 2 } },
+      scheduledTasks: [{ status: 'active', nextRunAt: 'soon' }],
+      ...state,
+    },
+    chrome: { $ODstatus: 'idle', notice: null, hasSelection },
+    statusLine: { config: { command: 'echo' }, display: { kind: 'text', text: 'main' } },
+    width: 120,
+  };
+}
+
+function nextRunAt(time: number): FooterProps {
+  return propsOf({ scheduledTasks: [{ status: 'active', nextRunAt: new Date(time) }] });
+}
+
+describe('footer-memo', () => {
+  test('the footer state stock builds afresh on every render is equal while its values are', () => {
+    expect(same(propsOf(), propsOf())).toBe(true);
+  });
+
+  test.each<[string, Partial<FooterState>]>([
+    ['the turn timer starting', { timer: { accumulatedTimeMs: 5, activeStart: 9 } }],
+    [
+      'one more added line',
+      { pullRequest: { label: '#7', changes: { additions: 2, deletions: 2 } } },
+    ],
+    ['the pull request going away', { pullRequest: null }],
+    ['a scheduled task ending', { scheduledTasks: [] }],
+    ['a scheduled task moving', { scheduledTasks: [{ status: 'active', nextRunAt: 'later' }] }],
+  ])('%s is different', (_name, state) => {
+    expect(same(propsOf(), propsOf(state))).toBe(false);
+    expect(same(propsOf(state), propsOf())).toBe(false);
+  });
+
+  test('a changed status, notice, width or status line text is different', () => {
+    const before = propsOf();
+    const { chrome } = before;
+    expect(same(before, { ...before, chrome: { ...chrome, $ODstatus: 'streaming' } })).toBe(false);
+    expect(same(before, { ...before, chrome: { ...chrome, notice: 'copied' } })).toBe(false);
+    expect(same(before, { ...before, width: 100 })).toBe(false);
+    expect(same(before, { ...before, statusLine: null })).toBe(false);
+  });
+
+  test('a fresh function is different', () => {
+    const before = propsOf();
+    const chrome = { ...before.chrome, hasSelection: () => true };
+    expect(same(before, { ...before, chrome })).toBe(false);
+  });
+
+  test('two dates are different, as their value is not in their keys', () => {
+    expect(same(nextRunAt(1), nextRunAt(2))).toBe(false);
+  });
+});
 
 interface Settings {
   tokenUsage: boolean;
   nerdFont: boolean;
 }
 
-interface SettingsReader {
-  getShowTokenUsageIndicator: () => boolean;
-  getNerdFont: () => boolean;
+const settingsKey = payloadFunction<
+  [
+    () => { getShowTokenUsageIndicator: () => boolean; getNerdFont: () => boolean },
+    () => boolean,
+    null,
+  ],
+  { $ODsettings: string }
+>(
+  ['f', 'un', 'qYe'],
+  `return{${patchNamed(rerenderPatches, 'footer-memo-key').replace.replace('}', '')}}`,
+);
+
+function keyFor({ tokenUsage, nerdFont }: Settings): string {
+  const reader = () => ({
+    getShowTokenUsageIndicator: () => tokenUsage,
+    getNerdFont: () => nerdFont,
+  });
+  return settingsKey(reader, hasSelection, null).$ODsettings;
 }
 
-function memo(render: () => string, compare?: Compare): Memoed {
-  return { render, compare };
-}
-
-type PercentCall = [number | null, number | null];
-
-function footerWith(settings: Settings, percentCalls: PercentCall[]): Footer {
-  const reader = (): SettingsReader => ({
-    getShowTokenUsageIndicator: () => settings.tokenUsage,
-    getNerdFont: () => settings.nerdFont,
-  });
-  const percent = (usage: number | null, ratio: number | null): string | null => {
-    percentCalls.push([usage, ratio]);
-    if (usage !== null && usage > 0) {
-      return `${usage}%`;
-    }
-    return ratio === null ? null : `${ratio * 100}%`;
-  };
-  return payloadFunction<[object, typeof memo, typeof reader, typeof percent], Footer>(
-    ['sG', 'Qc', 'f', 'N81'],
-    `let wge=()=>"footer",iu1=()=>"status line",q71=()=>"tasks",USe=()=>"migration";${patchNamed(rerenderPatches, 'footer-memo').replace};return{wge,iu1,q71,USe,footKey:$ODfootKey}`,
-  )({}, memo, reader, percent);
-}
-
-function compareOf(memoed: Memoed): Compare {
-  if (memoed.compare === undefined) {
-    throw new Error('the component has no compare function');
-  }
-  return memoed.compare;
-}
-
-const DROIDS: Hint = { canOpen: true, attentionCount: 2 };
-const PR: PrState = { status: 'found', prUrl: 'u', additions: 1 };
-function NOTHING(): number {
-  return 0;
-}
-
-function propsOf(extra: FooterProps = {}): FooterProps {
-  return {
-    width: 120,
-    statusState: 'idle',
-    pullRequest: { kind: 'branch', state: PR },
-    droidsHint: DROIDS,
-    onNothing: NOTHING,
-    ...extra,
-  };
-}
-
-describe('footer-memo', () => {
-  const footer = footerWith({ tokenUsage: false, nerdFont: false }, []);
-  const same = compareOf(footer.wge);
-
-  test('a fresh flat object with the same fields is equal, so the pull request and hint objects do not rerender', () => {
-    const after = propsOf({
-      pullRequest: { kind: 'branch', state: PR },
-      droidsHint: { canOpen: true, attentionCount: 2 },
-    });
-    expect(same(propsOf(), after)).toBe(true);
-  });
-
-  test('a pull request wrapping a fresh copy of the same state is different, so the service must keep its state', () => {
-    const after = propsOf({ pullRequest: { kind: 'branch', state: { ...PR } } });
-    expect(same(propsOf(), after)).toBe(false);
-  });
-
-  test('a changed scalar is different', () => {
-    const before = propsOf();
-    expect(same(before, { ...before, width: 100 })).toBe(false);
-    expect(same(before, { ...before, statusState: 'streaming' })).toBe(false);
-  });
-
-  test('a hint that appears or goes away is different', () => {
-    const shown = propsOf();
-    const hidden = propsOf({ droidsHint: undefined });
-    expect(same(shown, hidden)).toBe(false);
-    expect(same(hidden, shown)).toBe(false);
-  });
-
-  test('a fresh function is different', () => {
-    const before = propsOf();
-    expect(same(before, { ...before, onNothing: () => 0 })).toBe(false);
-  });
-});
-
-describe('footer-memo reads what the footer reads outside its props', () => {
-  test('the key follows the percentage the footer would show, so a model switch rerenders it', () => {
-    const calls: PercentCall[] = [];
-    const { footKey } = footerWith({ tokenUsage: true, nerdFont: false }, calls);
-    expect(footKey(5000, 0.2)).toBe('5000%|false');
-    expect(calls).toEqual([[5000, 0.2]]);
-  });
-
-  test('the key follows the nerd font setting and the token usage setting', () => {
-    const settings = { tokenUsage: true, nerdFont: false };
-    const { footKey } = footerWith(settings, []);
-    const before = footKey(100);
-    settings.nerdFont = true;
-    const withFont = footKey(100);
-    settings.tokenUsage = false;
-    const withoutUsage = footKey(100);
-    expect(new Set([before, withFont, withoutUsage]).size).toBe(3);
+describe('footer-memo-key', () => {
+  test('the key follows both settings the footer reads outside its props', () => {
+    const keys = [true, false].flatMap((tokenUsage) =>
+      [true, false].map((nerdFont) => keyFor({ tokenUsage, nerdFont })),
+    );
+    expect(new Set(keys).size).toBe(4);
   });
 });

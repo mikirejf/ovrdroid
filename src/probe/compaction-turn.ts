@@ -59,7 +59,7 @@ export function readingPrompt(files: readonly string[], tag: string): string {
   return [
     `Read each of these ${files.length} files in full, one file per tool call, in this order:`,
     ...files.map((file) => `- ${file}`),
-    "Each call must bring its file's whole text into your context: if you read through the Script tool, run one Script per file and pass the file's full text to text().",
+    "Each call must bring its file's whole text into your context: if you read through the Script tool, run one Script per file and pass the file's full text to output().",
     'Then reply with the single word "done". Do no other work.',
     `(probe ${tag})`,
   ].join('\n');

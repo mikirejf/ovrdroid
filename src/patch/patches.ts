@@ -41,8 +41,6 @@ const SHELL_FRAME_WRITE = `n=r.write(\`\${je.SYNC_OUTPUT_START}\${t}\${e}\${je.S
 const WEB_FETCH_REGISTRATION =
   'id:"fetch_url",llmId:Wr,backendOnly:!0,uiGroupId:"fetch_url",displayName:"Web Fetch",description:Ane(),executionLocation:"server",modelResultBudgetBytes:Ul,inputSchema:le,isVisibleToUser:!0,isTopLevelTool:!0,requiresConfirmation:!1,sideEffects:["network"],outputSchemas:{result:b},toolkit:"Web Search",';
 
-const NEW_SESSION_OPTIONS_END = 'startCause:S1.startCause,...Y1});';
-
 const SEND_WAIT_FOR_SESSION =
   'if(Er=Br,!Er){if(co??=await Go(g().ensureCurrentSession()),Zn)return"rejected_with_notice";' +
   'let qr=po();if(qr){if(await qr,Zn)return"rejected_with_notice"}' +
@@ -117,10 +115,10 @@ export const patches: readonly Patch[] = [
   },
   {
     name: 'draft-dismiss-no-rerender',
-    find: 'let A=g(()=>{y({type:"draft-edited"})},[]);return{display:C,dismissAfterDraftEdit:A}',
-    lookups: ['let B=S(void 0);if(!C&&!B.current)B.current=WT(y)'],
+    find: 'let A=g(()=>{y({type:"draft-edited"})},[]);return{...C,dismissAfterDraftEdit:A}',
+    lookups: ['let B=S(void 0);if(!K&&!B.current)B.current=WT(L)'],
     replace:
-      'let $ODref=S(C);$ODref.current=C;let A=g(()=>{let $ODnow=$ODref.current;if($ODnow.notice.kind==="hidden"||$ODnow.dismissed)return;y({type:"draft-edited"})},[]);return{display:C,dismissAfterDraftEdit:A}',
+      'let $ODref=S(C);$ODref.current=C;let A=g(()=>{let $ODnow=$ODref.current;if($ODnow.update===null||$ODnow.dismissed)return;y({type:"draft-edited"})},[]);return{...C,dismissAfterDraftEdit:A}',
   },
   {
     name: 'web-fetch-always-loaded',
@@ -140,11 +138,6 @@ export const patches: readonly Patch[] = [
       'this.refreshMcpListeners();' +
       'if(this.ideInitPromise){let $ODtimer;await Promise.race([this.ideInitPromise.catch(()=>{}),new Promise(($ODdone)=>{$ODtimer=setTimeout($ODdone,5000);$ODtimer.unref?.()})]);clearTimeout($ODtimer)}' +
       'if(!this.isBlockOnStartupLoadEnabled())return;',
-  },
-  {
-    name: 'new-session-loads-in-background',
-    find: `${NEW_SESSION_OPTIONS_END}return await Si(Ae),Ae}`,
-    replace: `${NEW_SESSION_OPTIONS_END}let $ODload=Si(Ae);if(S1.missionV2)await $ODload;return Ae}`,
   },
   {
     name: 'session-worker-starts-mcp-in-background',

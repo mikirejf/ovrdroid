@@ -7,7 +7,6 @@ export interface Selection {
   modelId?: string | undefined;
   reasoningEffort?: string | undefined;
   complexity?: string | undefined;
-  $ODtoolModel?: string | undefined;
 }
 
 export interface Subagent {

@@ -121,9 +121,9 @@ function scriptEditing(file: string, edit: EditSpec): string {
   return [
     'try {',
     `  const reply = await tools.Edit(${JSON.stringify(editInput(file, edit))});`,
-    `  text('${SCRIPT_REPLY}' + (typeof reply === 'string' ? reply : JSON.stringify(reply)));`,
+    `  output('${SCRIPT_REPLY}' + (typeof reply === 'string' ? reply : JSON.stringify(reply)));`,
     '} catch (error) {',
-    `  text('${SCRIPT_FAILED} ' + String(error));`,
+    `  output('${SCRIPT_FAILED} ' + String(error));`,
     '}',
   ].join('\n');
 }

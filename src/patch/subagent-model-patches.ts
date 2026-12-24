@@ -49,7 +49,7 @@ export const PICK_MODEL =
   'let $ODbase=$ODs.stock($ODtier),$ODp=$ODs.parent(),' +
   '$ODm=$ODl.model??($ODl.inherit?$ODp.modelId:void 0)??$ODbase.modelId,' +
   '$ODe=$ODl.effort==="inherit"?$ODp.reasoningEffort:$ODl.effort??($ODm===$ODbase.modelId?$ODbase.reasoningEffort:$ODm?$ODs.lower($ODm,$ODbase.complexity,$ODp.reasoningEffort):void 0);' +
-  'return{modelId:$ODm,reasoningEffort:$ODe!==void 0&&$ODm?$ODs.clamp($ODm,$ODe):$ODe,complexity:$ODbase.complexity,$ODtoolModel:$ODl.model}}' +
+  'return{modelId:$ODm,reasoningEffort:$ODe!==void 0&&$ODm?$ODs.clamp($ODm,$ODe):$ODe,complexity:$ODbase.complexity}}' +
   'if($ODtier!==void 0)throw Error($ODs.name+" is a custom agent, so it cannot take a tier. Launch it without complexity");' +
   'let $ODfixed=$ODs.fixedModel,$ODdeclared=$ODs.declaredModel;' +
   'if($ODdeclared&&$ODlaunch){' +
@@ -67,7 +67,7 @@ export const PICK_MODEL =
   '$ODm=$ODl.model??($ODfromParent?$ODp.modelId:$ODfixed),' +
   '$ODx=$ODl.effort??$ODs.effort,' +
   '$ODe=$ODx==="inherit"?$ODp.reasoningEffort:$ODx??($ODfromParent?$ODp.reasoningEffort:void 0);' +
-  'return{modelId:$ODm,reasoningEffort:$ODe!==void 0&&$ODm?$ODs.clamp($ODm,$ODe):$ODe,complexity:void 0,$ODtoolModel:$ODl.model}}';
+  'return{modelId:$ODm,reasoningEffort:$ODe!==void 0&&$ODm?$ODs.clamp($ODm,$ODe):$ODe,complexity:void 0}}';
 
 export const REFUSE_RESUME_FIELDS =
   'function $ODresume($ODt,$ODsessions){' +
@@ -87,21 +87,18 @@ export const CHECK_DROID =
   '$ODerr.push("skills must be a list of skill names, not "+JSON.stringify($ODmeta.skills));' +
   'return $ODerr}';
 
-const MODEL_IDS = 'function $ODids(){return[...new Set(Cs())]}';
+const MODEL_IDS = 'function $ODids(){return Ra.$ODmodelIds()}';
 
 export const TASK_HELPERS =
   SPLIT_MODEL + MATCH_NAME + PICK_MODEL + REFUSE_RESUME_FIELDS + MODEL_IDS;
 
 export const TASK_CONFIG_LOOKUP = 'static async buildStreamJsonRpcTaskConfig(t,o,';
 
-const LOAD_DROIDS_LOOKUP = 'y=await Do().loadAllDroids(),S=o?.sessionExecutionContext';
+export const DROID_VALIDATOR_LOOKUP = 'return Ra.usesReadOnlyPolicy(c)}static fusionWorkerModelId(';
 
-const RESUME_LOAD_DROIDS = 'let X=await Do().loadAllDroids(),re=P?.sessionTags??';
+const LOAD_DROIDS_LOOKUP = 'let Ue=await eC().loadAllDroids(),ve=Te?.sessionTags??';
 
-const BUILT_INS_LOOKUP =
-  'k=m().getCurrentSessionTags(),g=oO(k).map((h)=>h.name),W=(await Do().loadAllDroids())';
-
-const MODEL_CATALOG_LOOKUP = 'b=Cs(),A=(Q)=>vi.validateModel(Q,b).valid';
+const BUILT_INS_LOOKUP = 'let g=T().getCurrentSessionTags(),h=vve(g).map((k)=>k.name)';
 
 const MODEL_DESCRIPTION =
   'Optional model for the subagent: a model id from the list at the end of this tool\'s description, or "inherit" for this session\'s model. ' +
@@ -129,23 +126,22 @@ const FUSION_COMPLEXITY_DESCRIPTION =
 const STOCK_COMPLEXITY_FIELD =
   'complexity:y(tte).optional().describe("Optional complexity tier. When the subagent inherits this session\'s model, caps how hard it reasons (light does not reason at all where the model allows it, heavy reasons most) and never raises it above this session. Also selects the tier model when complexity\\u2192model routing is configured in settings. Ignored for custom subagents, which run on their configured model and reasoning effort, or on this session\'s when they inherit."),';
 
-const STOCK_LOOKUP =
-  'E=y.find((Q)=>Q.metadata.name===l&&Q.validationResult.valid&&ub(Q.metadata.name,S))';
-
-export const STOCK_RESOLVE =
-  '{modelId:O,reasoningEffort:W,complexity:j}=Ie.resolveSubagentModelSelection({subagent:v,requestedComplexity:t.complexity,droidModel:F,dependencies:o,ownerFusionActive:s})';
-
-export const PICK_LOOKUPS: readonly string[] = ['reasoningEffort:g.modelId?lw({modelId:g.modelId,'];
+const STOCK_RESOLVE =
+  '{modelId:G,reasoningEffort:H,complexity:j}=Ke.resolveSubagentModelSelection({requestedComplexity:t.complexity,droidRun:I,dependencies:o,ownerFusionActive:l})';
 
 export const PICK_CALL =
-  '{modelId:O,reasoningEffort:W,complexity:j,$ODtoolModel}=$ODpick($ODl,{' +
-  'name:R.metadata.name,custom:v.type==="custom",fixedModel:F&&F!=="inherit"?F:void 0,' +
-  'declaredModel:typeof R.metadata.model==="string"&&R.metadata.model.trim()!==""&&R.metadata.model!=="inherit"?R.metadata.model:void 0,' +
-  'effort:R.metadata.reasoningEffort,' +
-  'stock:($ODc)=>Ie.resolveSubagentModelSelection({subagent:v,requestedComplexity:$ODc,droidModel:F,dependencies:o,ownerFusionActive:s}),' +
-  'parent:()=>Ie.resolveSubagentModelSelection({subagent:{type:"custom",droid:R},droidModel:"inherit",dependencies:o}),' +
+  '{modelId:G,reasoningEffort:H,complexity:j}=$ODpick($ODl,{' +
+  'name:I.droid.metadata.name,custom:!I.builtIn,fixedModel:I.model==="inherit"?void 0:I.model,' +
+  'declaredModel:typeof I.droid.metadata.model==="string"&&I.droid.metadata.model.trim()!==""&&I.droid.metadata.model!=="inherit"?I.droid.metadata.model:void 0,' +
+  'effort:I.droid.metadata.reasoningEffort,' +
+  'stock:($ODc)=>Ke.resolveSubagentModelSelection({requestedComplexity:$ODc,droidRun:I,dependencies:o,ownerFusionActive:l}),' +
+  'parent:()=>Ke.resolveSubagentModelSelection({droidRun:{model:"inherit"},dependencies:o}),' +
   'lower:($ODm,$ODc,$ODe)=>lw({modelId:$ODm,complexity:$ODc,inherited:$ODe}),' +
   'clamp:($ODm,$ODe)=>lw({modelId:$ODm,inherited:$ODe,$ODclamp:!0})})';
+
+const STOCK_LAUNCH_FIELDS = 'let{subagent_type:m,description:p,prompt:y,image_paths:b}=t,';
+
+const STOCK_RESOLVE_LATEST = 'static resolveLatestModel(e,t){if(!e)return e;';
 
 const STOCK_LW_HEAD =
   'function lw({modelId:t,complexity:o,inherited:a}){if(!o||a===void 0)return a;';
@@ -183,39 +179,42 @@ export const subagentModelPatches: readonly Patch[] = [
       'tool:(($ODtool)=>({...$ODtool,description:$ODtool.description+"\\n\\nModel ids the `model` field takes in this session: inherit, "+$ODids().join(", ")+"."}))(s3e()),executorFactory:()=>new ke',
   },
   {
+    name: 'droid-validator-lists-model-ids',
+    find: STOCK_RESOLVE_LATEST,
+    lookups: ['g=s?cC():Tde(),l=(w)=>Ra.validateModel(w,g).valid'],
+    replace: `static $ODmodelIds(){return[...new Set(cC())]}${STOCK_RESOLVE_LATEST}`,
+  },
+  {
     name: 'task-model-helpers',
     find: TASK_EXECUTOR_HEAD,
-    lookups: [MODEL_CATALOG_LOOKUP],
+    lookups: [DROID_VALIDATOR_LOOKUP],
     replace: TASK_HELPERS + TASK_EXECUTOR_HEAD,
   },
   {
     name: 'task-launch-splits-model-and-matches-name',
     find: 'previousInvocation:a}){if(t.resume){',
-    lookups: [TASK_CONFIG_LOOKUP, MODEL_CATALOG_LOOKUP, BUILT_INS_LOOKUP],
+    lookups: [TASK_CONFIG_LOOKUP, DROID_VALIDATOR_LOOKUP, BUILT_INS_LOOKUP, LOAD_DROIDS_LOOKUP],
     replace:
-      'previousInvocation:a}){$ODresume(t,m());let $ODdroids=await Do().loadAllDroids();' +
+      'previousInvocation:a}){$ODresume(t,T());let $ODdroids=await eC().loadAllDroids();' +
       'if(typeof t.subagent_type==="string")t.subagent_type=$ODname(t.subagent_type,' +
       '[...$ODdroids.map(($ODd)=>$ODd.metadata.name),' +
-      '...oO(o?.sessionExecutionContext?.sessionTags??m().getCurrentSessionTags()).map(($ODb)=>$ODb.name)]);' +
-      'let $ODl=$ODsplit(t,($ODm)=>vi.validateModel($ODm,Cs()).valid,$ODids);' +
+      '...vve(o?.sessionExecutionContext?.sessionTags??T().getCurrentSessionTags()).map(($ODb)=>$ODb.name)]);' +
+      'let $ODl=$ODsplit(t,($ODm)=>Ra.validateModel($ODm,$ODids()).valid,$ODids);' +
       'if(t.resume){',
   },
   {
-    name: 'task-launch-resume-reuses-the-loaded-droids',
-    find: RESUME_LOAD_DROIDS,
-    replace: RESUME_LOAD_DROIDS.replace('await Do().loadAllDroids()', '$ODdroids'),
-  },
-  {
-    name: 'task-launch-reuses-the-loaded-droids',
-    find: LOAD_DROIDS_LOOKUP,
-    replace: 'y=$ODdroids,S=o?.sessionExecutionContext',
-  },
-  {
     name: 'task-launch-refuses-invalid-droid',
-    find: STOCK_LOOKUP,
+    find: STOCK_LAUNCH_FIELDS,
     replace:
-      `${STOCK_LOOKUP}??(($ODbad)=>{if($ODbad)throw Error($ODbad.metadata.name+" is invalid, so it cannot launch: "+$ODbad.validationResult.errors.join("; "));})` +
-      '(y.find((Q)=>Q.metadata.name===l&&ub(Q.metadata.name,S)))',
+      `let $ODsame=$ODdroids.filter(($ODd)=>$ODd.metadata.name===t.subagent_type);` +
+      `if($ODsame.length>0&&!$ODsame.some(($ODd)=>$ODd.validationResult.valid))` +
+      `throw Error($ODsame[0].metadata.name+" is invalid, so it cannot launch: "+$ODsame[0].validationResult.errors.join("; "));${STOCK_LAUNCH_FIELDS}`,
+  },
+  {
+    name: 'task-launch-picks-model',
+    find: STOCK_RESOLVE,
+    lookups: ['reasoningEffort:p.modelId?lw({modelId:p.modelId,'],
+    replace: PICK_CALL,
   },
   {
     name: 'effort-clamps-to-model',

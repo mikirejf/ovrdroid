@@ -27,7 +27,7 @@ export interface ToolImagesEvidence {
 }
 
 export function toolImageScript(file: string): string {
-  return `image(await tools.Read(${JSON.stringify({ file_path: file })}));`;
+  return `output(await tools.Read(${JSON.stringify({ file_path: file })}));`;
 }
 
 export function imageDisplayCount(output: string): number {
