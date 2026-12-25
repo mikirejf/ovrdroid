@@ -350,9 +350,10 @@ The snapshot is the last request, so it misses that request's reply and tool res
 answered question as pending.
 
 `odExtend(ask)` reruns the agent loop's own request conversion on the live history plus the summary
-instruction, with the reminders and summary captured with the snapshot. The instruction must go in
-as the extra user message, because the conversion strips trailing assistant messages. `extend`
-accepts the rebuild only when:
+instruction, with the reminders, the summary and the thinking setting captured with the snapshot.
+Since Droid 1.42.0 that setting drops thinking older than the summary from the messages a compaction
+kept, on models that sign their thinking. The instruction must go in as the extra user message,
+because the conversion strips trailing assistant messages. `extend` accepts the rebuild only when:
 
 1. Every message up to the snapshot's length matches the snapshot's role and content, ignoring
    `cache_control`. Otherwise `prefix-mismatch`. The conversion is not a pure append: it drops

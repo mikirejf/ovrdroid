@@ -6,7 +6,8 @@ import type { ToolCall } from './stub-model.ts';
 
 const STALE_EDIT_NOTE =
   "This file's modification time changed after you last read it, so its contents may differ from that Read. old_str still matched exactly once in the current contents, so the edit was applied there. Read the file again before an edit that depends on its other contents.";
-export const STALE_REFUSAL = 'has been modified externally since it was last read';
+export const STALE_REFUSAL =
+  /has been modified externally since (?:it was last read|you last read or edited it)/u;
 const SCRIPT_REPLY = 'EDIT-REPLY ';
 const SCRIPT_FAILED = 'EDIT-FAILED';
 
@@ -222,7 +223,7 @@ export function outcomeOf(result: ToolResult | undefined): Outcome {
   if (result === undefined) {
     return 'no result';
   }
-  if (result.text.includes(STALE_REFUSAL)) {
+  if (STALE_REFUSAL.test(result.text)) {
     return 'refused-stale';
   }
   if (result.isError || result.text.includes(SCRIPT_FAILED)) {
@@ -259,7 +260,7 @@ function matches(expected: Expected, outcome: Outcome): boolean {
 function mismatch(expected: Expected, outcome: Outcome, step: number): string {
   const at = `step ${step}`;
   if (outcome === 'refused-stale' && (expected === 'tolerated' || expected === 'landed')) {
-    return `${at}: Droid refused with "modified externally since it was last read" although old_str still matched once, so the edit was safe`;
+    return `${at}: Droid refused with "modified externally since you last read or edited it" although old_str still matched once, so the edit was safe`;
   }
   if (outcome === 'applied' && (expected === 'tolerated' || expected === 'refused-stale')) {
     return `not exercised, ${at}: the Edit went through with no refusal and no note, so Droid did not see the file as changed between the Read and the Edit`;

@@ -36,12 +36,15 @@ function reminder(...files: string[]): string {
   });
 }
 
-function refusedEdit(id: string, file = FILE): string[] {
+const NOW = 'since you last read or edited it';
+const BEFORE_1_30 = 'since it was last read';
+
+function refusedEdit(id: string, file = FILE, since = NOW): string[] {
   return [
     use(id, 'Edit', { file_path: file }),
     done(
       id,
-      `Error: File "${file}" has been modified externally since it was last read. Please use the Read tool`,
+      `Error: File "${file}" has been modified externally ${since}. Please use the Read tool`,
       true,
     ),
   ];
@@ -64,11 +67,11 @@ describe('readExternal causes', () => {
 });
 
 describe('readExternal events', () => {
-  test('a refused Edit is a refusal with the cause found the same way', () => {
+  test.each([NOW, BEFORE_1_30])('an Edit refused as changed %s is a refusal', (since) => {
     const reading = readExternal([
       ...read('r'),
       ...shell('s', `cp /tmp/x ${FILE}`),
-      ...refusedEdit('e'),
+      ...refusedEdit('e', FILE, since),
     ]);
 
     expect(reading.findings).toEqual([{ kind: 'refusal', file: FILE, cause: 'shell-edit' }]);

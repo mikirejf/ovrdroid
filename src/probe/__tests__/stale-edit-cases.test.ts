@@ -48,7 +48,7 @@ const NOTED: ToolResult = {
   isError: false,
 };
 const REFUSED: ToolResult = {
-  text: `Error: File "${FILE}" has been modified externally since it was last read. Please use the Read tool to get the latest version before editing.`,
+  text: `Error: File "${FILE}" has been modified externally since you last read or edited it. Please use the Read tool to get the latest version before editing.`,
   isError: true,
 };
 const NOT_FOUND: ToolResult = {

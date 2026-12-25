@@ -146,7 +146,7 @@ class Transcript {
       }
       return;
     }
-    if (text.includes(STALE_REFUSAL)) {
+    if (STALE_REFUSAL.test(text)) {
       const file = access?.file ?? REFUSED_PATH.exec(text)?.groups?.['file'] ?? '';
       this.record('refusal', file);
     }

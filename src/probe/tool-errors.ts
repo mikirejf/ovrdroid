@@ -163,7 +163,7 @@ export function classify(text: string, callTool: string): Verdict {
   if (MISSING_FILE.test(text)) {
     return { cause: 'missing-file', detail: [] };
   }
-  if (text.includes(STALE_REFUSAL)) {
+  if (STALE_REFUSAL.test(text)) {
     return { cause: 'changed-since-read', detail: [] };
   }
   return { cause: 'other', detail: [clipped(text)] };

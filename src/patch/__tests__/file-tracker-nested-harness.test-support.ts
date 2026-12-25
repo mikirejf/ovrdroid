@@ -186,7 +186,9 @@ function scriptTools(tracker: FakeTracker, writeFile: Stamp): Map<string, Nested
         // oxlint-disable-next-line typescript/no-unsafe-type-assertion
         const { path, text, at } = input as EditInput;
         if (tracker.hasFileChangedExternally(path)) {
-          throw new Error(`File ${path} has been modified externally since it was last read`);
+          throw new Error(
+            `File ${path} has been modified externally since you last read or edited it`,
+          );
         }
         writeFile(path, text, at);
         tracker.track(path, toolCallId, 'edit');

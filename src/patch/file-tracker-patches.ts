@@ -161,14 +161,14 @@ const MODEL_CONTENT_BINDING = 'if(a===void 0)return b(d,h),null;let{content:z,mo
 const NESTED_CALL_BINDING =
   'return await ao(o,{sessionId:o.sessionId,toolUseId:e.toolUseId,toolName:e.toolName,';
 
-const NESTED_DISPATCH = 'C=await _Y(o.sessionId,n.tool,';
+const NESTED_DISPATCH = 'C=await _Y(o.sessionId,n.tool,()=>(x?.(),';
 
 const NESTED_CALL_CHECK =
-  `async()=>{try{${beforeCall('e.toolUseId', 'e.toolName')}` +
+  `(async()=>{try{${beforeCall('e.toolUseId', 'e.toolName')}` +
   `let $ODout=await T(),$ODwaits=[];${callDone('e.toolUseId', 'e.toolName')}` +
   'let $ODnotes=(await Promise.all($ODwaits)).filter(Boolean);' +
   'return $ODnotes.length===0?$ODout:{...$ODout,llmReminders:[...$ODout.llmReminders??[],...$ODnotes]}' +
-  `}finally{${callEnd('e.toolUseId')}}}`;
+  `}finally{${callEnd('e.toolUseId')}}})()`;
 
 export const fileTrackerPatches: readonly Patch[] = [
   {
@@ -195,8 +195,8 @@ export const fileTrackerPatches: readonly Patch[] = [
   },
   {
     name: 'nested-tool-call-notice',
-    find: `${NESTED_DISPATCH}T)`,
+    find: `${NESTED_DISPATCH}T()))`,
     lookups: [NESTED_CALL_BINDING],
-    replace: `${NESTED_DISPATCH}${NESTED_CALL_CHECK})`,
+    replace: `${NESTED_DISPATCH}${NESTED_CALL_CHECK}))`,
   },
 ];

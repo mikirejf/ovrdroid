@@ -132,6 +132,7 @@ interface Conversion {
   senderTitleOf: SenderTitleOf;
   mentionsMembers: boolean;
   shedMedia: ShedMedia;
+  stripThinkingSignedBeforeSummary: boolean;
 }
 
 interface ShedMedia {
@@ -176,7 +177,7 @@ interface Stored {
 
 describe('compaction-reuse-extender', () => {
   test.each([true, false])(
-    'rebuilds the live history and its chat threads with the snapshot options and shed media (mentions members: %p)',
+    'rebuilds the live history and its chat threads with the snapshot options, shed media and thinking strip (mentions members: %p)',
     async (mentionsMembers) => {
       const includeUserMessageIds = !mentionsMembers;
       const history = [textMessage('turn-1')];
@@ -195,8 +196,9 @@ describe('compaction-reuse-extender', () => {
         oneHourConversationCache: true,
       };
       const shedMedia: ShedMedia = { blocks: ['image at snapshot'] };
+      const modelAtSnapshot = { compactThroughLatestSignedThinking: mentionsMembers };
       const capture = payloadFunction<unknown[], Stored>(
-        ['Yn', 'Ot', 'jt', '_t', 'DJ', 'Yt', 'ss', 'Di', 'Sm', 'Tf'],
+        ['Yn', 'Ot', 'jt', '_t', 'DJ', 'Yt', 'ss', 'Di', 'Sm', 'Tf', 'wt'],
         `let jn={sessionId:"s",${EXTENDER}return jn`,
       );
       const snapshot = capture.call(
@@ -216,10 +218,12 @@ describe('compaction-reuse-extender', () => {
         },
         shedMedia,
         senderTitleOf,
+        modelAtSnapshot,
       );
 
       expect(stored).toEqual([snapshot]);
       loop.lastSummaryRef = 'summary written later';
+      modelAtSnapshot.compactThroughLatestSignedThinking = !mentionsMembers;
       history.push(LAST_REPLY);
       const ask = textMessage('ask');
       const rebuilt = await snapshot.odExtend(ask);
@@ -235,6 +239,7 @@ describe('compaction-reuse-extender', () => {
             senderTitleOf,
             mentionsMembers,
             shedMedia,
+            stripThinkingSignedBeforeSummary: mentionsMembers,
           },
         },
         options: cacheOptions,

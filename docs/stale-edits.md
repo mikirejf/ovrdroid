@@ -70,6 +70,12 @@ the probe changes the file from outside, and then the model edits it. On a build
 second Edit after the first. With the patch, all 7 pass. The three refusal cases (old_str removed,
 old_str duplicated, `change_all`) pass on both.
 
+On stock 1.42.0 only the `change_all` case fails: stock applies that edit with the changed-file
+note, and `edit-refuses-stale-change-all` keeps the refusal. Between 1.28.0 and 1.30.0 Droid
+reworded the refusal to "since you last read or edited it". Until 2026-12-25 `stale-edit`,
+`external` and `tool-errors` matched only the old words, so their refusal counts from that release
+on were too low.
+
 The counts come from `tool-errors/` in the delegation-study repo (`scan.py`, then
 `stale-edits.py <folder> 2026-10-10`). `probe external` counts Mac refusals by cause.
 
